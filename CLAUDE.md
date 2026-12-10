@@ -9,6 +9,8 @@ See [README.md](README.md) for the project overview and [docs/backend.md](docs/b
    before implementation starts.
 3. **Small, reviewable steps.** The plan is split into meaningful but not huge steps, each easy
    to review on its own. After each step, wait for confirmation before moving to the next one.
+   Leave a step's changes uncommitted (new files added to git) so they can be reviewed as a diff
+   in Android Studio; commit only after the step is approved.
 4. **No silent changes.** An issue or improvement found along the way is proposed, not applied.
    Decide together whether it is fixed in the current work or in a separate ticket/PR.
 5. **One concern per PR.** Unrelated fixes go to their own branch and PR, not into a feature PR.
