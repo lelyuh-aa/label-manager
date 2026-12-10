@@ -40,13 +40,13 @@ public object ApiRoutes {
     public fun artist(artistId: String): String = ARTIST.replace("{$ARTIST_ID}", artistId)
 
     /**
-     * @param listingId id of the marketing
+     * @param listingId id of the listing
      */
     public fun listing(listingId: String): String =
         LISTING.replace("{$LISTING_ID}", listingId)
 
     /**
-     * @param listingId id of the marketing to buy
+     * @param listingId id of the listing to buy
      */
     public fun listingPurchase(listingId: String): String =
         LISTING_PURCHASE.replace("{$LISTING_ID}", listingId)
