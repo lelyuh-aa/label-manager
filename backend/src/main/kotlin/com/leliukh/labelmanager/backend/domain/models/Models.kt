@@ -87,7 +87,7 @@ data class Artist(
 }
 
 /**
- * An open marketing. A listing is deleted once the artist is sold or withdrawn.
+ * An open listing. A listing is deleted once the artist is sold or withdrawn.
  *
  * @property id unique listing id
  * @property artistId id of the listed artist

@@ -1,0 +1,24 @@
+# Label Manager
+
+See [README.md](README.md) for the project overview and [docs/backend.md](docs/backend.md) for the API.
+
+## Working process
+1. **Analyse first.** Every feature starts with an analysis of the affected code and an
+   implementation plan. Nothing is implemented before the plan is confirmed.
+2. **Resolve open questions up front.** Gaps, ambiguities and decisions are listed and discussed
+   before implementation starts.
+3. **Small, reviewable steps.** The plan is split into meaningful but not huge steps, each easy
+   to review on its own. After each step, wait for confirmation before moving to the next one.
+4. **No silent changes.** An issue or improvement found along the way is proposed, not applied.
+   Decide together whether it is fixed in the current work or in a separate ticket/PR.
+5. **One concern per PR.** Unrelated fixes go to their own branch and PR, not into a feature PR.
+6. **Backlog.** Agreed follow-ups kept out of the current work go to [docs/backlog.md](docs/backlog.md).
+
+## Conventions
+- A feature touches every layer it needs: DTOs and routes in `:contract`, services and endpoints
+  in `:backend`, storage in `:server` (Exposed/SQLite) and the in-memory snapshot, the OpenAPI spec
+  and `docs/`, and a `data`/`domain`/`presentation` slice in `:app` with tests.
+- UI: follow the design system in `core/design_system`; every new state gets a `@Preview`, and
+  screenshot references are re-recorded with `./gradlew :app:recordRoborazziMockDebug`.
+- Strings are localised in English, Russian, German, Spanish and French.
+- Checks before a PR: `./gradlew :backend:test :server:test :app:testMockDebugUnitTest :app:verifyRoborazziMockDebug`.
