@@ -38,6 +38,9 @@ public enum class ErrorCodeDto {
     /** 409: the caller's budget is below the asking price. */
     INSUFFICIENT_BUDGET,
 
+    /** 409: the caller tried to add their own artist to the favorites. */
+    CANNOT_FAVORITE_OWN_ARTIST,
+
     /** 500: unexpected server failure. */
     INTERNAL,
 }
