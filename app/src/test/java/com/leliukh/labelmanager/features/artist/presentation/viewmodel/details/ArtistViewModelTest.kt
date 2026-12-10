@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.artist.presentation.viewmodel.details
 
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
@@ -33,7 +34,7 @@ class ArtistViewModelTest {
     private val viewModel = ArtistViewModel(
         artistId = "artist-1",
         artistInteractor = ArtistInteractor(sessions, artists, labels),
-        marketInteractor = MarketInteractor(sessions, FakeMarketRepository(), labels, activityInteractor(labels)),
+        marketInteractor = MarketInteractor(sessions, FakeMarketRepository(), labels, activityInteractor(labels), favoritesInteractor()),
         labelInteractor = LabelInteractor(sessions, labels),
     )
 

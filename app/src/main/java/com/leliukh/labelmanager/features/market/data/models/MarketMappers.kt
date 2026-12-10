@@ -24,6 +24,7 @@ fun ListingDto.toDomain(myLabelId: String?): Listing = Listing(
     askingPrice = askingPrice,
     listedAt = listedAt,
     isMine = seller.id == myLabelId,
+    isFavorite = isFavorite,
 )
 
 fun PurchaseResultDto.toDomain(): Purchase = Purchase(
@@ -45,6 +46,7 @@ fun ListingFilter.toQuery(): Map<String, String> = buildMap {
     }
     artistCountry?.let { put(ApiQuery.ARTIST_COUNTRY, it) }
     labelCountry?.let { put(ApiQuery.LABEL_COUNTRY, it) }
+    if (favoritesOnly) put(ApiQuery.FAVORITES_ONLY, "true")
     put(ApiQuery.SORT, sort.toDto().name)
 }
 

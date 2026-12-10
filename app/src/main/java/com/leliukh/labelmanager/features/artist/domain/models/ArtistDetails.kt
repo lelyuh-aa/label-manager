@@ -10,12 +10,14 @@ import kotlin.time.Instant
  * @property label the owning label
  * @property deals completed deals, newest first
  * @property isMine whether the artist belongs to the signed-in user's label
+ * @property isFavorite whether the artist is in the user's favorites, as the server knew it
  */
 data class ArtistDetails(
     val artist: Artist,
     val label: LabelSummary,
     val deals: List<Deal>,
     val isMine: Boolean,
+    val isFavorite: Boolean,
 )
 
 /**

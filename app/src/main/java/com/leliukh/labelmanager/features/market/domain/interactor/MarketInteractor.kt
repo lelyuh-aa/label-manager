@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.market.domain.interactor
 
+import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import androidx.paging.PagingData
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.network.domain.onSuccess
@@ -29,6 +30,7 @@ import javax.inject.Singleton
  * @param marketRepository the market endpoints
  * @param labelRepository the cached label
  * @param activityInteractor the activity feed and its unread count
+ * @param favoritesInteractor a bought artist leaves the favorites
  */
 @Singleton
 class MarketInteractor @Inject constructor(
@@ -36,6 +38,7 @@ class MarketInteractor @Inject constructor(
     private val marketRepository: MarketRepository,
     private val labelRepository: LabelRepository,
     private val activityInteractor: ActivityInteractor,
+    private val favoritesInteractor: FavoritesInteractor,
 ) {
 
     /**
@@ -57,7 +60,9 @@ class MarketInteractor @Inject constructor(
      * @param listingId another label's listing
      */
     suspend fun purchase(listingId: String): ApiResult<Purchase> =
-        marketRepository.purchase(listingId).refreshingLabel()
+        marketRepository.purchase(listingId)
+            .onSuccess { purchase -> favoritesInteractor.forget(purchase.artist.id) }
+            .refreshingLabel()
 
     /**
      * @param artistId one of the user's artists

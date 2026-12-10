@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.market.presentation.viewmodel.market
 
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import androidx.lifecycle.SavedStateHandle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
@@ -47,7 +48,7 @@ class MarketViewModelTest {
     }
     private val viewModel by lazy {
         MarketViewModel(
-            marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels)),
+            marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels), favoritesInteractor()),
             labelInteractor = LabelInteractor(sessions, labels),
             settingsRepository = FakeSettingsRepository(),
             savedStateHandle = SavedStateHandle(),

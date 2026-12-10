@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup
 
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import androidx.lifecycle.SavedStateHandle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
@@ -29,7 +30,7 @@ class SignUpViewModelTest {
 
     private val repository = FakeAuthRepository()
     private val interactor =
-        AuthInteractor(repository, FakeSessionRepository(), FakeLabelRepository())
+        AuthInteractor(repository, FakeSessionRepository(), FakeLabelRepository(), favoritesInteractor())
     private val savedState = SavedStateHandle()
 
     @Before

@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.profile.presentation.viewmodel
 
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
@@ -38,7 +39,7 @@ class ProfileViewModelTest {
             sessionRepository = sessions,
             labelInteractor = LabelInteractor(sessions, labels),
             settingsRepository = settings,
-            authInteractor = AuthInteractor(FakeAuthRepository(), sessions, labels),
+            authInteractor = AuthInteractor(FakeAuthRepository(), sessions, labels, favoritesInteractor()),
         )
     }
 

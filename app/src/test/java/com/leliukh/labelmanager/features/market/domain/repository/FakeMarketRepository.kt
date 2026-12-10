@@ -59,6 +59,7 @@ fun testListing(id: String = "listing-1", askingPrice: Long = 1_450_000) = Listi
     askingPrice = askingPrice,
     listedAt = Instant.parse("2026-10-25T11:48:00Z"),
     isMine = false,
+    isFavorite = false,
 )
 
 /** Chidi Okafor bought for $1.45M, value $1.18M → $1.6166M. */

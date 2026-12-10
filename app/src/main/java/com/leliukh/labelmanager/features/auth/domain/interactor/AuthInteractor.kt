@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.auth.domain.interactor
 
+import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.network.domain.map
 import com.leliukh.labelmanager.core.network.domain.onSuccess
@@ -21,12 +22,14 @@ import javax.inject.Singleton
  * @param authRepository the account endpoints
  * @param sessionRepository where the session is kept
  * @param labelRepository the cached label
+ * @param favoritesInteractor favorite changes still waiting for the server
  */
 @Singleton
 class AuthInteractor @Inject constructor(
     private val authRepository: AuthRepository,
     private val sessionRepository: SessionRepository,
     private val labelRepository: LabelRepository,
+    private val favoritesInteractor: FavoritesInteractor,
 ) {
 
     /**
@@ -46,10 +49,12 @@ class AuthInteractor @Inject constructor(
         authRepository.signUp(email, password).storeSession()
 
     /**
-     * Revokes the refresh token when the server can be reached and forgets the session either
-     * way, so signing out always works offline.
+     * Gives waiting favorite changes a last chance to reach the server, revokes the refresh token
+     * when the server can be reached and forgets the session either way, so signing out always
+     * works offline.
      */
     suspend fun signOut() {
+        favoritesInteractor.syncBeforeSignOut()
         sessionRepository.current()?.let { session -> authRepository.signOut(session.refreshToken) }
         sessionRepository.clear()
         labelRepository.clearCache()
