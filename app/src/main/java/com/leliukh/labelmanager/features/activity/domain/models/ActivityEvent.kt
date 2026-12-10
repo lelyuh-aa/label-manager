@@ -10,10 +10,13 @@ enum class ActivityType {
     ArtistSold,
     ArtistListed,
     ArtistUnlisted,
+    FavoriteListed,
+    FavoriteSold,
+    FavoriteUnlisted,
 }
 
 /**
- * Something that happened to the user's label.
+ * Something that happened to the user's label or to one of its favorites.
  *
  * @property id unique event id
  * @property type what happened
@@ -21,7 +24,8 @@ enum class ActivityType {
  * @property artistId id of the artist involved
  * @property artistName the artist's name at that moment
  * @property genre the artist's genre
- * @property counterparty the other label of a deal; null for listing events
+ * @property counterparty the other label: the other side of the user's deal, the label that bought
+ *   a favorite, or the label that listed or withdrew one; null for the user's own listings
  * @property amount the deal price or the asking price
  * @property valueBefore market value before a deal
  * @property valueAfter market value after a deal

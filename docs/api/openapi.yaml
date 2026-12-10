@@ -604,7 +604,18 @@ components:
         budget: { $ref: '#/components/schemas/Money' }
     ActivityType:
       type: string
-      enum: [ARTIST_BOUGHT, ARTIST_SOLD, ARTIST_LISTED, ARTIST_UNLISTED]
+      description: >-
+        ARTIST_ kinds are about the caller's own deals and listings, FAVORITE_ kinds about other
+        labels' artists in the caller's favorites. New kinds may be added; clients should ignore
+        events of a kind they do not know.
+      enum:
+        - ARTIST_BOUGHT
+        - ARTIST_SOLD
+        - ARTIST_LISTED
+        - ARTIST_UNLISTED
+        - FAVORITE_LISTED
+        - FAVORITE_SOLD
+        - FAVORITE_UNLISTED
     ActivityArtist:
       type: object
       required: [id, firstName, lastName, genre]
@@ -621,7 +632,12 @@ components:
         type: { $ref: '#/components/schemas/ActivityType' }
         occurredAt: { type: string, format: date-time }
         artist: { $ref: '#/components/schemas/ActivityArtist' }
-        counterparty: { $ref: '#/components/schemas/LabelSummary' }
+        counterparty:
+          description: >-
+            The other side of the caller's deal, the label that bought a favorite, or the label
+            that listed or withdrew one. Absent for the caller's own listings.
+          allOf:
+            - $ref: '#/components/schemas/LabelSummary'
         amount: { $ref: '#/components/schemas/Money' }
         valueBefore: { $ref: '#/components/schemas/Money' }
         valueAfter: { $ref: '#/components/schemas/Money' }

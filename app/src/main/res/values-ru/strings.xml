@@ -248,6 +248,7 @@
     <string name="activity_title">События</string>
     <string name="activity_mark_all_read">Прочитать все</string>
     <string name="activity_filter_all">Все</string>
+    <string name="activity_filter_favorites">Избранное</string>
     <string name="activity_filter_sales">Продажи</string>
     <string name="activity_filter_purchases">Покупки</string>
     <string name="activity_filter_listings">Объявления</string>
@@ -263,8 +264,11 @@
     <string name="activity_listed_subtitle">Цена %1$s</string>
     <string name="activity_unlisted_title">%1$s снят с рынка</string>
     <string name="activity_unlisted_subtitle">Объявление удалено</string>
+    <string name="activity_favorite_listed_subtitle">Выставил лейбл %1$s\nЦена %2$s</string>
+    <string name="activity_favorite_sold_subtitle">У артиста из избранного новый лейбл</string>
+    <string name="activity_favorite_unlisted_subtitle">Снял с рынка лейбл %1$s</string>
     <string name="activity_empty_title">Пока ничего не произошло</string>
-    <string name="activity_empty_message">Здесь появятся сделки и объявления вашего лейбла. Выставьте артиста на рынок или купите кого-нибудь, чтобы начать.</string>
+    <string name="activity_empty_message">Здесь появятся сделки и объявления вашего лейбла и новости об артистах из избранного. Выставьте артиста на рынок или купите кого-нибудь, чтобы начать.</string>
     <string name="activity_error_title">Не удалось загрузить события</string>
 
     <string name="notification_channel_sales">Продажи артистов</string>

@@ -32,8 +32,8 @@ private const val KEY_FILTER = "filter"
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
- * The Activity tab: deals and listings of the user's label, newest first, grouped by day and
- * filtered by kind.
+ * The Activity tab: deals and listings of the user's label and its favorites, newest first,
+ * grouped by day and filtered by kind.
  *
  * The pages are loaded once and cached; switching the filter only filters what is loaded,
  * so the chips react at once. Mark all read clears the badge and reloads the feed.

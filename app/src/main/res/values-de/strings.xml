@@ -242,6 +242,7 @@
     <string name="activity_title">Aktivität</string>
     <string name="activity_mark_all_read">Alle gelesen</string>
     <string name="activity_filter_all">Alle</string>
+    <string name="activity_filter_favorites">Favoriten</string>
     <string name="activity_filter_sales">Verkäufe</string>
     <string name="activity_filter_purchases">Käufe</string>
     <string name="activity_filter_listings">Angebote</string>
@@ -257,8 +258,11 @@
     <string name="activity_listed_subtitle">Preis %1$s</string>
     <string name="activity_unlisted_title">%1$s ist vom Markt genommen</string>
     <string name="activity_unlisted_subtitle">Angebot zurückgezogen</string>
+    <string name="activity_favorite_listed_subtitle">Angeboten von %1$s\nPreis %2$s</string>
+    <string name="activity_favorite_sold_subtitle">Dein Favorit hat ein neues Label</string>
+    <string name="activity_favorite_unlisted_subtitle">Zurückgezogen von %1$s</string>
     <string name="activity_empty_title">Noch ist nichts passiert</string>
-    <string name="activity_empty_message">Hier erscheinen die Deals und Angebote deines Labels. Biete einen Künstler an oder kaufe einen, um loszulegen.</string>
+    <string name="activity_empty_message">Hier erscheinen die Deals und Angebote deines Labels und Neuigkeiten zu deinen Favoriten. Biete einen Künstler an oder kaufe einen, um loszulegen.</string>
     <string name="activity_error_title">Aktivität konnte nicht geladen werden</string>
 
     <string name="notification_channel_sales">Künstlerverkäufe</string>

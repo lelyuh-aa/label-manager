@@ -245,6 +245,7 @@
     <string name="activity_title">Actividad</string>
     <string name="activity_mark_all_read">Marcar todo como leído</string>
     <string name="activity_filter_all">Todo</string>
+    <string name="activity_filter_favorites">Favoritos</string>
     <string name="activity_filter_sales">Ventas</string>
     <string name="activity_filter_purchases">Compras</string>
     <string name="activity_filter_listings">Ofertas</string>
@@ -260,8 +261,11 @@
     <string name="activity_listed_subtitle">Precio %1$s</string>
     <string name="activity_unlisted_title">%1$s ya no está en el mercado</string>
     <string name="activity_unlisted_subtitle">Oferta retirada</string>
+    <string name="activity_favorite_listed_subtitle">Oferta de %1$s\nPrecio %2$s</string>
+    <string name="activity_favorite_sold_subtitle">Tu favorito tiene un nuevo sello</string>
+    <string name="activity_favorite_unlisted_subtitle">Oferta retirada por %1$s</string>
     <string name="activity_empty_title">Aún no ha pasado nada</string>
-    <string name="activity_empty_message">Aquí aparecen los contratos y ofertas de tu sello. Pon un artista en el mercado o compra uno para empezar.</string>
+    <string name="activity_empty_message">Aquí aparecen los contratos y ofertas de tu sello y las novedades de tus favoritos. Pon un artista en el mercado o compra uno para empezar.</string>
     <string name="activity_error_title">No se pudo cargar la actividad</string>
 
     <string name="notification_channel_sales">Ventas de artistas</string>

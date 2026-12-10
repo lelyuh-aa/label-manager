@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.contract.serialization
 
+import com.leliukh.labelmanager.contract.dto.activity.ActivityTypeDto
 import com.leliukh.labelmanager.contract.dto.auth.AuthResponseDto
 import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
@@ -62,6 +63,21 @@ class ApiJsonTest {
 
         assertTrue(json.contains("\"addedAt\":\"2026-10-25T12:30:00Z\""))
         assertEquals(favorite, ApiJson.decodeFromString(FavoriteDto.serializer(), json))
+    }
+
+    @Test
+    fun `an activity type of a newer server is read as unknown`() {
+        val serializer = ActivityTypeDto.serializer()
+        val types = ActivityTypeDto.entries
+
+        assertEquals(
+            types,
+            types.map { ApiJson.decodeFromString(serializer, ApiJson.encodeToString(serializer, it)) },
+        )
+        assertEquals(
+            ActivityTypeDto.UNKNOWN,
+            ApiJson.decodeFromString(serializer, "\"SOMETHING_NEW\""),
+        )
     }
 
     @Test
