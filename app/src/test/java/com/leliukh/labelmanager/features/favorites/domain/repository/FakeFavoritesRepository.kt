@@ -1,6 +1,9 @@
 package com.leliukh.labelmanager.features.favorites.domain.repository
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.testing.asPagingSourceFactory
 import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
@@ -13,13 +16,12 @@ import com.leliukh.labelmanager.features.favorites.domain.models.FavoritesSyncRe
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
 /**
- * [FavoritesRepository] in memory: changes go to [states]; [syncResult] and [refreshResult]
- * decide what the server does.
+ * [FavoritesRepository] in memory: changes go to [states]; [favoriteList] is what the list
+ * pages show; [syncResult] and [refreshResult] decide what the server does.
  */
 class FakeFavoritesRepository : FavoritesRepository {
 
@@ -27,11 +29,14 @@ class FakeFavoritesRepository : FavoritesRepository {
     val rejectionList = MutableStateFlow(emptyList<FavoriteRejection>())
     var syncResult = FavoritesSyncResult(isComplete = true, sentCount = 0, rejections = emptyList())
     var refreshResult: ApiResult<Unit> = ApiResult.Success(Unit)
+    var favoriteList: List<Favorite> = emptyList()
     val calls = mutableListOf<String>()
 
     override val rejections: Flow<List<FavoriteRejection>> = rejectionList
 
-    override fun favorites(): Flow<PagingData<Favorite>> = flowOf(PagingData.empty())
+    // A real Pager rather than PagingData.from: static data never settles once cached.
+    override fun favorites(): Flow<PagingData<Favorite>> =
+        Pager(PagingConfig(pageSize = 20)) { favoriteList.asPagingSourceFactory().invoke() }.flow
 
     override fun count(): Flow<Int> = states.map { map -> map.count { it.value } }
 

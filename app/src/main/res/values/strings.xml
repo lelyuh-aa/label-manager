@@ -16,6 +16,7 @@
 
     <string name="home_tab_roster">Roster</string>
     <string name="home_tab_market">Market</string>
+    <string name="home_tab_favorites">Favorites</string>
     <string name="home_tab_activity">Activity</string>
     <string name="home_tab_profile">Profile</string>
 
@@ -286,6 +287,12 @@
     <string name="filters_favorites">Favorites</string>
     <string name="filters_favorites_only">Favorites only</string>
     <string name="market_chip_favorites">★ Favorites</string>
+    <string name="favorites_on_market">On the market</string>
+    <string name="favorites_off_market">Not on the market</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_message">Tap the star on another label\'s artist to keep them here for a future deal.</string>
+    <string name="favorites_open">Open favorites</string>
+    <string name="favorites_artist_meta">%1$s · %2$s</string>
     <string name="favorites_rejected_title">Favorites not updated</string>
     <string name="favorites_rejected_own">%1$s is your own artist now, so they can\'t be a favorite.</string>
     <string name="favorites_rejected_gone">%1$s no longer exists, so they couldn\'t be added to favorites.</string>

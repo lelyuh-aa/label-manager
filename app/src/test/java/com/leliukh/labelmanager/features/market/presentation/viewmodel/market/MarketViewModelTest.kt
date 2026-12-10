@@ -154,6 +154,13 @@ class MarketViewModelTest {
     }
 
     @Test
+    fun `the favorites count follows the device`() = runTest {
+        favorites.states.value = mapOf("a1" to true, "a2" to true, "a3" to false)
+
+        assertEquals(2, viewModel.viewState.value.favoritesCount)
+    }
+
+    @Test
     fun `favorites only is a filter chip like the others`() = runTest {
         viewModel.handleUiAction(MarketViewAction.OpenFilters)
         viewModel.handleUiAction(MarketViewAction.DraftChanged(ListingFilter(favoritesOnly = true)))

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,8 +22,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -37,9 +40,11 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.navig
 import com.leliukh.labelmanager.core.design_system.presentation.components.navigation.FloatingNavigationBar
 import com.leliukh.labelmanager.core.design_system.presentation.components.navigation.LargeTitle
 import com.leliukh.labelmanager.core.design_system.presentation.components.navigation.NavigationBarTab
+import com.leliukh.labelmanager.core.design_system.presentation.components.navigation.navigationLabelsFit
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.features.home.presentation.models.HomeTab
+import com.leliukh.labelmanager.features.home.presentation.models.HomeTabScope
 
 private const val TAB_FADE_MS = 180
 
@@ -49,8 +54,13 @@ private const val TAB_FADE_MS = 180
  * Each tab keeps its saveable state (e.g. scroll genre) while another tab is shown. Back
  * on any tab but Roster returns to Roster before leaving the app.
  *
+ * The Favorites tab is shown only while all five labels fit at the normal size, which covers
+ * screen width, font scale and language at once. Otherwise the bar has four tabs and Market
+ * links to the Favorites screen. When the tab goes away while it is selected (rotation, a font
+ * or language change), Market is selected instead.
+ *
  * @param tabContent draws a tab; receives the bottom padding its scrolling content needs to
- * clear the navigation bar
+ * clear the navigation bar, and in its scope whether the Favorites tab is shown
  * @param initialTab tab shown first
  * @param badges unread counts per tab
  * @param favoriteRejection a refused favorite change to explain above the navigation bar
@@ -58,7 +68,7 @@ private const val TAB_FADE_MS = 180
  */
 @Composable
 fun HomeScreen(
-    tabContent: @Composable (tab: HomeTab, bottomPadding: PaddingValues) -> Unit,
+    tabContent: @Composable HomeTabScope.(tab: HomeTab, bottomPadding: PaddingValues) -> Unit,
     initialTab: HomeTab = HomeTab.Roster,
     badges: Map<HomeTab, Int> = emptyMap(),
     favoriteRejection: FavoriteRejectionVO? = null,
@@ -74,30 +84,34 @@ fun HomeScreen(
             dimens.navigationBarHeight +
             dimens.space4,
     )
-    val tabs = HomeTab.entries.map { tab ->
-        NavigationBarTab(
-            label = stringResource(tab.labelRes),
-            icon = tab.icon,
-            badgeCount = badges[tab],
-        )
-    }
+    val labels = HomeTab.entries.associateWith { stringResource(it.labelRes) }
 
     BackHandler(enabled = selectedTab != HomeTab.Roster) { selectedTab = HomeTab.Roster }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(AppThemeWrapper.colors.background),
     ) {
+        val isFavoritesTabShown = navigationLabelsFit(
+            labels = labels.values.toList(),
+            barWidth = maxWidth - dimens.space4 * 2,
+        )
+        val shownTabs = HomeTab.entries.filter { isFavoritesTabShown || it != HomeTab.Favorites }
+        val shownTab = if (selectedTab in shownTabs) selectedTab else HomeTab.Market
+        val scope = remember(isFavoritesTabShown) { HomeTabScopeImpl(isFavoritesTabShown) }
+
+        LaunchedEffect(shownTab) { selectedTab = shownTab }
+
         AnimatedContent(
-            targetState = selectedTab,
+            targetState = shownTab,
             transitionSpec = {
                 fadeIn(tween(TAB_FADE_MS)) togetherWith fadeOut(tween(TAB_FADE_MS))
             },
             label = "homeTab",
         ) { tab ->
             stateHolder.SaveableStateProvider(tab.name) {
-                tabContent(tab, contentBottomPadding)
+                scope.tabContent(tab, contentBottomPadding)
             }
         }
 
@@ -118,9 +132,15 @@ fun HomeScreen(
         }
 
         FloatingNavigationBar(
-            items = tabs,
-            selectedIndex = selectedTab.ordinal,
-            onSelect = { index -> selectedTab = HomeTab.entries[index] },
+            items = shownTabs.map { tab ->
+                NavigationBarTab(
+                    label = labels.getValue(tab),
+                    icon = tab.icon,
+                    badgeCount = badges[tab],
+                )
+            },
+            selectedIndex = shownTabs.indexOf(shownTab),
+            onSelect = { index -> selectedTab = shownTabs[index] },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -129,6 +149,8 @@ fun HomeScreen(
         )
     }
 }
+
+private class HomeTabScopeImpl(override val isFavoritesTabShown: Boolean) : HomeTabScope
 
 /**
  * Stand-in for a tab whose screen is not built yet.
@@ -192,5 +214,21 @@ private fun HomeScreenFavoriteRefusedPreview() {
                 artistName = "Chidi Okafor",
             ),
         )
+    }
+}
+
+@Preview(name = "Home, Russian, 360dp: four tabs", widthDp = 360, heightDp = 800, locale = "ru")
+@Composable
+private fun HomeScreenNarrowPreview() {
+    AppTheme(darkTheme = false) {
+        HomeScreen(tabContent = { tab, _ -> TabPlaceholder(tab) })
+    }
+}
+
+@Preview(name = "Home, French, largest font", widthDp = 360, heightDp = 800, locale = "fr", fontScale = 2f)
+@Composable
+private fun HomeScreenLargeFontPreview() {
+    AppTheme(darkTheme = false) {
+        HomeScreen(tabContent = { tab, _ -> TabPlaceholder(tab) })
     }
 }

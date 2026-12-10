@@ -20,10 +20,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface FavoritesDao {
 
-    /** @return favorites the screens show, most recently added first */
+    /** @return favorites the screens show: for sale first, then most recently added first */
     @Query(
         "SELECT * FROM favorites WHERE syncState != 'PENDING_REMOVE' " +
-            "ORDER BY addedAtMillis DESC, artistId ASC",
+            "ORDER BY (listingId IS NULL) ASC, addedAtMillis DESC, artistId ASC",
     )
     fun pagingSource(): PagingSource<Int, FavoriteEntity>
 

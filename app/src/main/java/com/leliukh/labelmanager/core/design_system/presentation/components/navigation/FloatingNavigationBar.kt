@@ -25,6 +25,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +46,10 @@ import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePre
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 
 private const val MAX_BADGE = 99
+private val BarPadding = 5.dp
+private val LabelPadding = 4.dp
+private val MinLabelSize = 8.sp
+private val LabelSizeStep = 0.5.sp
 
 /**
  * One tab of the [FloatingNavigationBar].
@@ -62,6 +72,10 @@ data class NavigationBarTab(
  * below it.
  *
  * The bar is opaque: an elevation shadow shows through a translucent fill as a grey band.
+ *
+ * Labels stay on one line and share one size: the normal size when every label fits its tab,
+ * otherwise the largest size at which all of them fit, so a long label never makes its tab
+ * look different from the others.
  *
  * @param items the tabs
  * @param selectedIndex index of the selected tab
@@ -91,9 +105,13 @@ fun FloatingNavigationBar(
             .clip(shape)
             .background(colors.navigationBarSolid)
             .border(1.dp, colors.navigationBarBorder, shape)
-            .padding(5.dp),
+            .padding(BarPadding),
     ) {
         val tabWidth = maxWidth / items.size.coerceAtLeast(1)
+        val labelStyle = sharedLabelStyle(
+            labels = items.map { it.label },
+            labelWidth = tabWidth - LabelPadding * 2,
+        )
         val indicatorOffset by animateDpAsState(
             targetValue = tabWidth * selectedIndex,
             animationSpec = spring(
@@ -118,9 +136,43 @@ fun FloatingNavigationBar(
                     isSelected = index == selectedIndex,
                     onClick = { onSelect(index) },
                     width = tabWidth,
+                    labelStyle = labelStyle,
                 )
             }
         }
+    }
+}
+
+/**
+ * Whether every label fits its tab at the normal size in a [FloatingNavigationBar] of
+ * [barWidth], so a screen can decide how many tabs to show. Covers screen width, font scale
+ * and language with one rule.
+ *
+ * @param labels the tab names
+ * @param barWidth the full width of the bar
+ */
+@Composable
+fun navigationLabelsFit(labels: List<String>, barWidth: Dp): Boolean {
+    val labelWidth = (barWidth - BarPadding * 2) / labels.size.coerceAtLeast(1) - LabelPadding * 2
+    return sharedLabelStyle(labels, labelWidth) == AppThemeWrapper.typography.micro
+}
+
+/** The navigation label style, shrunk just enough for every label to fit [labelWidth]. */
+@Composable
+private fun sharedLabelStyle(labels: List<String>, labelWidth: Dp): TextStyle {
+    val style = AppThemeWrapper.typography.micro
+    val measurer = rememberTextMeasurer()
+    val widthPx = with(LocalDensity.current) { labelWidth.roundToPx() }
+
+    return remember(labels, widthPx, style, measurer) {
+        var size = style.fontSize
+        fun fits(candidate: TextStyle) = labels.all { label ->
+            measurer.measure(label, candidate, maxLines = 1, softWrap = false).size.width <= widthPx
+        }
+        while (size > MinLabelSize && !fits(style.copy(fontSize = size))) {
+            size = (size.value - LabelSizeStep.value).sp
+        }
+        if (size == style.fontSize) style else style.copy(fontSize = size, lineHeight = size * 1.25f)
     }
 }
 
@@ -150,7 +202,13 @@ fun BottomFade(modifier: Modifier = Modifier, height: Dp = 150.dp) {
 }
 
 @Composable
-private fun Tab(item: NavigationBarTab, isSelected: Boolean, onClick: () -> Unit, width: Dp) {
+private fun Tab(
+    item: NavigationBarTab,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    width: Dp,
+    labelStyle: TextStyle,
+) {
     val colors = AppThemeWrapper.colors
     val contentColor = if (isSelected) colors.accentText else colors.navigationInactive
 
@@ -173,7 +231,15 @@ private fun Tab(item: NavigationBarTab, isSelected: Boolean, onClick: () -> Unit
                 modifier = Modifier.size(23.dp),
             )
 
-            Text(text = item.label, style = AppThemeWrapper.typography.micro, color = contentColor)
+            Text(
+                text = item.label,
+                style = labelStyle,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.padding(horizontal = LabelPadding),
+            )
         }
 
         val badgeCount = item.badgeCount ?: 0
@@ -208,6 +274,20 @@ private fun FloatingNavigationBarPreview() {
             FloatingNavigationBar(items = items, selectedIndex = 0, onSelect = {})
 
             FloatingNavigationBar(items = items, selectedIndex = 1, onSelect = {})
+
+            // Too narrow for "Избранное" at the normal size: every label shrinks together.
+            FloatingNavigationBar(
+                items = listOf(
+                    NavigationBarTab(label = "Ростер", icon = AppIcons.Users),
+                    NavigationBarTab(label = "Рынок", icon = AppIcons.Swap),
+                    NavigationBarTab(label = "Избранное", icon = AppIcons.Star),
+                    NavigationBarTab(label = "События", icon = AppIcons.Bell),
+                    NavigationBarTab(label = "Профиль", icon = AppIcons.Profile),
+                ),
+                selectedIndex = 2,
+                onSelect = {},
+                modifier = Modifier.width(300.dp),
+            )
         }
     }
 }

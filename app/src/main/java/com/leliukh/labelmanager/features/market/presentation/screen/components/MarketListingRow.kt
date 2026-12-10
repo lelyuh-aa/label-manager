@@ -31,7 +31,8 @@ import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
 import kotlin.time.Instant
 
-private val PriceColumnMinWidth = 88.dp
+/** Shared by rows with a star before the price, so the stars line up in one column. */
+internal val PriceColumnMinWidth = 88.dp
 
 /**
  * A listing in the market list: the artist with the selling label, age and listing time, the

@@ -38,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,6 +87,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+private const val MAX_BADGE = 99
 private const val SKELETON_ROWS = 6
 private val FabSpace = 72.dp
 
@@ -96,6 +99,8 @@ private val FabSpace = 72.dp
  * @param onOpenArtist called with the id of a tapped artist
  * @param onDealDone called after a purchase with what the deal-done moment shows
  * @param onSellArtist opens the sell flow
+ * @param onOpenFavorites opens the Favorites screen; null hides its button, while the Favorites
+ *   tab is shown
  * @param viewModel state holder of the screen
  */
 @Composable
@@ -104,6 +109,7 @@ fun MarketScreen(
     onOpenArtist: (artistId: String) -> Unit,
     onDealDone: (DealDoneRoute) -> Unit,
     onSellArtist: () -> Unit,
+    onOpenFavorites: (() -> Unit)? = null,
     viewModel: MarketViewModel = hiltViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
@@ -126,6 +132,7 @@ fun MarketScreen(
         listings = listings,
         onAction = viewModel::handleUiAction,
         bottomPadding = bottomPadding,
+        onOpenFavorites = onOpenFavorites,
     )
 }
 
@@ -136,6 +143,7 @@ private fun MarketContent(
     listings: LazyPagingItems<MarketListingVO>,
     onAction: (MarketViewAction) -> Unit,
     bottomPadding: PaddingValues,
+    onOpenFavorites: (() -> Unit)? = null,
     now: Instant = Clock.System.now(),
 ) {
     val pullState = rememberPullToRefreshState()
@@ -171,7 +179,9 @@ private fun MarketContent(
             ) {
                 item(key = "header") { Header(state = state, onAction = onAction) }
 
-                item(key = "search") { SearchRow(state = state, onAction = onAction) }
+                item(key = "search") {
+                    SearchRow(state = state, onAction = onAction, onOpenFavorites = onOpenFavorites)
+                }
 
                 item(key = "scope") {
                     SegmentedControl(
@@ -374,8 +384,11 @@ private fun Header(state: MarketViewState, onAction: (MarketViewAction) -> Unit)
 }
 
 @Composable
-private fun SearchRow(state: MarketViewState, onAction: (MarketViewAction) -> Unit) {
-    val colors = AppThemeWrapper.colors
+private fun SearchRow(
+    state: MarketViewState,
+    onAction: (MarketViewAction) -> Unit,
+    onOpenFavorites: (() -> Unit)?,
+) {
     val filterCount = state.chips.size
     val filtersLabel = if (filterCount > 0) {
         stringResource(R.string.market_filters_active, filterCount)
@@ -403,41 +416,69 @@ private fun SearchRow(state: MarketViewState, onAction: (MarketViewAction) -> Un
             modifier = Modifier.weight(1f),
         )
 
-        Box {
+        if (onOpenFavorites != null) {
+            ControlButton(
+                icon = AppIcons.Star,
+                label = stringResource(R.string.favorites_open),
+                badgeCount = state.favoritesCount,
+                onClick = onOpenFavorites,
+            )
+        }
+
+        ControlButton(
+            icon = AppIcons.Sliders,
+            label = filtersLabel,
+            badgeCount = filterCount,
+            onClick = { onAction(MarketViewAction.OpenFilters) },
+        )
+    }
+}
+
+/** A square button beside the search field with a count badge; zero hides the badge. */
+@Composable
+private fun ControlButton(
+    icon: ImageVector,
+    label: String,
+    badgeCount: Int,
+    onClick: () -> Unit,
+) {
+    val colors = AppThemeWrapper.colors
+
+    Box {
+        Box(
+            modifier = Modifier
+                .size(AppThemeWrapper.dimens.controlHeight)
+                .clip(AppThemeWrapper.shapes.control)
+                .background(colors.accentSoft)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.accentText,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        if (badgeCount > 0) {
             Box(
                 modifier = Modifier
-                    .size(AppThemeWrapper.dimens.controlHeight)
-                    .clip(AppThemeWrapper.shapes.control)
-                    .background(colors.accentSoft)
-                    .clickable(role = Role.Button) { onAction(MarketViewAction.OpenFilters) }
-                    .semantics { contentDescription = filtersLabel },
+                    .align(Alignment.TopEnd)
+                    .offset(x = 5.dp, y = (-5).dp)
+                    .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                    .background(colors.background, CircleShape)
+                    .padding(2.dp)
+                    .background(colors.accent, CircleShape)
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = AppIcons.Sliders,
-                    contentDescription = null,
-                    tint = colors.accentText,
-                    modifier = Modifier.size(20.dp),
+                Text(
+                    text = if (badgeCount > MAX_BADGE) "$MAX_BADGE+" else badgeCount.toString(),
+                    style = AppThemeWrapper.typography.micro,
+                    color = colors.onAccent,
                 )
-            }
-
-            if (filterCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-5).dp)
-                        .size(20.dp)
-                        .background(colors.background, CircleShape)
-                        .padding(2.dp)
-                        .background(colors.accent, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = filterCount.toString(),
-                        style = AppThemeWrapper.typography.micro,
-                        color = colors.onAccent,
-                    )
-                }
             }
         }
     }
@@ -583,12 +624,24 @@ private fun MarketLoadingPreview() {
     )
 }
 
+@Preview(name = "Market, four tabs, Favorites button", widthDp = 360, heightDp = 800, locale = "ru")
+@Composable
+private fun MarketFavoritesButtonPreview() {
+    MarketPreviewSurface(
+        state = previewState.copy(favoritesCount = 3),
+        listings = previewListings,
+        darkTheme = false,
+        hasFavoritesButton = true,
+    )
+}
+
 @Composable
 private fun MarketPreviewSurface(
     state: MarketViewState,
     listings: List<MarketListingVO>,
     darkTheme: Boolean,
     refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
+    hasFavoritesButton: Boolean = false,
 ) {
     val notLoading = LoadState.NotLoading(endOfPaginationReached = true)
     val items = flowOf(
@@ -611,6 +664,7 @@ private fun MarketPreviewSurface(
                     listings = items,
                     onAction = {},
                     bottomPadding = bottomPadding,
+                    onOpenFavorites = {}.takeIf { hasFavoritesButton },
                     now = previewNow,
                 )
             },

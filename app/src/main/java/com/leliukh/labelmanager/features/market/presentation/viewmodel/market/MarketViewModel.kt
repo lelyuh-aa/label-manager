@@ -125,6 +125,11 @@ class MarketViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            favoritesInteractor.count().collect { count ->
+                mutableState.update { it.copy(favoritesCount = count) }
+            }
+        }
+        viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 mutableState.update { it.copy(isBudgetHidden = settings.isBudgetHidden) }
             }
@@ -268,6 +273,7 @@ class MarketViewModel @Inject constructor(
  * @property draft filters being edited in the open filter sheet; null while it is closed
  * @property draftCount how many listings [draft] would match; null while counting
  * @property buyConfirm the open buy confirmation; null while it is closed
+ * @property favoritesCount how many favorites the user has, for the Favorites button
  */
 data class MarketViewState(
     val budget: Long? = null,
@@ -279,6 +285,7 @@ data class MarketViewState(
     val draft: ListingFilter? = null,
     val draftCount: Int? = null,
     val buyConfirm: BuyConfirmVO? = null,
+    val favoritesCount: Int = 0,
 ) {
 
     /** The filters as chips under the search field. */

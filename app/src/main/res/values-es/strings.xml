@@ -16,6 +16,7 @@
 
     <string name="home_tab_roster">Roster</string>
     <string name="home_tab_market">Mercado</string>
+    <string name="home_tab_favorites">Favoritos</string>
     <string name="home_tab_activity">Actividad</string>
     <string name="home_tab_profile">Perfil</string>
 
@@ -289,6 +290,12 @@
     <string name="filters_favorites">Favoritos</string>
     <string name="filters_favorites_only">Solo favoritos</string>
     <string name="market_chip_favorites">★ Favoritos</string>
+    <string name="favorites_on_market">En el mercado</string>
+    <string name="favorites_off_market">Fuera del mercado</string>
+    <string name="favorites_empty_title">Aún no hay favoritos</string>
+    <string name="favorites_empty_message">Toca la estrella de un artista de otro sello para guardarlo aquí para un futuro trato.</string>
+    <string name="favorites_open">Abrir favoritos</string>
+    <string name="favorites_artist_meta">%1$s · %2$s</string>
     <string name="favorites_rejected_title">Favoritos sin actualizar</string>
     <string name="favorites_rejected_own">%1$s ahora es tu artista, así que no puede ser favorito.</string>
     <string name="favorites_rejected_gone">%1$s ya no existe, así que no se pudo añadir a favoritos.</string>

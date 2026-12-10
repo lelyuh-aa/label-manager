@@ -39,6 +39,11 @@ The images are Compose previews rendered by the screenshot tests.
   by price, genre, artist country and label country, search by artist or label name, sort by date
   or price. After every deal both budgets change and the artist's value grows by 5% per chart hit,
   from 5% up to 50%.
+- **Favorites**: star other labels' artists on their profile or in Market to keep a shortlist for
+  future deals; those for sale come first, with price and Buy. It works offline: stars are saved
+  on the device at once and synced in the background. A Favorites tab appears when all five tab
+  labels fit; on narrower screens, larger fonts or longer languages, Market opens it instead.
+  Buying an artist removes it from your favorites, and Market can show favorites only.
 - **Activity**: deals and listings of your label, grouped by day, with an unread badge, and a system
   notification when a rival label buys one of your artists.
 - **Profile**: light, dark or system theme, sale alerts, app language, sign out.

@@ -18,6 +18,7 @@ import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.favorites.data.api.FavoritesApi
 import com.leliukh.labelmanager.features.favorites.data.db.FavoritesDatabase
 import com.leliukh.labelmanager.features.favorites.domain.models.FavoriteRejection
+import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -95,6 +96,18 @@ class FavoritesRepositoryImplTest {
         assertEquals(1, result.sentCount)
         assertEquals(listOf("PUT /api/v1/favorites/a1"), sent)
         assertTrue(database.favoritesDao().pending().isEmpty())
+    }
+
+    @Test
+    fun `favorites for sale come first`() = runTest {
+        val listing = ArtistListing(id = "listing-1", askingPrice = 900_000, listedAt = now)
+        repository.setFavorite(testArtist(id = "a1"), lagos, isFavorite = true)
+        repository.setFavorite(testArtist(id = "a2", listing = listing), lagos, isFavorite = true)
+
+        val shown = repository.favorites().asSnapshot()
+
+        assertEquals(listOf("a2", "a1"), shown.map { it.artist.id })
+        assertEquals(listing, shown.first().artist.listing)
     }
 
     @Test

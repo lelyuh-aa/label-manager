@@ -16,6 +16,7 @@
 
     <string name="home_tab_roster">Ростер</string>
     <string name="home_tab_market">Рынок</string>
+    <string name="home_tab_favorites">Избранное</string>
     <string name="home_tab_activity">События</string>
     <string name="home_tab_profile">Профиль</string>
 
@@ -292,6 +293,12 @@
     <string name="filters_favorites">Избранное</string>
     <string name="filters_favorites_only">Только избранное</string>
     <string name="market_chip_favorites">★ Избранное</string>
+    <string name="favorites_on_market">На рынке</string>
+    <string name="favorites_off_market">Не на рынке</string>
+    <string name="favorites_empty_title">Пока пусто</string>
+    <string name="favorites_empty_message">Нажмите на звезду у артиста другого лейбла, чтобы сохранить его здесь для будущей сделки.</string>
+    <string name="favorites_open">Открыть избранное</string>
+    <string name="favorites_artist_meta">%1$s · %2$s</string>
     <string name="favorites_rejected_title">Избранное не обновлено</string>
     <string name="favorites_rejected_own">%1$s теперь ваш артист, поэтому не может быть в избранном.</string>
     <string name="favorites_rejected_gone">Артиста %1$s больше нет, добавить его в избранное не удалось.</string>
