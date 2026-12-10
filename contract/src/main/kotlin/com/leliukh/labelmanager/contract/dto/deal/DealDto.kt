@@ -7,7 +7,8 @@ import kotlin.time.Instant
 /**
  * A completed deal of an artist between two labels.
  *
- * After every deal the artist's market value grows by a random 10–100 %.
+ * After every deal the artist's market value grows by 5 % per chart hit, at least 5 % and at most
+ * 50 %.
  *
  * @property id unique deal id
  * @property artistId id of the signed artist

@@ -59,7 +59,7 @@ class DealExecutor(
 
     /**
      * Sells a listed artist to a buyer: the buyer pays the asking price to the seller, the artist
-     * joins the buyer and gains 10–100 % of market value, the listing closes.
+     * joins the buyer and gains 5 % of market value per chart hit (5–50 %), the listing closes.
      *
      * @param listing the listing to buy
      * @param buyerLabelId id of the buying label
