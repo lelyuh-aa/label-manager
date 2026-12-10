@@ -68,6 +68,14 @@ fun FiltersSheet(
 
     AppBottomSheet(onDismiss = onDismiss, title = stringResource(R.string.filters_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            FilterSection(title = stringResource(R.string.filters_favorites)) {
+                SelectableChip(
+                    label = stringResource(R.string.filters_favorites_only),
+                    isSelected = draft.favoritesOnly,
+                    onClick = { onChange(draft.copy(favoritesOnly = !draft.favoritesOnly)) },
+                )
+            }
+
             PriceSection(draft = draft, onChange = onChange)
 
             FilterSection(title = stringResource(R.string.filters_genre)) {

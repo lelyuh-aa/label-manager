@@ -110,6 +110,8 @@ fun AppNavigation(isSignedIn: Boolean) {
 
                 HomeScreen(
                     badges = mapOf(HomeTab.Activity to homeState.activityBadge),
+                    favoriteRejection = homeState.favoriteRejection,
+                    onDismissFavoriteRejection = homeViewModel::dismissFavoriteRejection,
                     tabContent = { tab, bottomPadding ->
                         when (tab) {
                             HomeTab.Roster -> RosterScreen(

@@ -259,16 +259,25 @@ object AppIcons {
         )
     }
 
+    /** Outlined star: an artist that is not a favorite. */
+    val Star: ImageVector by lazy { lucide("Star", STAR_PATH) }
+
+    /** Filled star: an artist in the favorites. */
+    val StarFilled: ImageVector by lazy { lucide("StarFilled", STAR_PATH, isFilled = true) }
+
     internal val all: List<ImageVector>
         get() = listOf(
             Pencil, Ellipsis, Eye, EyeOff, Search, Sliders, Music, Wallet, Users, Swap,
             Bell, Profile, Plus, Minus, Close, Check, ChevronRight, ChevronLeft, ChevronDown,
             ArrowUp, ArrowDown, ArrowRight, TrendingUp, Tag, LogOut, Globe, Moon, Info, WifiOff,
-            Refresh, Calendar, Lock, Mail, Warning, Trophy, Clock, Coins,
+            Refresh, Calendar, Lock, Mail, Warning, Trophy, Clock, Coins, Star, StarFilled,
         )
 }
 
-private fun lucide(name: String, vararg paths: String): ImageVector =
+private const val STAR_PATH =
+    "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"
+
+private fun lucide(name: String, vararg paths: String, isFilled: Boolean = false): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,
@@ -279,6 +288,7 @@ private fun lucide(name: String, vararg paths: String): ImageVector =
         paths.forEach { path ->
             addPath(
                 pathData = addPathNodes(path),
+                fill = if (isFilled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 2f,
                 strokeLineCap = StrokeCap.Round,

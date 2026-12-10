@@ -2,6 +2,8 @@ package com.leliukh.labelmanager.features.market.presentation.screen.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,6 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.CapsuleButton
+import com.leliukh.labelmanager.core.design_system.presentation.components.button.FavoriteButton
 import com.leliukh.labelmanager.core.design_system.presentation.components.chip.StatusBadge
 import com.leliukh.labelmanager.core.design_system.presentation.components.list.GroupPosition
 import com.leliukh.labelmanager.core.design_system.presentation.components.list.GroupedItem
@@ -28,15 +31,18 @@ import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
 import kotlin.time.Instant
 
+private val PriceColumnMinWidth = 88.dp
+
 /**
  * A listing in the market list: the artist with the selling label, age and listing time, the
- * asking price and Buy, or a "Yours" mark on the user's own listings.
+ * asking price and Buy with a favorite star, or a "Yours" mark on the user's own listings.
  *
  * @param listing the listing
  * @param position where the row sits in its group
  * @param now the current moment, for the listing time
  * @param onClick opens the artist
  * @param onBuy opens the buy confirmation
+ * @param onFavoriteToggle called with the new favorite state
  * @param modifier modifier of the row
  */
 @Composable
@@ -46,6 +52,7 @@ fun MarketListingRow(
     now: Instant,
     onClick: () -> Unit,
     onBuy: () -> Unit,
+    onFavoriteToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     GroupedItem(position = position, onClick = onClick, modifier = modifier) {
@@ -73,16 +80,34 @@ fun MarketListingRow(
                 )
             },
             trailing = {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    MoneyText(amount = listing.askingPrice)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!listing.isMine) {
+                        FavoriteButton(
+                            isFavorite = listing.isFavorite,
+                            onToggle = onFavoriteToggle,
+                            label = stringResource(R.string.favorite_toggle),
+                        )
+                    }
 
-                    if (listing.isMine) {
-                        StatusBadge(text = stringResource(R.string.market_yours), isAccent = false)
-                    } else {
-                        CapsuleButton(text = stringResource(R.string.market_buy), onClick = onBuy)
+                    // A shared minimum width keeps the stars in one column across rows.
+                    Column(
+                        modifier = Modifier.widthIn(min = PriceColumnMinWidth),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        MoneyText(amount = listing.askingPrice)
+
+                        if (listing.isMine) {
+                            StatusBadge(
+                                text = stringResource(R.string.market_yours),
+                                isAccent = false,
+                            )
+                        } else {
+                            CapsuleButton(
+                                text = stringResource(R.string.market_buy),
+                                onClick = onBuy,
+                            )
+                        }
                     }
                 }
             },
@@ -101,6 +126,20 @@ private fun MarketListingRowPreview() {
                 now = Instant.parse("2026-10-25T12:00:00Z"),
                 onClick = {},
                 onBuy = {},
+                onFavoriteToggle = {},
+            )
+
+            MarketListingRow(
+                listing = previewListing.copy(
+                    listingId = "3",
+                    fullName = "Lena Fischer",
+                    isFavorite = true,
+                ),
+                position = GroupPosition.Middle,
+                now = Instant.parse("2026-10-25T12:00:00Z"),
+                onClick = {},
+                onBuy = {},
+                onFavoriteToggle = {},
             )
 
             MarketListingRow(
@@ -113,6 +152,7 @@ private fun MarketListingRowPreview() {
                 now = Instant.parse("2026-10-25T12:00:00Z"),
                 onClick = {},
                 onBuy = {},
+                onFavoriteToggle = {},
             )
         }
     }
@@ -131,4 +171,5 @@ private val previewListing = MarketListingVO(
     askingPrice = 1_450_000,
     listedAt = Instant.parse("2026-10-25T11:48:00Z"),
     isMine = false,
+    isFavorite = false,
 )

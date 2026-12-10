@@ -16,6 +16,8 @@ import com.leliukh.labelmanager.features.market.presentation.models.BuyConfirmVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.artist.domain.interactor.ArtistInteractor
+import com.leliukh.labelmanager.features.artist.domain.models.ArtistDetails
+import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import com.leliukh.labelmanager.features.artist.presentation.mapper.toProfileVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfileVO
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
@@ -35,7 +37,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Artist profile: the artist, their label, value and deal history, with the market action
- * that fits: list or withdraw an own artist, buy another label's listed artist.
+ * that fits: list or withdraw an own artist, buy another label's listed artist. Another label's
+ * artist can be starred; the star follows changes on the device at once.
  *
  * The profile is loaded every time the screen comes to the foreground, so it shows the new
  * name or listing right after another screen closes. A reload keeps the shown profile until
@@ -45,6 +48,7 @@ import kotlinx.coroutines.launch
  * @param artistInteractor source of the profile
  * @param marketInteractor buys and withdraws listings
  * @param labelInteractor the user's label, for the budget
+ * @param favoritesInteractor the user's favorites
  */
 @HiltViewModel(assistedFactory = ArtistViewModel.Factory::class)
 class ArtistViewModel @AssistedInject constructor(
@@ -52,9 +56,12 @@ class ArtistViewModel @AssistedInject constructor(
     private val artistInteractor: ArtistInteractor,
     private val marketInteractor: MarketInteractor,
     private val labelInteractor: LabelInteractor,
+    private val favoritesInteractor: FavoritesInteractor,
 ) : ViewModel() {
 
     private var loadJob: Job? = null
+    private var favoriteJob: Job? = null
+    private var details: ArtistDetails? = null
     private val mutableState = MutableStateFlow(ArtistViewState())
     private val events = Channel<ArtistViewEvent>(Channel.BUFFERED)
 
@@ -88,6 +95,8 @@ class ArtistViewModel @AssistedInject constructor(
             }
 
             ArtistViewAction.Back -> events.trySend(ArtistViewEvent.Close)
+
+            is ArtistViewAction.FavoriteToggled -> toggleFavorite(action.isFavorite)
         }
     }
 
@@ -97,15 +106,36 @@ class ArtistViewModel @AssistedInject constructor(
         loadJob = viewModelScope.launch {
             val budget = labelInteractor.cachedLabel()?.label?.budget
             artistInteractor.getArtist(artistId)
-                .onSuccess { details ->
-                    val profile = details.toProfileVO()
+                .onSuccess { loaded ->
+                    details = loaded
+                    val profile = loaded.toProfileVO()
                     mutableState.update {
                         it.copy(isLoading = false, profile = profile, budget = budget)
                     }
+                    followFavorite(loaded)
                 }
                 .onFailure {
                     mutableState.update { it.copy(isLoading = false, isError = it.profile == null) }
                 }
+        }
+    }
+
+    private fun followFavorite(loaded: ArtistDetails) {
+        favoriteJob?.cancel()
+        if (loaded.isMine) return
+        favoriteJob = viewModelScope.launch {
+            favoritesInteractor.isFavorite(artistId, loaded.isFavorite).collect { isFavorite ->
+                mutableState.update { state ->
+                    state.copy(profile = state.profile?.copy(isFavorite = isFavorite))
+                }
+            }
+        }
+    }
+
+    private fun toggleFavorite(isFavorite: Boolean) {
+        val loaded = details ?: return
+        viewModelScope.launch {
+            favoritesInteractor.setFavorite(loaded.artist, loaded.label, isFavorite)
         }
     }
 
@@ -139,6 +169,7 @@ class ArtistViewModel @AssistedInject constructor(
             askingPrice = listing.askingPrice,
             listedAt = listing.listedAt,
             isMine = profile.isMine,
+            isFavorite = profile.isFavorite,
         )
         mutableState.update { it.copy(buyConfirm = BuyConfirmVO(marketListing, budget)) }
     }
@@ -217,6 +248,9 @@ sealed interface ArtistViewAction {
     data object SellClicked : ArtistViewAction
 
     data object Back : ArtistViewAction
+
+    /** @property isFavorite whether the artist should be a favorite */
+    data class FavoriteToggled(val isFavorite: Boolean) : ArtistViewAction
 }
 
 /** One-off results of the artist profile. */

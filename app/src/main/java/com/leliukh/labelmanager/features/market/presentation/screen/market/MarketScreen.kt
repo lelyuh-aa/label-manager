@@ -297,6 +297,9 @@ private fun LazyListScope.listingItems(
                     now = now,
                     onClick = { onAction(MarketViewAction.ListingClicked(listing)) },
                     onBuy = { onAction(MarketViewAction.BuyClicked(listing)) },
+                    onFavoriteToggle = {
+                        onAction(MarketViewAction.FavoriteToggled(listing, it))
+                    },
                     modifier = Modifier.animateItem(),
                 )
             }
@@ -621,7 +624,8 @@ private val previewState = MarketViewState(budget = 3_000_000, totalCount = 24)
 
 private val previewListings = listOf(
     previewListing("Chidi Okafor", Genre.HipHop, "🇳🇬", "Lagos Sound", 1_450_000, 12),
-    previewListing("Luca Ferri", Genre.Electronic, "🇮🇹", "Tiber Dischi", 2_100_000, 45),
+    previewListing("Luca Ferri", Genre.Electronic, "🇮🇹", "Tiber Dischi", 2_100_000, 45)
+        .copy(isFavorite = true),
     previewListing("Jonas Vermeulen", Genre.Pop, "🇧🇪", "Rhein Valley Records", 1_600_000, 120)
         .copy(isMine = true),
     previewListing("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180),
@@ -651,4 +655,5 @@ private fun previewListing(
         previewNow.toEpochMilliseconds() - minutesAgo * 60_000,
     ),
     isMine = false,
+    isFavorite = false,
 )

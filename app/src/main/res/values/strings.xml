@@ -280,4 +280,16 @@
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_sign_out_title">Sign out?</string>
     <string name="profile_sign_out_message">Your label stays safe on the server. Sign in with %1$s to pick up where you left off.</string>
+
+    <!-- Favorites -->
+    <string name="favorite_toggle">Favorite</string>
+    <string name="filters_favorites">Favorites</string>
+    <string name="filters_favorites_only">Favorites only</string>
+    <string name="market_chip_favorites">★ Favorites</string>
+    <string name="favorites_rejected_title">Favorites not updated</string>
+    <string name="favorites_rejected_own">%1$s is your own artist now, so they can\'t be a favorite.</string>
+    <string name="favorites_rejected_gone">%1$s no longer exists, so they couldn\'t be added to favorites.</string>
+    <string name="favorites_rejected_add">%1$s couldn\'t be added to favorites.</string>
+    <string name="favorites_rejected_remove">%1$s couldn\'t be removed from favorites.</string>
+    <string name="common_ok">OK</string>
 </resources>

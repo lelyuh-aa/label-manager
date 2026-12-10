@@ -283,4 +283,16 @@
     <string name="profile_sign_out">Cerrar sesión</string>
     <string name="profile_sign_out_title">¿Cerrar sesión?</string>
     <string name="profile_sign_out_message">Tu sello sigue a salvo en el servidor. Inicia sesión con %1$s para continuar donde lo dejaste.</string>
+
+    <!-- Favorites -->
+    <string name="favorite_toggle">Favorito</string>
+    <string name="filters_favorites">Favoritos</string>
+    <string name="filters_favorites_only">Solo favoritos</string>
+    <string name="market_chip_favorites">★ Favoritos</string>
+    <string name="favorites_rejected_title">Favoritos sin actualizar</string>
+    <string name="favorites_rejected_own">%1$s ahora es tu artista, así que no puede ser favorito.</string>
+    <string name="favorites_rejected_gone">%1$s ya no existe, así que no se pudo añadir a favoritos.</string>
+    <string name="favorites_rejected_add">No se pudo añadir a %1$s a favoritos.</string>
+    <string name="favorites_rejected_remove">No se pudo quitar a %1$s de favoritos.</string>
+    <string name="common_ok">OK</string>
 </resources>

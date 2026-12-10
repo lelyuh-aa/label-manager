@@ -18,6 +18,7 @@ import kotlin.time.Instant
  * @property askingPrice price a buyer pays
  * @property listedAt moment of listing
  * @property isMine whether the user is the seller
+ * @property isFavorite whether the artist is in the user's favorites
  */
 data class MarketListingVO(
     val listingId: String,
@@ -32,6 +33,7 @@ data class MarketListingVO(
     val askingPrice: Long,
     val listedAt: Instant,
     val isMine: Boolean,
+    val isFavorite: Boolean,
 )
 
 /** An active filter shown as a removable chip under the search field. */
@@ -57,6 +59,9 @@ sealed interface FilterChipVO {
      * @property flag its flag emoji
      */
     data class LabelCountry(val countryName: String, val flag: String) : FilterChipVO
+
+    /** Only artists in the user's favorites. */
+    data object FavoritesOnly : FilterChipVO
 }
 
 /**

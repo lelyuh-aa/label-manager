@@ -1,5 +1,8 @@
 package com.leliukh.labelmanager.features.home.presentation.screen
 
+import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.Banner
+import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.BannerTone
+import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteRejectionVO
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -50,12 +53,16 @@ private const val TAB_FADE_MS = 180
  * clear the navigation bar
  * @param initialTab tab shown first
  * @param badges unread counts per tab
+ * @param favoriteRejection a refused favorite change to explain above the navigation bar
+ * @param onDismissFavoriteRejection called when the user closes that explanation
  */
 @Composable
 fun HomeScreen(
     tabContent: @Composable (tab: HomeTab, bottomPadding: PaddingValues) -> Unit,
     initialTab: HomeTab = HomeTab.Roster,
     badges: Map<HomeTab, Int> = emptyMap(),
+    favoriteRejection: FavoriteRejectionVO? = null,
+    onDismissFavoriteRejection: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
     val stateHolder = rememberSaveableStateHolder()
@@ -95,6 +102,20 @@ fun HomeScreen(
         }
 
         BottomFade(modifier = Modifier.align(Alignment.BottomCenter))
+
+        favoriteRejection?.let { rejection ->
+            Banner(
+                title = stringResource(R.string.favorites_rejected_title),
+                message = stringResource(rejection.messageRes, rejection.artistName),
+                tone = BannerTone.Warning,
+                actionLabel = stringResource(R.string.common_ok),
+                onAction = onDismissFavoriteRejection,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(contentBottomPadding)
+                    .padding(horizontal = dimens.space4),
+            )
+        }
 
         FloatingNavigationBar(
             items = tabs,
@@ -155,6 +176,21 @@ private fun HomeScreenDarkPreview() {
             tabContent = { tab, _ -> TabPlaceholder(tab) },
             initialTab = HomeTab.Market,
             badges = mapOf(HomeTab.Activity to 2),
+        )
+    }
+}
+
+@Preview(name = "Home, favorite refused", widthDp = 412, heightDp = 917)
+@Composable
+private fun HomeScreenFavoriteRefusedPreview() {
+    AppTheme(darkTheme = false) {
+        HomeScreen(
+            tabContent = { tab, _ -> TabPlaceholder(tab) },
+            initialTab = HomeTab.Market,
+            favoriteRejection = FavoriteRejectionVO(
+                messageRes = R.string.favorites_rejected_own,
+                artistName = "Chidi Okafor",
+            ),
         )
     }
 }

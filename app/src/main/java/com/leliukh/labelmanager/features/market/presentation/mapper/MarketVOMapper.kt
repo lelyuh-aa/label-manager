@@ -24,6 +24,7 @@ fun Listing.toVO(): MarketListingVO = MarketListingVO(
     askingPrice = askingPrice,
     listedAt = listedAt,
     isMine = isMine,
+    isFavorite = isFavorite,
 )
 
 /** What the deal-done moment shows after this purchase. */
@@ -51,6 +52,7 @@ fun ListingFilter.toChips(): List<FilterChipVO> = buildList {
     labelCountry?.let {
         add(FilterChipVO.LabelCountry(countryDisplayName(it), countryFlagEmoji(it)))
     }
+    if (favoritesOnly) add(FilterChipVO.FavoritesOnly)
 }
 
 /**
@@ -65,6 +67,8 @@ fun ListingFilter.without(chip: FilterChipVO): ListingFilter = when (chip) {
     is FilterChipVO.ArtistCountry -> copy(artistCountry = null)
 
     is FilterChipVO.LabelCountry -> copy(labelCountry = null)
+
+    FilterChipVO.FavoritesOnly -> copy(favoritesOnly = false)
 }
 
 /** The filters that narrow the list, without the search text and the sort order. */

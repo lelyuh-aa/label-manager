@@ -1,6 +1,9 @@
 package com.leliukh.labelmanager.features.market.domain.repository
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.testing.asPagingSourceFactory
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
@@ -9,7 +12,6 @@ import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.artist.domain.repository.testDeal
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Instant
 
 /**
@@ -30,8 +32,9 @@ class FakeMarketRepository : MarketRepository {
     /** Artist ids and prices passed to [createListing]. */
     val created = mutableListOf<Pair<String, Long>>()
 
+    // A real Pager rather than PagingData.from: static data never settles once cached.
     override fun listings(filter: ListingFilter, myLabelId: String?): Flow<PagingData<Listing>> =
-        flowOf(PagingData.from(listings))
+        Pager(PagingConfig(pageSize = 20)) { listings.asPagingSourceFactory().invoke() }.flow
 
     override suspend fun countListings(filter: ListingFilter): ApiResult<Int> {
         counted += filter

@@ -286,4 +286,16 @@
     <string name="profile_sign_out">Выйти</string>
     <string name="profile_sign_out_title">Выйти из аккаунта?</string>
     <string name="profile_sign_out_message">Ваш лейбл сохранится на сервере. Войдите с %1$s, чтобы продолжить с того же места.</string>
+
+    <!-- Favorites -->
+    <string name="favorite_toggle">Избранное</string>
+    <string name="filters_favorites">Избранное</string>
+    <string name="filters_favorites_only">Только избранное</string>
+    <string name="market_chip_favorites">★ Избранное</string>
+    <string name="favorites_rejected_title">Избранное не обновлено</string>
+    <string name="favorites_rejected_own">%1$s теперь ваш артист, поэтому не может быть в избранном.</string>
+    <string name="favorites_rejected_gone">Артиста %1$s больше нет, добавить его в избранное не удалось.</string>
+    <string name="favorites_rejected_add">Не удалось добавить %1$s в избранное.</string>
+    <string name="favorites_rejected_remove">Не удалось убрать %1$s из избранного.</string>
+    <string name="common_ok">ОК</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.leliukh.labelmanager.features.artist.presentation.viewmodel.details
 
+import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
+import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
 import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
@@ -31,11 +33,20 @@ class ArtistViewModelTest {
     private val sessions = FakeSessionRepository(testSession())
     private val artists = FakeArtistRepository()
     private val labels = FakeLabelRepository()
+    private val favorites = FakeFavoritesRepository()
+    private val favoritesInteractor = favoritesInteractor(sessions, favorites)
     private val viewModel = ArtistViewModel(
         artistId = "artist-1",
         artistInteractor = ArtistInteractor(sessions, artists, labels),
-        marketInteractor = MarketInteractor(sessions, FakeMarketRepository(), labels, activityInteractor(labels), favoritesInteractor()),
+        marketInteractor = MarketInteractor(
+            sessions,
+            FakeMarketRepository(),
+            labels,
+            activityInteractor(labels),
+            favoritesInteractor,
+        ),
         labelInteractor = LabelInteractor(sessions, labels),
+        favoritesInteractor = favoritesInteractor,
     )
 
     @Before
@@ -79,5 +90,28 @@ class ArtistViewModelTest {
 
         assertFalse(viewModel.viewState.value.isError)
         assertEquals(2, artists.loads)
+    }
+
+    @Test
+    fun `another label's artist can be starred and the star follows the device`() {
+        val lagos = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG")
+        artists.details = ApiResult.Success(testDetails().copy(label = lagos))
+        viewModel.handleUiAction(ArtistViewAction.ScreenShown)
+        assertFalse(viewModel.viewState.value.profile?.isFavorite == true)
+
+        viewModel.handleUiAction(ArtistViewAction.FavoriteToggled(isFavorite = true))
+
+        assertTrue(viewModel.viewState.value.profile?.isFavorite == true)
+        assertEquals("set ${testDetails().artist.id} true", favorites.calls.first())
+    }
+
+    @Test
+    fun `the user's own artist is never starred`() {
+        viewModel.handleUiAction(ArtistViewAction.ScreenShown)
+
+        viewModel.handleUiAction(ArtistViewAction.FavoriteToggled(isFavorite = true))
+
+        assertFalse(viewModel.viewState.value.profile?.isFavorite == true)
+        assertTrue(favorites.calls.isEmpty())
     }
 }
