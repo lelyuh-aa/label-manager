@@ -1,5 +1,9 @@
 package com.leliukh.labelmanager.features.market.presentation.viewmodel.market
 
+import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
+import com.leliukh.labelmanager.features.market.domain.models.Listing
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.flow.combine
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -56,12 +60,14 @@ private const val SEARCH_DEBOUNCE_MS = 300L
  *
  * Typing is debounced before a new search; every change of the search or the filters starts
  * the paged list again from the first page and recounts the matches. The filter sheet edits a
- * draft and shows how many artists it would match before it is applied.
+ * draft and shows how many artists it would match before it is applied. Stars follow favorite
+ * changes on the device at once, without reloading the list.
  *
  * @param marketInteractor the market
  * @param labelInteractor the user's label, for the budget
  * @param settingsRepository keeps the budget mask
  * @param savedStateHandle keeps the search text and the scope
+ * @param favoritesInteractor the user's favorites
  */
 @HiltViewModel
 class MarketViewModel @Inject constructor(
@@ -69,7 +75,11 @@ class MarketViewModel @Inject constructor(
     private val labelInteractor: LabelInteractor,
     private val settingsRepository: SettingsRepository,
     private val savedStateHandle: SavedStateHandle,
+    private val favoritesInteractor: FavoritesInteractor,
 ) : ViewModel() {
+
+    /** Shown listings by artist id, to star an artist with the data a favorite keeps. */
+    private val shownListings = ConcurrentHashMap<String, Listing>()
 
     private val mutableState = MutableStateFlow(
         MarketViewState(
@@ -92,17 +102,31 @@ class MarketViewModel @Inject constructor(
 
     val uiEventsFlow: Flow<MarketViewEvent> = events.receiveAsFlow()
 
-    /** The listings for the current search and filters, page by page. */
+    /**
+     * The listings for the current search and filters, page by page. Favorite states from the
+     * device are applied after caching, so a star change maps the cached pages again instead of
+     * loading them.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     val listings: Flow<PagingData<MarketListingVO>> = appliedFilter
         .flatMapLatest { filter -> marketInteractor.listings(filter) }
-        .map { page -> page.map { it.toVO() } }
+        .map { page -> page.map { listing -> listing.also { shownListings[it.artist.id] = it } } }
         .cachedIn(viewModelScope)
+        .combine(favoritesInteractor.favoriteStates()) { page, states ->
+            page.map { listing ->
+                listing.copy(isFavorite = states[listing.artist.id] ?: listing.isFavorite).toVO()
+            }
+        }
 
     init {
         viewModelScope.launch {
             labelInteractor.observeLabel().filterNotNull().collect { cached ->
                 mutableState.update { it.copy(budget = cached.label.budget) }
+            }
+        }
+        viewModelScope.launch {
+            favoritesInteractor.count().collect { count ->
+                mutableState.update { it.copy(favoritesCount = count) }
             }
         }
         viewModelScope.launch {
@@ -168,6 +192,15 @@ class MarketViewModel @Inject constructor(
                 mutableState.update { it.copy(buyConfirm = null) }
                 events.trySend(MarketViewEvent.OpenSellArtist)
             }
+
+            is MarketViewAction.FavoriteToggled -> toggleFavorite(action.listing, action.isFavorite)
+        }
+    }
+
+    private fun toggleFavorite(row: MarketListingVO, isFavorite: Boolean) {
+        val listing = shownListings[row.artistId] ?: return
+        viewModelScope.launch {
+            favoritesInteractor.setFavorite(listing.artist, listing.seller, isFavorite)
         }
     }
 
@@ -240,6 +273,7 @@ class MarketViewModel @Inject constructor(
  * @property draft filters being edited in the open filter sheet; null while it is closed
  * @property draftCount how many listings [draft] would match; null while counting
  * @property buyConfirm the open buy confirmation; null while it is closed
+ * @property favoritesCount how many favorites the user has, for the Favorites button
  */
 data class MarketViewState(
     val budget: Long? = null,
@@ -251,6 +285,7 @@ data class MarketViewState(
     val draft: ListingFilter? = null,
     val draftCount: Int? = null,
     val buyConfirm: BuyConfirmVO? = null,
+    val favoritesCount: Int = 0,
 ) {
 
     /** The filters as chips under the search field. */
@@ -303,6 +338,13 @@ sealed interface MarketViewAction {
     data object DismissBuy : MarketViewAction
 
     data object SellClicked : MarketViewAction
+
+    /**
+     * @property listing the row whose star was tapped
+     * @property isFavorite whether the artist should be a favorite
+     */
+    data class FavoriteToggled(val listing: MarketListingVO, val isFavorite: Boolean) :
+        MarketViewAction
 }
 
 /** One-off results of the Market tab. */

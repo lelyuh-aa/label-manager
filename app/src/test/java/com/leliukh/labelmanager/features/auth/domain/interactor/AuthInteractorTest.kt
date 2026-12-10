@@ -5,6 +5,8 @@ import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.features.auth.domain.repository.FakeAuthRepository
+import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.features.label.domain.models.CachedLabel
 import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
 import com.leliukh.labelmanager.features.label.domain.repository.testLabel
@@ -19,7 +21,9 @@ class AuthInteractorTest {
     private val repository = FakeAuthRepository()
     private val sessions = FakeSessionRepository()
     private val labels = FakeLabelRepository()
-    private val interactor = AuthInteractor(repository, sessions, labels)
+    private val favorites = FakeFavoritesRepository()
+    private val interactor =
+        AuthInteractor(repository, sessions, labels, favoritesInteractor(repository = favorites))
 
     @Test
     fun `a successful sign-in stores the returned session`() = runTest {
@@ -50,5 +54,14 @@ class AuthInteractorTest {
         assertEquals(listOf("refresh-1"), repository.signOuts)
         assertNull(sessions.state.value)
         assertTrue(labels.cache.value.isEmpty())
+    }
+
+    @Test
+    fun `signing out first gives waiting favorite changes a chance to be sent`() = runTest {
+        sessions.save(testSession())
+
+        interactor.signOut()
+
+        assertEquals(listOf("sync"), favorites.calls)
     }
 }

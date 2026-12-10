@@ -1,5 +1,8 @@
 package com.leliukh.labelmanager.features.market.presentation.viewmodel.market
 
+import androidx.paging.testing.asSnapshot
+import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import androidx.lifecycle.SavedStateHandle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
@@ -45,12 +48,21 @@ class MarketViewModelTest {
     private val labels = FakeLabelRepository().apply {
         cache.value = mapOf("label-1" to CachedLabel(testLabel(), now))
     }
+    private val favorites = FakeFavoritesRepository()
     private val viewModel by lazy {
+        val favoritesInteractor = favoritesInteractor(sessions, favorites)
         MarketViewModel(
-            marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels)),
+            marketInteractor = MarketInteractor(
+                sessions,
+                market,
+                labels,
+                activityInteractor(labels),
+                favoritesInteractor,
+            ),
             labelInteractor = LabelInteractor(sessions, labels),
             settingsRepository = FakeSettingsRepository(),
             savedStateHandle = SavedStateHandle(),
+            favoritesInteractor = favoritesInteractor,
         )
     }
 
@@ -128,5 +140,36 @@ class MarketViewModelTest {
         viewModel.handleUiAction(MarketViewAction.ConfirmPurchase)
 
         assertEquals(R.string.market_buy_gone, viewModel.viewState.value.buyConfirm?.errorRes)
+    }
+
+    @Test
+    fun `a star tap stores the favorite and the row follows without a reload`() = runTest {
+        val row = viewModel.listings.asSnapshot().single()
+        assertFalse(row.isFavorite)
+
+        viewModel.handleUiAction(MarketViewAction.FavoriteToggled(row, isFavorite = true))
+
+        assertEquals(listOf("set ${row.artistId} true", "sync"), favorites.calls)
+        assertTrue(viewModel.listings.asSnapshot().single().isFavorite)
+    }
+
+    @Test
+    fun `the favorites count follows the device`() = runTest {
+        favorites.states.value = mapOf("a1" to true, "a2" to true, "a3" to false)
+
+        assertEquals(2, viewModel.viewState.value.favoritesCount)
+    }
+
+    @Test
+    fun `favorites only is a filter chip like the others`() = runTest {
+        viewModel.handleUiAction(MarketViewAction.OpenFilters)
+        viewModel.handleUiAction(MarketViewAction.DraftChanged(ListingFilter(favoritesOnly = true)))
+        viewModel.handleUiAction(MarketViewAction.ApplyDraft)
+
+        assertEquals(listOf<FilterChipVO>(FilterChipVO.FavoritesOnly), viewModel.viewState.value.chips)
+
+        viewModel.handleUiAction(MarketViewAction.ChipRemoved(FilterChipVO.FavoritesOnly))
+
+        assertFalse(viewModel.viewState.value.filter.favoritesOnly)
     }
 }

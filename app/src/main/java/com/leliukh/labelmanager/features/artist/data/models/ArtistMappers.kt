@@ -16,6 +16,7 @@ fun ArtistDetailsDto.toDomain(myLabelId: String?): ArtistDetails = ArtistDetails
     label = label.toDomain(),
     deals = deals.map { it.toDomain() },
     isMine = label.id == myLabelId,
+    isFavorite = isFavorite,
 )
 
 fun LabelSummaryDto.toDomain(): LabelSummary = LabelSummary(

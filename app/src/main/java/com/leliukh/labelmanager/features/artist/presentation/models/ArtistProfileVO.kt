@@ -22,6 +22,7 @@ import kotlin.time.Instant
  * @property labelName name of the owning label
  * @property labelFlag flag emoji of the owning label's country
  * @property isMine whether the artist belongs to the user's label
+ * @property isFavorite whether the artist is in the user's favorites
  * @property listing the open listing, if the artist is for sale
  * @property history deals, newest first, ending with the founding roster entry
  */
@@ -41,6 +42,7 @@ data class ArtistProfileVO(
     val labelName: String,
     val labelFlag: String,
     val isMine: Boolean,
+    val isFavorite: Boolean,
     val listing: ListingVO?,
     val history: List<HistoryEntryVO>,
 )

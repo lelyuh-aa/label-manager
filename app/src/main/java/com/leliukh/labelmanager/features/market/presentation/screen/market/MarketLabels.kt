@@ -43,6 +43,8 @@ internal fun FilterChipVO.label(): String = when (this) {
 
     is FilterChipVO.LabelCountry ->
         stringResource(R.string.market_chip_label_country, flag, countryName)
+
+    FilterChipVO.FavoritesOnly -> stringResource(R.string.market_chip_favorites)
 }
 
 /** Label of a sort order. */

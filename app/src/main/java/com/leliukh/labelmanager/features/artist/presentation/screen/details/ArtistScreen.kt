@@ -40,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButtonStyle
+import com.leliukh.labelmanager.core.design_system.presentation.components.button.FavoriteButton
+import com.leliukh.labelmanager.core.design_system.presentation.components.button.FavoriteButtonStyle
 import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.Banner
 import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.BannerTone
 import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.EmptyState
@@ -141,7 +143,8 @@ private fun ArtistContent(
         AppTopBar(
             onBack = { onAction(ArtistViewAction.Back) },
             actions = {
-                if (state.profile?.isMine == true) {
+                val profile = state.profile
+                if (profile?.isMine == true) {
                     EditButton(onClick = { onAction(ArtistViewAction.EditClicked) })
                 }
             },
@@ -149,7 +152,11 @@ private fun ArtistContent(
 
         Box(modifier = Modifier.weight(1f)) {
             when {
-                state.profile != null -> Profile(profile = state.profile, now = now)
+                state.profile != null -> Profile(
+                    profile = state.profile,
+                    now = now,
+                    onFavoriteToggle = { onAction(ArtistViewAction.FavoriteToggled(it)) },
+                )
 
                 state.isError -> EmptyState(
                     icon = AppIcons.WifiOff,
@@ -241,14 +248,18 @@ private fun Actions(
 }
 
 @Composable
-private fun Profile(profile: ArtistProfileVO, now: Instant) {
+private fun Profile(
+    profile: ArtistProfileVO,
+    now: Instant,
+    onFavoriteToggle: (Boolean) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
-        Header(profile = profile)
+        Header(profile = profile, onFavoriteToggle = onFavoriteToggle)
 
         ValueCard(profile = profile)
 
@@ -267,7 +278,7 @@ private fun Profile(profile: ArtistProfileVO, now: Instant) {
 }
 
 @Composable
-private fun Header(profile: ArtistProfileVO) {
+private fun Header(profile: ArtistProfileVO, onFavoriteToggle: (Boolean) -> Unit) {
     val colors = AppThemeWrapper.colors
 
     Row(
@@ -293,13 +304,29 @@ private fun Header(profile: ArtistProfileVO) {
                 color = colors.textSecondary,
             )
 
-            Text(
-                text = profile.lastName,
-                style = AppThemeWrapper.typography.largeTitle,
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The star sits by the name, where the eye already is; own artists have none.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = profile.lastName,
+                    style = AppThemeWrapper.typography.largeTitle,
+                    color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+
+                if (!profile.isMine) {
+                    FavoriteButton(
+                        isFavorite = profile.isFavorite,
+                        onToggle = onFavoriteToggle,
+                        label = stringResource(R.string.favorite_toggle),
+                        style = FavoriteButtonStyle.Surface,
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.padding(top = 6.dp),
@@ -759,6 +786,7 @@ private fun ArtistOtherLabelPreview() {
                 isLoading = false,
                 profile = previewProfile.copy(
                     isMine = false,
+                    isFavorite = true,
                     labelName = "Lagos Sound",
                     labelFlag = "🇳🇬",
                 ),
@@ -802,6 +830,7 @@ private val previewProfile = ArtistProfileVO(
     labelName = "Rhein Valley Records",
     labelFlag = "🇩🇪",
     isMine = true,
+    isFavorite = false,
     listing = null,
     history = listOf(
         HistoryEntryVO.Move(

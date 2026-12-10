@@ -15,6 +15,7 @@ import kotlin.time.Instant
  * @property askingPrice price a buyer pays, in whole US dollars
  * @property listedAt moment of listing
  * @property isMine whether the user's own label is the seller
+ * @property isFavorite whether the artist is in the user's favorites
  */
 data class Listing(
     val id: String,
@@ -23,6 +24,7 @@ data class Listing(
     val askingPrice: Long,
     val listedAt: Instant,
     val isMine: Boolean,
+    val isFavorite: Boolean,
 )
 
 /** What the market search text is matched against. */
@@ -48,6 +50,7 @@ enum class ListingSort {
  * @property genres genres to show; empty shows all
  * @property artistCountry nationality of the artists
  * @property labelCountry country of the selling labels
+ * @property favoritesOnly only artists in the user's favorites
  * @property sort order of the list
  */
 data class ListingFilter(
@@ -58,6 +61,7 @@ data class ListingFilter(
     val genres: Set<Genre> = emptySet(),
     val artistCountry: String? = null,
     val labelCountry: String? = null,
+    val favoritesOnly: Boolean = false,
     val sort: ListingSort = ListingSort.Newest,
 )
 

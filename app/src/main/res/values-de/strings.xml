@@ -16,6 +16,7 @@
 
     <string name="home_tab_roster">Roster</string>
     <string name="home_tab_market">Markt</string>
+    <string name="home_tab_favorites">Favoriten</string>
     <string name="home_tab_activity">Aktivität</string>
     <string name="home_tab_profile">Profil</string>
 
@@ -280,4 +281,22 @@
     <string name="profile_sign_out">Abmelden</string>
     <string name="profile_sign_out_title">Abmelden?</string>
     <string name="profile_sign_out_message">Dein Label bleibt sicher auf dem Server. Melde dich mit %1$s an, um weiterzumachen.</string>
+
+    <!-- Favorites -->
+    <string name="favorite_toggle">Favorit</string>
+    <string name="filters_favorites">Favoriten</string>
+    <string name="filters_favorites_only">Nur Favoriten</string>
+    <string name="market_chip_favorites">★ Favoriten</string>
+    <string name="favorites_on_market">Auf dem Markt</string>
+    <string name="favorites_off_market">Nicht auf dem Markt</string>
+    <string name="favorites_empty_title">Noch keine Favoriten</string>
+    <string name="favorites_empty_message">Tippe auf den Stern bei einem Artist eines anderen Labels, um ihn hier für einen späteren Deal zu merken.</string>
+    <string name="favorites_open">Favoriten öffnen</string>
+    <string name="favorites_artist_meta">%1$s · %2$s</string>
+    <string name="favorites_rejected_title">Favoriten nicht aktualisiert</string>
+    <string name="favorites_rejected_own">%1$s gehört jetzt zu deinem Label und kann kein Favorit sein.</string>
+    <string name="favorites_rejected_gone">%1$s gibt es nicht mehr und konnte nicht zu den Favoriten hinzugefügt werden.</string>
+    <string name="favorites_rejected_add">%1$s konnte nicht zu den Favoriten hinzugefügt werden.</string>
+    <string name="favorites_rejected_remove">%1$s konnte nicht aus den Favoriten entfernt werden.</string>
+    <string name="common_ok">OK</string>
 </resources>

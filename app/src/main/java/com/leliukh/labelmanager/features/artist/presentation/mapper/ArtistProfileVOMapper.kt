@@ -32,6 +32,7 @@ fun ArtistDetails.toProfileVO(): ArtistProfileVO {
         labelName = label.name,
         labelFlag = countryFlagEmoji(label.countryCode),
         isMine = isMine,
+        isFavorite = isFavorite,
         listing = artist.listing?.let { listing ->
             ListingVO(
                 listingId = listing.id,

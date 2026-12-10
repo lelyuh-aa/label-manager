@@ -53,6 +53,7 @@ fun testDetails(deals: List<Deal> = listOf(testDeal())) = ArtistDetails(
     label = LabelSummary(id = "label-1", name = "Rhein Valley Records", countryCode = "DE"),
     deals = deals,
     isMine = false,
+    isFavorite = false,
 )
 
 /** Garonne Records → Rhein Valley Records for $1M, value $1M → $1.72M. */

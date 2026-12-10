@@ -37,4 +37,10 @@ class MarketMappersTest {
             filter.toQuery(),
         )
     }
+
+    @Test
+    fun `favorites only is sent only when on`() {
+        assertEquals("true", ListingFilter(favoritesOnly = true).toQuery()[ApiQuery.FAVORITES_ONLY])
+        assertEquals(null, ListingFilter(favoritesOnly = false).toQuery()[ApiQuery.FAVORITES_ONLY])
+    }
 }

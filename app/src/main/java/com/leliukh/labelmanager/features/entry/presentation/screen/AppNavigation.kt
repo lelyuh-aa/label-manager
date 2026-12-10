@@ -1,5 +1,8 @@
 package com.leliukh.labelmanager.features.entry.presentation.screen
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +26,8 @@ import com.leliukh.labelmanager.features.auth.presentation.navigation.WelcomeRou
 import com.leliukh.labelmanager.features.auth.presentation.screen.signin.SignInScreen
 import com.leliukh.labelmanager.features.auth.presentation.screen.signup.SignUpScreen
 import com.leliukh.labelmanager.features.auth.presentation.screen.welcome.WelcomeScreen
+import com.leliukh.labelmanager.features.favorites.presentation.navigation.FavoritesRoute
+import com.leliukh.labelmanager.features.favorites.presentation.screen.FavoritesScreen
 import com.leliukh.labelmanager.features.home.presentation.models.HomeTab
 import com.leliukh.labelmanager.features.home.presentation.navigation.HomeRoute
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
@@ -110,6 +115,8 @@ fun AppNavigation(isSignedIn: Boolean) {
 
                 HomeScreen(
                     badges = mapOf(HomeTab.Activity to homeState.activityBadge),
+                    favoriteRejection = homeState.favoriteRejection,
+                    onDismissFavoriteRejection = homeViewModel::dismissFavoriteRejection,
                     tabContent = { tab, bottomPadding ->
                         when (tab) {
                             HomeTab.Roster -> RosterScreen(
@@ -119,6 +126,18 @@ fun AppNavigation(isSignedIn: Boolean) {
                             )
 
                             HomeTab.Market -> MarketScreen(
+                                bottomPadding = bottomPadding,
+                                onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                                onDealDone = { route -> backStack.add(route) },
+                                onSellArtist = { backStack.add(SelectArtistRoute) },
+                                onOpenFavorites = if (isFavoritesTabShown) {
+                                    null
+                                } else {
+                                    { backStack.add(FavoritesRoute) }
+                                },
+                            )
+
+                            HomeTab.Favorites -> FavoritesScreen(
                                 bottomPadding = bottomPadding,
                                 onOpenArtist = { backStack.add(ArtistRoute(it)) },
                                 onDealDone = { route -> backStack.add(route) },
@@ -136,6 +155,16 @@ fun AppNavigation(isSignedIn: Boolean) {
                             )
                         }
                     },
+                )
+            }
+
+            entry<FavoritesRoute> {
+                FavoritesScreen(
+                    bottomPadding = WindowInsets.navigationBars.asPaddingValues(),
+                    onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                    onDealDone = { route -> backStack.replaceTop(route) },
+                    onSellArtist = { backStack.add(SelectArtistRoute) },
+                    onBack = { backStack.removeLastOrNull() },
                 )
             }
 
