@@ -43,7 +43,7 @@ Inside `:backend`:
 | Package | Role |
 | --- | --- |
 | `api` | `LabelBackend`, a small router with path templates, error mapping, DTO mappers |
-| `domain` | models, `GameRules`, services (`AuthService`, `LabelService`, `ArtistService`, `MarketService`, `ActivityService`), `DealExecutor`, keyset paging, validation |
+| `domain` | models, `GameRules`, services (`AuthService`, `LabelService`, `ArtistService`, `MarketService`, `ActivityService`, `FavoritesService`), `DealExecutor`, keyset paging, validation |
 | `generation` | labels and artists with realistic names for 22 countries |
 | `security` | PBKDF2 password hashing, HS256 access tokens, rotating refresh tokens |
 | `simulation` | rival labels: seeding and the market simulation |
@@ -59,10 +59,12 @@ Inside `:backend`:
 | Label value = sum of artist values | `LabelView.value` |
 | Owner edits label name and country, artist first name, last name and country | `LabelService`, `ArtistService` |
 | Owner lists an artist with an asking price; one open listing per artist; can withdraw | `MarketService`, `DealExecutor.list` |
-| Market filters: artist name, label name, artist country, label country, price range, genres | `MarketService.listings` |
+| Market filters: artist name, label name, artist country, label country, price range, genres, favorites only | `MarketService.listings` |
 | Buyer pays exactly the asking price; both budgets change; value grows by 5 % per hit, 5–50 % | `DealExecutor.purchase`, `GameRules.valueAfterDeal` |
 | Cannot buy own artist, cannot overspend, a sold listing is gone | `DealExecutor.purchase` |
 | Two simultaneous buyers: exactly one wins, the other gets `409 LISTING_NOT_AVAILABLE` | one store transaction per purchase |
+| Favorites: other labels' artists only (`409 CANNOT_FAVORITE_OWN_ARTIST`); adding and removing are idempotent; newest first; no limit | `FavoritesService` |
+| A favorite follows the artist, listed or not; buying the artist removes it from the buyer's favorites | `FavoritesService`, `DealExecutor.purchase` |
 
 Every failure has a machine-readable code (`ErrorCodeDto`) and a fixed HTTP status, documented in
 [`docs/api/openapi.yaml`](api/openapi.yaml).
@@ -170,6 +172,11 @@ curl -s -X POST localhost:8080/api/v1/market/listings/<listing id>/purchase \
 
 # 6. what happened to the label, including sales to rival labels
 curl -s localhost:8080/api/v1/activity -H "Authorization: Bearer $TOKEN"
+
+# 7. keep an eye on another label's artist, then see the favorites and the ones on the market
+curl -s -X PUT localhost:8080/api/v1/favorites/<artist id> -H "Authorization: Bearer $TOKEN"
+curl -s localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
+curl -s "localhost:8080/api/v1/market/listings?favoritesOnly=true" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Tests

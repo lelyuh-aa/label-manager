@@ -159,6 +159,13 @@ class ServerTest {
 
         assertEquals(HttpStatusCode.OK, preflight.status)
         assertEquals("*", preflight.headers[HttpHeaders.AccessControlAllowOrigin])
+        val favoritePreflight =
+            client.options(ApiRoutes.favorite("artist-1")) {
+                header(HttpHeaders.Origin, "https://web.example.com")
+                header(HttpHeaders.AccessControlRequestMethod, "PUT")
+                header(HttpHeaders.AccessControlRequestHeaders, "authorization")
+            }
+        assertEquals(HttpStatusCode.OK, favoritePreflight.status)
     }
 
     @Test

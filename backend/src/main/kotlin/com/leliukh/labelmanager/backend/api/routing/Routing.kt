@@ -166,6 +166,14 @@ internal class RoutesBuilder {
      * @param template path template
      * @param handler produces the response
      */
+    fun put(template: String, handler: suspend CallContext.() -> ApiResponse) {
+        routes += Route("PUT", template, handler)
+    }
+
+    /**
+     * @param template path template
+     * @param handler produces the response
+     */
     fun patch(template: String, handler: suspend CallContext.() -> ApiResponse) {
         routes += Route("PATCH", template, handler)
     }

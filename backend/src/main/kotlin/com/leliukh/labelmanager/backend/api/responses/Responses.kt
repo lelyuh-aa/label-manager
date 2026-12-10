@@ -79,6 +79,9 @@ internal fun Throwable.toErrorResponse(): ApiResponse {
         is DomainException.CannotBuyOwnArtist ->
             errorResponse(HttpStatus.CONFLICT, ErrorCodeDto.CANNOT_BUY_OWN_ARTIST, message)
 
+        is DomainException.CannotFavoriteOwnArtist ->
+            errorResponse(HttpStatus.CONFLICT, ErrorCodeDto.CANNOT_FAVORITE_OWN_ARTIST, message)
+
         is DomainException.InsufficientBudget ->
             errorResponse(HttpStatus.CONFLICT, ErrorCodeDto.INSUFFICIENT_BUDGET, message)
 
