@@ -60,6 +60,7 @@ class DealExecutor(
     /**
      * Sells a listed artist to a buyer: the buyer pays the asking price to the seller, the artist
      * joins the buyer and gains 5 % of market value per chart hit (5–50 %), the listing closes.
+     * The artist leaves the buyer's favorites, since a label cannot favorite its own artist.
      *
      * @param listing the listing to buy
      * @param buyerLabelId id of the buying label
@@ -94,6 +95,7 @@ class DealExecutor(
         saveLabel(seller.copy(budget = seller.budget + listing.askingPrice))
         saveArtist(artist.copy(labelId = buyer.id, marketValue = newValue))
         saveDeal(deal)
+        deleteFavorite(buyer.id, artist.id)
         recordActivity(buyer, ActivityType.ARTIST_BOUGHT, artist, at, seller, deal)
         recordActivity(seller, ActivityType.ARTIST_SOLD, artist, at, buyer, deal)
         return deal

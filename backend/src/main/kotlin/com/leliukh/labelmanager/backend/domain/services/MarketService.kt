@@ -29,6 +29,7 @@ enum class ListingSort {
  * @property minPrice lowest asking price, inclusive
  * @property maxPrice highest asking price, inclusive
  * @property genres genres to include
+ * @property favoritesOnly only artists in the caller's favorites
  * @property sort sort order
  * @property cursor cursor of the previous page
  * @property limit page size
@@ -41,6 +42,7 @@ data class ListingQuery(
     val minPrice: Long? = null,
     val maxPrice: Long? = null,
     val genres: Set<Genre> = emptySet(),
+    val favoritesOnly: Boolean = false,
     val sort: ListingSort = ListingSort.NEWEST,
     val cursor: String? = null,
     val limit: Int = 20,
@@ -60,28 +62,31 @@ class MarketService(
 ) {
 
     /**
+     * @param callerLabelId id of the caller's label, for the favorite flag and filter
      * @param query filters, sort order and paging
      * @return the matching open listings
      */
-    suspend fun listings(query: ListingQuery): Page<ListingView> = store.read {
-        allListings()
-            .map { listingView(it) }
-            .filter { it.matches(query) }
-            .keysetPage(
-                cursor = query.cursor,
-                limit = query.limit,
-                key = { view ->
-                    when (query.sort) {
-                        ListingSort.NEWEST -> -view.listing.listedAt.toEpochMilliseconds()
+    suspend fun listings(callerLabelId: String, query: ListingQuery): Page<ListingView> =
+        store.read {
+            val favoriteIds = favoritesOfLabel(callerLabelId).mapTo(HashSet()) { it.artistId }
+            allListings()
+                .map { listingView(it).copy(isFavorite = it.artistId in favoriteIds) }
+                .filter { it.matches(query) }
+                .keysetPage(
+                    cursor = query.cursor,
+                    limit = query.limit,
+                    key = { view ->
+                        when (query.sort) {
+                            ListingSort.NEWEST -> -view.listing.listedAt.toEpochMilliseconds()
 
-                        ListingSort.PRICE_ASCENDING -> view.listing.askingPrice
+                            ListingSort.PRICE_ASCENDING -> view.listing.askingPrice
 
-                        ListingSort.PRICE_DESCENDING -> -view.listing.askingPrice
-                    }
-                },
-                id = { it.listing.id },
-            )
-    }
+                            ListingSort.PRICE_DESCENDING -> -view.listing.askingPrice
+                        }
+                    },
+                    id = { it.listing.id },
+                )
+        }
 
     /**
      * @param callerLabelId id of the caller's label, which must own the artist
@@ -147,7 +152,8 @@ class MarketService(
             (query.labelCountry.isNullOrEmpty() || seller.countryCode == query.labelCountry) &&
             (query.minPrice == null || listing.askingPrice >= query.minPrice) &&
             (query.maxPrice == null || listing.askingPrice <= query.maxPrice) &&
-            (query.genres.isEmpty() || artist.artist.genre in query.genres)
+            (query.genres.isEmpty() || artist.artist.genre in query.genres) &&
+            (!query.favoritesOnly || isFavorite)
 
     private fun String?.matchesPart(text: String): Boolean =
         isNullOrBlank() || text.contains(trim(), ignoreCase = true)

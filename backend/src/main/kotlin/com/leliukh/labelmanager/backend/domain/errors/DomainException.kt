@@ -31,6 +31,8 @@ sealed class DomainException(message: String) : RuntimeException(message) {
 
     class CannotBuyOwnArtist : DomainException("A label cannot buy its own artist")
 
+    class CannotFavoriteOwnArtist : DomainException("A label cannot favorite its own artist")
+
     /**
      * @param required the asking price
      * @param available the buyer's budget

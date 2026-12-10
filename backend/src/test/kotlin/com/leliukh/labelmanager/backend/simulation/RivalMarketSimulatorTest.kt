@@ -85,7 +85,7 @@ class RivalMarketSimulatorTest {
             simulator.catchUp()
         }
 
-        val firstSale = fixture.artists.details(artistId).deals.last()
+        val firstSale = fixture.artists.details(seller.user.labelId, artistId).deals.last()
         assertEquals(seller.user.labelId, firstSale.from.id)
         assertTrue(!firstSale.to.isUserOwned)
         assertEquals(1_000_000L, firstSale.deal.price)

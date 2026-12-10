@@ -114,8 +114,7 @@ private fun RoutesBuilder.labelEndpoints(services: EndpointServices) {
         jsonResponse(LabelDto.serializer(), label.toDto(services.today()))
     }
     get(ApiRoutes.ARTIST) {
-        claims()
-        val details = services.artists.details(path(ApiRoutes.ARTIST_ID))
+        val details = services.artists.details(claims().labelId, path(ApiRoutes.ARTIST_ID))
         jsonResponse(ArtistDetailsDto.serializer(), details.toDto(services.today()))
     }
     patch(ApiRoutes.ARTIST) {
@@ -135,8 +134,7 @@ private fun RoutesBuilder.labelEndpoints(services: EndpointServices) {
 
 private fun RoutesBuilder.marketEndpoints(services: EndpointServices) {
     get(ApiRoutes.LISTINGS) {
-        claims()
-        val page = services.market.listings(listingQuery())
+        val page = services.market.listings(claims().labelId, listingQuery())
         jsonResponse(PageDto.serializer(ListingDto.serializer()), page.toDto(services.today()))
     }
     post(ApiRoutes.LISTINGS) {
