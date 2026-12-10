@@ -6,6 +6,7 @@ import com.leliukh.labelmanager.backend.domain.models.Artist
 import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
+import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -20,6 +21,7 @@ import kotlinx.serialization.Serializable
  * @property listings open listings
  * @property deals completed deals
  * @property activity activity events of user-owned labels
+ * @property favorites favorite artists of user-owned labels; absent in older snapshots
  * @property refreshTokens refresh tokens that can still be exchanged
  * @property simulatedUntil the moment the rival labels simulation has been run up to
  */
@@ -32,6 +34,7 @@ data class StoreSnapshot(
     val listings: List<Listing> = emptyList(),
     val deals: List<Deal> = emptyList(),
     val activity: List<ActivityEvent> = emptyList(),
+    val favorites: List<Favorite> = emptyList(),
     val refreshTokens: List<RefreshToken> = emptyList(),
     val simulatedUntil: Instant? = null,
 ) {
@@ -49,6 +52,7 @@ internal class MemoryState(
     val listings: LinkedHashMap<String, Listing>,
     val deals: LinkedHashMap<String, Deal>,
     val activity: LinkedHashMap<String, ActivityEvent>,
+    val favorites: LinkedHashMap<String, Favorite>,
     val refreshTokens: LinkedHashMap<String, RefreshToken>,
     var simulatedUntil: Instant?,
 ) {
@@ -61,6 +65,7 @@ internal class MemoryState(
             listings = LinkedHashMap(listings),
             deals = LinkedHashMap(deals),
             activity = LinkedHashMap(activity),
+            favorites = LinkedHashMap(favorites),
             refreshTokens = LinkedHashMap(refreshTokens),
             simulatedUntil = simulatedUntil,
         )
@@ -73,6 +78,7 @@ internal class MemoryState(
             listings = listings.values.toList(),
             deals = deals.values.toList(),
             activity = activity.values.toList(),
+            favorites = favorites.values.toList(),
             refreshTokens = refreshTokens.values.toList(),
             simulatedUntil = simulatedUntil,
         )
@@ -87,9 +93,16 @@ internal class MemoryState(
                 listings = snapshot.listings.associateByTo(LinkedHashMap()) { it.id },
                 deals = snapshot.deals.associateByTo(LinkedHashMap()) { it.id },
                 activity = snapshot.activity.associateByTo(LinkedHashMap()) { it.id },
+                favorites =
+                    snapshot.favorites.associateByTo(LinkedHashMap()) {
+                        favoriteKey(it.labelId, it.artistId)
+                    },
                 refreshTokens =
                     snapshot.refreshTokens.associateByTo(LinkedHashMap()) { it.tokenHash },
                 simulatedUntil = snapshot.simulatedUntil,
             )
     }
 }
+
+/** Key of a favorite in [MemoryState.favorites]; a label has at most one favorite per artist. */
+internal fun favoriteKey(labelId: String, artistId: String): String = "$labelId/$artistId"

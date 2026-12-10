@@ -9,6 +9,7 @@ import com.leliukh.labelmanager.backend.domain.models.Artist
 import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
+import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.User
 import java.io.File
 import kotlin.time.Instant
@@ -114,6 +115,12 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
     override fun activityOfLabel(labelId: String): List<ActivityEvent> =
         state.activity.values.filter { it.labelId == labelId }
 
+    override fun findFavorite(labelId: String, artistId: String): Favorite? =
+        state.favorites[favoriteKey(labelId, artistId)]
+
+    override fun favoritesOfLabel(labelId: String): List<Favorite> =
+        state.favorites.values.filter { it.labelId == labelId }
+
     override fun findRefreshToken(tokenHash: String): RefreshToken? = state.refreshTokens[tokenHash]
 
     override fun simulatedUntil(): Instant? = state.simulatedUntil
@@ -151,6 +158,14 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
             val isTarget = event.labelId == labelId && (eventId == null || id == eventId)
             if (isTarget && !event.isRead) event.copy(isRead = true) else event
         }
+    }
+
+    override fun saveFavorite(favorite: Favorite) {
+        state.favorites[favoriteKey(favorite.labelId, favorite.artistId)] = favorite
+    }
+
+    override fun deleteFavorite(labelId: String, artistId: String) {
+        state.favorites.remove(favoriteKey(labelId, artistId))
     }
 
     override fun saveRefreshToken(token: RefreshToken) {

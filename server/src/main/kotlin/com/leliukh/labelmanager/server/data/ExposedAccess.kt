@@ -9,6 +9,7 @@ import com.leliukh.labelmanager.backend.domain.models.Genre
 import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
+import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -66,6 +67,17 @@ internal object ExposedAccess : StoreWriter {
 
     override fun activityOfLabel(labelId: String): List<ActivityEvent> =
         ActivityTable.selectAll().where { ActivityTable.labelId eq labelId }.map { it.toActivity() }
+
+    override fun findFavorite(labelId: String, artistId: String): Favorite? =
+        FavoritesTable.selectAll()
+            .where { (FavoritesTable.labelId eq labelId) and (FavoritesTable.artistId eq artistId) }
+            .singleOrNull()
+            ?.toFavorite()
+
+    override fun favoritesOfLabel(labelId: String): List<Favorite> =
+        FavoritesTable.selectAll()
+            .where { FavoritesTable.labelId eq labelId }
+            .map { it.toFavorite() }
 
     override fun findRefreshToken(tokenHash: String): RefreshToken? =
         RefreshTokensTable.selectAll()
@@ -174,6 +186,20 @@ internal object ExposedAccess : StoreWriter {
         }
     }
 
+    override fun saveFavorite(favorite: Favorite) {
+        FavoritesTable.upsert {
+            it[labelId] = favorite.labelId
+            it[artistId] = favorite.artistId
+            it[addedAt] = favorite.addedAt.toEpochMilliseconds()
+        }
+    }
+
+    override fun deleteFavorite(labelId: String, artistId: String) {
+        FavoritesTable.deleteWhere {
+            (FavoritesTable.labelId eq labelId) and (FavoritesTable.artistId eq artistId)
+        }
+    }
+
     override fun saveRefreshToken(token: RefreshToken) {
         RefreshTokensTable.upsert {
             it[tokenHash] = token.tokenHash
@@ -244,6 +270,13 @@ internal object ExposedAccess : StoreWriter {
             valueBefore = this[DealsTable.valueBefore],
             valueAfter = this[DealsTable.valueAfter],
             signedAt = Instant.fromEpochMilliseconds(this[DealsTable.signedAt]),
+        )
+
+    private fun ResultRow.toFavorite() =
+        Favorite(
+            labelId = this[FavoritesTable.labelId],
+            artistId = this[FavoritesTable.artistId],
+            addedAt = Instant.fromEpochMilliseconds(this[FavoritesTable.addedAt]),
         )
 
     private fun ResultRow.toActivity() =
