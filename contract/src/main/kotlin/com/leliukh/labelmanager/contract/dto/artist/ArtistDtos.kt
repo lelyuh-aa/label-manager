@@ -67,12 +67,15 @@ public data class ListingSummaryDto(
  * @property artist the artist
  * @property label the label that owns the artist
  * @property deals the artist's deals, newest first
+ * @property isFavorite whether the artist is in the caller's favorites; always false for the
+ * caller's own artists
  */
 @Serializable
 public data class ArtistDetailsDto(
     val artist: ArtistDto,
     val label: LabelSummaryDto,
     val deals: List<DealDto>,
+    val isFavorite: Boolean = false,
 )
 
 /**

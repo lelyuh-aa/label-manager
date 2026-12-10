@@ -6,7 +6,8 @@ package com.leliukh.labelmanager.contract.routes
  * [ApiRoutes.LISTINGS] takes every filter; [ApiRoutes.ACTIVITY] takes only [CURSOR] and
  * [LIMIT]. Text filters are case-insensitive substring matches, country filters are
  * ISO 3166-1 alpha-2 codes, prices are whole US dollars, [GENRES] is a comma-separated
- * list of [com.leliukh.labelmanager.contract.dto.artist.GenreDto] names.
+ * list of [com.leliukh.labelmanager.contract.dto.artist.GenreDto] names, [FAVORITES_ONLY] is
+ * `true` or `false`. [ApiRoutes.FAVORITES] takes only [CURSOR] and [LIMIT].
  */
 public object ApiQuery {
 
@@ -17,6 +18,7 @@ public object ApiQuery {
     public const val MIN_PRICE: String = "minPrice"
     public const val MAX_PRICE: String = "maxPrice"
     public const val GENRES: String = "genres"
+    public const val FAVORITES_ONLY: String = "favoritesOnly"
     public const val SORT: String = "sort"
     public const val CURSOR: String = "cursor"
     public const val LIMIT: String = "limit"

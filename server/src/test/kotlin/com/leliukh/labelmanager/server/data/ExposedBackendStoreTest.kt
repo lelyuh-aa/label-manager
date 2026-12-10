@@ -8,6 +8,7 @@ import com.leliukh.labelmanager.backend.domain.models.Genre
 import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
+import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ class ExposedBackendStoreTest {
             saveListing(listing)
             saveDeal(deal)
             saveActivity(event)
+            saveFavorite(favorite)
             saveRefreshToken(token)
             setSimulatedUntil(now)
         }
@@ -54,6 +56,8 @@ class ExposedBackendStoreTest {
             assertEquals(listing, findListingOfArtist(artist.id))
             assertEquals(listOf(deal), dealsOfArtist(artist.id))
             assertEquals(listOf(event), activityOfLabel(label.id))
+            assertEquals(favorite, findFavorite(favorite.labelId, favorite.artistId))
+            assertEquals(listOf(favorite), favoritesOfLabel(favorite.labelId))
             assertEquals(token, findRefreshToken(token.tokenHash))
             assertEquals(now, simulatedUntil())
         }
@@ -81,6 +85,32 @@ class ExposedBackendStoreTest {
             assertNull(findListing(listing.id))
             assertTrue(activityOfLabel(label.id).single().isRead)
             assertNull(findRefreshToken(token.tokenHash))
+        }
+    }
+
+    @Test
+    fun `saving a favorite again replaces it and deleting removes only that one`() = runTest {
+        val store = ExposedBackendStore.sqlite(folder.root.resolve("test.db"))
+        val other = Favorite("label-2", artist.id, now)
+        store.write {
+            saveFavorite(favorite)
+            saveFavorite(other)
+            saveFavorite(favorite.copy(addedAt = Instant.parse("2026-10-26T08:00:00Z")))
+        }
+
+        assertEquals(
+            listOf(favorite.copy(addedAt = Instant.parse("2026-10-26T08:00:00Z"))),
+            store.read { favoritesOfLabel(favorite.labelId) },
+        )
+
+        store.write {
+            deleteFavorite(favorite.labelId, favorite.artistId)
+            deleteFavorite(favorite.labelId, "artist-unknown")
+        }
+
+        store.read {
+            assertNull(findFavorite(favorite.labelId, favorite.artistId))
+            assertEquals(other, findFavorite(other.labelId, other.artistId))
         }
     }
 
@@ -161,5 +191,6 @@ class ExposedBackendStoreTest {
             valueBefore = 1_000_000,
             valueAfter = 1_380_000,
         )
+    private val favorite = Favorite("label-3", artist.id, now)
     private val token = RefreshToken("abc123", user.id, now)
 }

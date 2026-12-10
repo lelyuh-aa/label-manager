@@ -28,6 +28,7 @@ tags:
   - name: Artists
   - name: Market
   - name: Activity
+  - name: Favorites
   - name: Reference
 security:
   - bearerAuth: []
@@ -187,6 +188,10 @@ paths:
           in: query
           description: Comma-separated genres, e.g. `POP,ROCK`
           schema: { type: string }
+        - name: favoritesOnly
+          in: query
+          description: Only artists in the caller's favorites
+          schema: { type: boolean, default: false }
         - { name: sort, in: query, schema: { $ref: '#/components/schemas/ListingSort' } }
         - { name: cursor, in: query, schema: { type: string } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
@@ -279,6 +284,49 @@ paths:
       description: An unknown id or another label's event changes nothing.
       responses:
         '204': { description: Marked read. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/favorites:
+    get:
+      tags: [Favorites]
+      summary: Artists in the caller's favorites, newest first
+      description: |
+        A favorite follows the artist, not a listing: it stays when the artist is sold between
+        other labels. `artist.listing` tells whether the artist is on the market right now.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: One page of favorites.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FavoritePage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /api/v1/favorites/{artistId}:
+    parameters:
+      - $ref: '#/components/parameters/ArtistId'
+    put:
+      tags: [Favorites]
+      summary: Add another label's artist to the caller's favorites
+      description: |
+        Idempotent: adding an artist that is already a favorite changes nothing and keeps the
+        original `addedAt`. A favorite is removed automatically when the caller buys the artist.
+      responses:
+        '204': { description: The artist is a favorite. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`CANNOT_FAVORITE_OWN_ARTIST`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [Favorites]
+      summary: Remove an artist from the caller's favorites
+      description: 'Idempotent: removing an artist that is not a favorite changes nothing.'
+      responses:
+        '204': { description: The artist is not a favorite. }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/countries:
     get:
@@ -378,6 +426,7 @@ components:
         - LISTING_NOT_AVAILABLE
         - CANNOT_BUY_OWN_ARTIST
         - INSUFFICIENT_BUDGET
+        - CANNOT_FAVORITE_OWN_ARTIST
         - INTERNAL
     Error:
       type: object
@@ -498,6 +547,10 @@ components:
           type: array
           description: Newest first.
           items: { $ref: '#/components/schemas/Deal' }
+        isFavorite:
+          type: boolean
+          default: false
+          description: Whether the artist is in the caller's favorites; always false for own artists.
     Listing:
       type: object
       required: [id, artist, seller, askingPrice, listedAt]
@@ -507,6 +560,10 @@ components:
         seller: { $ref: '#/components/schemas/LabelSummary' }
         askingPrice: { $ref: '#/components/schemas/Money' }
         listedAt: { type: string, format: date-time }
+        isFavorite:
+          type: boolean
+          default: false
+          description: Whether the artist is in the caller's favorites; always false for own listings.
     ListingPage:
       type: object
       required: [items, totalCount]
@@ -514,6 +571,22 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Listing' }
+        nextCursor: { type: string, description: Absent on the last page. }
+        totalCount: { type: integer }
+    Favorite:
+      type: object
+      required: [artist, label, addedAt]
+      properties:
+        artist: { $ref: '#/components/schemas/Artist' }
+        label: { $ref: '#/components/schemas/LabelSummary' }
+        addedAt: { type: string, format: date-time }
+    FavoritePage:
+      type: object
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Favorite' }
         nextCursor: { type: string, description: Absent on the last page. }
         totalCount: { type: integer }
     CreateListingRequest:

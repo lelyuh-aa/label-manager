@@ -16,6 +16,7 @@ import com.leliukh.labelmanager.contract.dto.auth.RegisterRequestDto
 import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.common.PageDto
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
+import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
 import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
 import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
@@ -34,6 +35,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -253,6 +255,116 @@ class LabelBackendTest {
             api.send("DELETE", ApiRoutes.listing(own.id), buyer.accessToken).error(403).code,
         )
         assertEquals(204, api.send("DELETE", ApiRoutes.listing(own.id), seller.accessToken).status)
+    }
+
+    @Test
+    fun `favorites over the API, from adding to buying`() = runTest {
+        val seller = api.register("seller")
+        val buyer = api.register("buyer")
+        val roster =
+            api.send("GET", ApiRoutes.LABEL, seller.accessToken)
+                .decode(LabelDto.serializer())
+                .artists
+        val listed = roster[0]
+        val unlisted = roster[1]
+        val listing =
+            api.send(
+                    "POST",
+                    ApiRoutes.LISTINGS,
+                    seller.accessToken,
+                    body =
+                        api.json(
+                            CreateListingRequestDto.serializer(),
+                            CreateListingRequestDto(listed.id, 1_000),
+                        ),
+                )
+                .decode(ListingDto.serializer(), 201)
+        suspend fun favorites(token: String) =
+            api.send("GET", ApiRoutes.FAVORITES, token)
+                .decode(PageDto.serializer(FavoriteDto.serializer()))
+        suspend fun favorite(method: String, artistId: String) =
+            api.send(method, ApiRoutes.favorite(artistId), buyer.accessToken).status
+        suspend fun marketPage(token: String, query: Map<String, String>) =
+            api.send("GET", ApiRoutes.LISTINGS, token, query = query)
+                .decode(PageDto.serializer(ListingDto.serializer()))
+
+        assertEquals(204, favorite("PUT", unlisted.id))
+        clock.advanceBy(1.minutes)
+        assertEquals(204, favorite("PUT", listed.id))
+        assertEquals(204, favorite("PUT", listed.id))
+
+        val page = favorites(buyer.accessToken)
+        assertEquals(listOf(listed.id, unlisted.id), page.items.map { it.artist.id })
+        assertEquals(listing.id, page.items[0].artist.listing?.id)
+        assertNull(page.items[1].artist.listing)
+        assertEquals(seller.user.labelId, page.items[1].label.id)
+        assertTrue(
+            api.send("GET", ApiRoutes.artist(listed.id), buyer.accessToken)
+                .decode(ArtistDetailsDto.serializer())
+                .isFavorite
+        )
+        assertFalse(
+            api.send("GET", ApiRoutes.artist(listed.id), seller.accessToken)
+                .decode(ArtistDetailsDto.serializer())
+                .isFavorite
+        )
+        val onlyFavorites = marketPage(buyer.accessToken, mapOf(ApiQuery.FAVORITES_ONLY to "true"))
+        assertEquals(listOf(listing.id), onlyFavorites.items.map { it.id })
+        assertTrue(onlyFavorites.items.single().isFavorite)
+        val sellerView = marketPage(seller.accessToken, mapOf(ApiQuery.LIMIT to "50"))
+        assertFalse(sellerView.items.single { it.id == listing.id }.isFavorite)
+
+        api.send("POST", ApiRoutes.listingPurchase(listing.id), buyer.accessToken)
+            .decode(PurchaseResultDto.serializer())
+
+        assertEquals(listOf(unlisted.id), favorites(buyer.accessToken).items.map { it.artist.id })
+        assertEquals(204, favorite("DELETE", unlisted.id))
+        assertEquals(204, favorite("DELETE", unlisted.id))
+        assertEquals(204, favorite("DELETE", "missing"))
+        assertEquals(0, favorites(buyer.accessToken).totalCount)
+    }
+
+    @Test
+    fun `favorite rules and parameters map to their codes`() = runTest {
+        val owner = api.register("owner")
+        val ownArtist =
+            api.send("GET", ApiRoutes.LABEL, owner.accessToken)
+                .decode(LabelDto.serializer())
+                .artists
+                .first()
+
+        assertEquals(
+            ErrorCodeDto.CANNOT_FAVORITE_OWN_ARTIST,
+            api.send("PUT", ApiRoutes.favorite(ownArtist.id), owner.accessToken).error(409).code,
+        )
+        assertEquals(
+            ErrorCodeDto.NOT_FOUND,
+            api.send("PUT", ApiRoutes.favorite("missing"), owner.accessToken).error(404).code,
+        )
+        assertEquals(
+            ErrorCodeDto.UNAUTHORIZED,
+            api.send("PUT", ApiRoutes.favorite(ownArtist.id)).error(401).code,
+        )
+        assertEquals(
+            ErrorCodeDto.UNAUTHORIZED,
+            api.send("DELETE", ApiRoutes.favorite(ownArtist.id)).error(401).code,
+        )
+        assertEquals(
+            ErrorCodeDto.UNAUTHORIZED,
+            api.send("GET", ApiRoutes.FAVORITES).error(401).code,
+        )
+        val badQueries =
+            listOf(
+                ApiRoutes.FAVORITES to mapOf(ApiQuery.LIMIT to "0"),
+                ApiRoutes.FAVORITES to mapOf(ApiQuery.CURSOR to "not-a-cursor"),
+                ApiRoutes.LISTINGS to mapOf(ApiQuery.FAVORITES_ONLY to "yes"),
+            )
+        badQueries.forEach { (path, query) ->
+            assertEquals(
+                ErrorCodeDto.VALIDATION_FAILED,
+                api.send("GET", path, owner.accessToken, query = query).error(422).code,
+            )
+        }
     }
 
     @Test

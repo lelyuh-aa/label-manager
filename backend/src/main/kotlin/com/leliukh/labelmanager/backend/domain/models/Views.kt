@@ -46,11 +46,13 @@ data class DealView(
  * @property artist the artist and their listing
  * @property label the owning label
  * @property deals the artist's deals, newest first
+ * @property isFavorite whether the caller's label has the artist in its favorites
  */
 data class ArtistDetailsView(
     val artist: ArtistView,
     val label: Label,
     val deals: List<DealView>,
+    val isFavorite: Boolean = false,
 )
 
 /**
@@ -59,11 +61,26 @@ data class ArtistDetailsView(
  * @property listing the listing
  * @property artist the listed artist
  * @property seller the selling label
+ * @property isFavorite whether the caller's label has the artist in its favorites
  */
 data class ListingView(
     val listing: Listing,
     val artist: ArtistView,
     val seller: Label,
+    val isFavorite: Boolean = false,
+)
+
+/**
+ * A favorite with the artist and the current owner resolved.
+ *
+ * @property favorite the favorite
+ * @property artist the artist and their open listing, if any
+ * @property label the label that owns the artist now
+ */
+data class FavoriteView(
+    val favorite: Favorite,
+    val artist: ArtistView,
+    val label: Label,
 )
 
 /**

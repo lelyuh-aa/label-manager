@@ -84,6 +84,7 @@ fun Application.labelManagerModule(backend: LabelBackend, simulationInterval: Du
         anyHost()
         allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
+        allowMethod(HttpMethod.Put)
         allowMethod(HttpMethod.Patch)
         allowMethod(HttpMethod.Delete)
     }

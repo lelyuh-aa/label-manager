@@ -6,6 +6,7 @@ import com.leliukh.labelmanager.backend.domain.models.Artist
 import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
+import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 
@@ -95,6 +96,19 @@ interface StoreReader {
     fun activityOfLabel(labelId: String): List<ActivityEvent>
 
     /**
+     * @param labelId label id
+     * @param artistId artist id
+     * @return the label's favorite for this artist, or null
+     */
+    fun findFavorite(labelId: String, artistId: String): Favorite?
+
+    /**
+     * @param labelId label id
+     * @return the label's favorites in any order
+     */
+    fun favoritesOfLabel(labelId: String): List<Favorite>
+
+    /**
      * @param tokenHash hash of a refresh token
      * @return the stored refresh token, or null
      */
@@ -135,6 +149,17 @@ interface StoreWriter : StoreReader {
      * @param eventId the one event to mark read; null marks all of them
      */
     fun markActivityRead(labelId: String, eventId: String? = null)
+
+    /** @param favorite favorite to store, replacing the label's favorite for the same artist */
+    fun saveFavorite(favorite: Favorite)
+
+    /**
+     * Removes a favorite; does nothing when there is none.
+     *
+     * @param labelId label whose favorite to remove
+     * @param artistId the artist
+     */
+    fun deleteFavorite(labelId: String, artistId: String)
 
     /** @param token refresh token to store */
     fun saveRefreshToken(token: RefreshToken)

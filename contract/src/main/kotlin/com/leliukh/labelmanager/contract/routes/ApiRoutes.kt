@@ -28,6 +28,9 @@ public object ApiRoutes {
     public const val ACTIVITY_READ: String = "$PREFIX/activity/read"
     public const val ACTIVITY_EVENT_READ: String = "$PREFIX/activity/{eventId}/read"
 
+    public const val FAVORITES: String = "$PREFIX/favorites"
+    public const val FAVORITE: String = "$PREFIX/favorites/{artistId}"
+
     public const val COUNTRIES: String = "$PREFIX/countries"
 
     public const val ARTIST_ID: String = "artistId"
@@ -50,6 +53,11 @@ public object ApiRoutes {
      */
     public fun listingPurchase(listingId: String): String =
         LISTING_PURCHASE.replace("{$LISTING_ID}", listingId)
+
+    /**
+     * @param artistId id of the artist to add to or remove from the favorites
+     */
+    public fun favorite(artistId: String): String = FAVORITE.replace("{$ARTIST_ID}", artistId)
 
     /**
      * @param eventId id of the activity event to mark read

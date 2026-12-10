@@ -44,7 +44,7 @@ class MarketServiceTest {
         assertEquals(15, fixture.labels.label(seller.user.labelId).artists.size)
         assertEquals(17, fixture.labels.label(buyer.user.labelId).artists.size)
         assertNull(fixture.store.read { findListing(listing.listing.id) })
-        val history = fixture.artists.details(artistId).deals
+        val history = fixture.artists.details(seller.user.labelId, artistId).deals
         assertEquals(1, history.size)
         assertEquals(before.marketValue, history.single().deal.valueBefore)
         assertEquals(1_500_000L, history.single().deal.price)
@@ -225,7 +225,7 @@ class MarketServiceTest {
         fixture.clock.advanceBy(1.minutes)
         fixture.market.withdraw(seller.user.labelId, listing.listing.id)
 
-        assertTrue(fixture.market.listings(ListingQuery()).items.isEmpty())
+        assertTrue(fixture.market.listings(seller.user.labelId, ListingQuery()).items.isEmpty())
         assertEquals(
             ActivityType.ARTIST_UNLISTED,
             fixture.activity.page(seller.user.labelId, null, 1).page.items.single().event.type,
@@ -245,30 +245,68 @@ class MarketServiceTest {
             fixture.market.createListing(label.id, artist.id, 1_000_000L + index * 100_000L)
         }
         val pop = roster.first { it.genre == Genre.POP }
+        suspend fun count(query: ListingQuery) = fixture.market.listings(label.id, query).totalCount
 
-        assertEquals(16, fixture.market.listings(ListingQuery(limit = 50)).totalCount)
-        assertEquals(16, fixture.market.listings(ListingQuery(labelName = "garonne")).totalCount)
-        assertEquals(0, fixture.market.listings(ListingQuery(labelName = "lagos")).totalCount)
-        assertEquals(16, fixture.market.listings(ListingQuery(labelCountry = "FR")).totalCount)
+        assertEquals(16, count(ListingQuery(limit = 50)))
+        assertEquals(16, count(ListingQuery(labelName = "garonne")))
+        assertEquals(0, count(ListingQuery(labelName = "lagos")))
+        assertEquals(16, count(ListingQuery(labelCountry = "FR")))
         val popOnly = ListingQuery(genres = setOf(Genre.POP))
-        assertEquals(4, fixture.market.listings(popOnly).totalCount)
-        assertEquals(3, fixture.market.listings(ListingQuery(minPrice = 2_300_000L)).totalCount)
-        assertEquals(
-            2,
-            fixture.market
-                .listings(ListingQuery(minPrice = 1_100_000L, maxPrice = 1_200_000L))
-                .totalCount,
-        )
+        assertEquals(4, count(popOnly))
+        assertEquals(3, count(ListingQuery(minPrice = 2_300_000L)))
+        assertEquals(2, count(ListingQuery(minPrice = 1_100_000L, maxPrice = 1_200_000L)))
         assertTrue(
             fixture.market
-                .listings(ListingQuery(artistName = pop.lastName.uppercase()))
+                .listings(label.id, ListingQuery(artistName = pop.lastName.uppercase()))
                 .items
                 .any { it.artist.artist.id == pop.id }
         )
         val country = roster.first().countryCode
         assertEquals(
             roster.count { it.countryCode == country },
-            fixture.market.listings(ListingQuery(artistCountry = country)).totalCount,
+            count(ListingQuery(artistCountry = country)),
+        )
+    }
+
+    @Test
+    fun `listings flag the caller's favorites and can show only them`() = runTest {
+        val seller = fixture.register("seller")
+        val watcher = fixture.register("watcher")
+        val roster = fixture.store.read { artistsOfLabel(seller.user.labelId) }
+        roster.take(3).forEach { artist ->
+            fixture.clock.advanceBy(1.minutes)
+            fixture.market.createListing(seller.user.labelId, artist.id, 1_000_000)
+        }
+        fixture.favorites.add(watcher.user.labelId, roster[1].id)
+        fixture.favorites.add(watcher.user.labelId, roster[5].id)
+
+        val all = fixture.market.listings(watcher.user.labelId, ListingQuery())
+        val favoritesOnly =
+            fixture.market.listings(watcher.user.labelId, ListingQuery(favoritesOnly = true))
+
+        val sellerView = fixture.market.listings(seller.user.labelId, ListingQuery())
+        assertEquals(listOf(roster[1].id), all.items.filter { it.isFavorite }.map { it.artistId })
+        assertEquals(listOf(roster[1].id), favoritesOnly.items.map { it.artistId })
+        assertEquals(1, favoritesOnly.totalCount)
+        assertTrue(sellerView.items.none { it.isFavorite })
+    }
+
+    @Test
+    fun `buying an artist removes it from the buyer's favorites only`() = runTest {
+        val seller = fixture.register("seller")
+        val buyer = fixture.register("buyer")
+        val watcher = fixture.register("watcher")
+        val artistId = fixture.anyArtistOf(seller.user.labelId)
+        fixture.favorites.add(buyer.user.labelId, artistId)
+        fixture.favorites.add(watcher.user.labelId, artistId)
+        val listing = fixture.market.createListing(seller.user.labelId, artistId, 1_000)
+
+        fixture.market.purchase(buyer.user.labelId, listing.listing.id)
+
+        assertNull(fixture.store.read { findFavorite(buyer.user.labelId, artistId) })
+        assertEquals(
+            listOf(buyer.user.labelId),
+            fixture.favorites.page(watcher.user.labelId, null, 10).items.map { it.label.id },
         )
     }
 
@@ -289,8 +327,8 @@ class MarketServiceTest {
             val collected = mutableListOf<ListingView>()
             var cursor: String? = null
             do {
-                val page =
-                    fixture.market.listings(ListingQuery(sort = sort, cursor = cursor, limit = 6))
+                val query = ListingQuery(sort = sort, cursor = cursor, limit = 6)
+                val page = fixture.market.listings(seller.user.labelId, query)
                 collected += page.items
                 cursor = page.nextCursor
             } while (cursor != null)
@@ -308,7 +346,10 @@ class MarketServiceTest {
             assertEquals(expected, collected)
         }
         expectFailure<DomainException.ValidationFailed> {
-            fixture.market.listings(ListingQuery(cursor = "not-a-cursor"))
+            fixture.market.listings(seller.user.labelId, ListingQuery(cursor = "not-a-cursor"))
         }
     }
+
+    private val ListingView.artistId: String
+        get() = artist.artist.id
 }

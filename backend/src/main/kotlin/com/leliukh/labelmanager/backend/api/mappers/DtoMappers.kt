@@ -12,10 +12,12 @@ import com.leliukh.labelmanager.backend.domain.models.PurchaseView
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.LabelView
 import com.leliukh.labelmanager.backend.domain.models.DealView
+import com.leliukh.labelmanager.backend.domain.models.FavoriteView
 import com.leliukh.labelmanager.backend.domain.models.User
 import com.leliukh.labelmanager.backend.domain.rules.GameRules
 import com.leliukh.labelmanager.backend.domain.services.ListingSort
 import com.leliukh.labelmanager.backend.domain.services.Session
+import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
 import com.leliukh.labelmanager.contract.dto.activity.ActivityEventDto
 import com.leliukh.labelmanager.contract.dto.activity.ActivityPageDto
 import com.leliukh.labelmanager.contract.dto.activity.ActivityArtistDto
@@ -125,6 +127,7 @@ internal fun ArtistDetailsView.toDto(today: LocalDate): ArtistDetailsDto =
         artist = artist.toDto(today),
         label = label.toSummaryDto(),
         deals = deals.map { it.toDto() },
+        isFavorite = isFavorite,
     )
 
 internal fun ListingView.toDto(today: LocalDate): ListingDto =
@@ -134,9 +137,20 @@ internal fun ListingView.toDto(today: LocalDate): ListingDto =
         seller = seller.toSummaryDto(),
         askingPrice = listing.askingPrice,
         listedAt = listing.listedAt,
+        isFavorite = isFavorite,
     )
 
 internal fun Page<ListingView>.toDto(today: LocalDate): PageDto<ListingDto> =
+    PageDto(items = items.map { it.toDto(today) }, nextCursor = nextCursor, totalCount = totalCount)
+
+internal fun FavoriteView.toDto(today: LocalDate): FavoriteDto =
+    FavoriteDto(
+        artist = artist.toDto(today),
+        label = label.toSummaryDto(),
+        addedAt = favorite.addedAt,
+    )
+
+internal fun Page<FavoriteView>.toFavoritePageDto(today: LocalDate): PageDto<FavoriteDto> =
     PageDto(items = items.map { it.toDto(today) }, nextCursor = nextCursor, totalCount = totalCount)
 
 internal fun PurchaseView.toDto(today: LocalDate): PurchaseResultDto =

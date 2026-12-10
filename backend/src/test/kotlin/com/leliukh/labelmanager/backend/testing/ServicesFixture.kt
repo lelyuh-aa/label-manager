@@ -10,6 +10,7 @@ import com.leliukh.labelmanager.backend.domain.services.ArtistService
 import com.leliukh.labelmanager.backend.domain.services.Session
 import com.leliukh.labelmanager.backend.domain.services.LabelService
 import com.leliukh.labelmanager.backend.domain.services.DealExecutor
+import com.leliukh.labelmanager.backend.domain.services.FavoritesService
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
@@ -43,6 +44,7 @@ class ServicesFixture(seed: Int = 11) {
     val artists = ArtistService(store)
     val market = MarketService(store, clock, executor)
     val activity = ActivityService(store)
+    val favorites = FavoritesService(store, clock)
 
     /**
      * @param name local part of the email

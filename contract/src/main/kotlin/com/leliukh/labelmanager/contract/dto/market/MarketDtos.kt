@@ -15,6 +15,8 @@ import kotlin.time.Instant
  * @property seller the label selling the artist
  * @property askingPrice price a buyer pays, in whole US dollars
  * @property listedAt moment the artist was put on the market
+ * @property isFavorite whether the artist is in the caller's favorites; always false for the
+ * caller's own listings
  */
 @Serializable
 public data class ListingDto(
@@ -23,6 +25,7 @@ public data class ListingDto(
     val seller: LabelSummaryDto,
     val askingPrice: Long,
     val listedAt: Instant,
+    val isFavorite: Boolean = false,
 )
 
 /**

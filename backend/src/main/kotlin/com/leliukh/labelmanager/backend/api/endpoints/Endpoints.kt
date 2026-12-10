@@ -2,6 +2,7 @@ package com.leliukh.labelmanager.backend.api.endpoints
 
 import com.leliukh.labelmanager.backend.api.mappers.toDomain
 import com.leliukh.labelmanager.backend.api.mappers.toDto
+import com.leliukh.labelmanager.backend.api.mappers.toFavoritePageDto
 import com.leliukh.labelmanager.backend.api.responses.HttpStatus
 import com.leliukh.labelmanager.backend.api.responses.jsonResponse
 import com.leliukh.labelmanager.backend.api.responses.noContentResponse
@@ -10,6 +11,7 @@ import com.leliukh.labelmanager.backend.api.routing.Router
 import com.leliukh.labelmanager.backend.api.routing.RoutesBuilder
 import com.leliukh.labelmanager.backend.domain.services.ActivityService
 import com.leliukh.labelmanager.backend.domain.services.AuthService
+import com.leliukh.labelmanager.backend.domain.services.FavoritesService
 import com.leliukh.labelmanager.backend.domain.services.ListingQuery
 import com.leliukh.labelmanager.backend.domain.services.ListingSort
 import com.leliukh.labelmanager.backend.domain.services.MarketService
@@ -23,6 +25,7 @@ import com.leliukh.labelmanager.contract.dto.auth.RefreshRequestDto
 import com.leliukh.labelmanager.contract.dto.auth.RegisterRequestDto
 import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.common.PageDto
+import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
 import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
 import com.leliukh.labelmanager.contract.dto.market.ListingSortDto
@@ -48,6 +51,7 @@ import kotlinx.serialization.builtins.ListSerializer
  * @property artists artist details and editing
  * @property market the market
  * @property activity the activity feed
+ * @property favorites the caller's favorite artists
  * @property today the current date, for artist ages
  */
 internal class EndpointServices(
@@ -56,6 +60,7 @@ internal class EndpointServices(
     val artists: ArtistService,
     val market: MarketService,
     val activity: ActivityService,
+    val favorites: FavoritesService,
     val today: () -> LocalDate,
 )
 
@@ -70,6 +75,7 @@ internal fun apiRouter(services: EndpointServices): Router =
             labelEndpoints(services)
             marketEndpoints(services)
             activityEndpoints(services)
+            favoriteEndpoints(services)
             get(ApiRoutes.COUNTRIES) {
                 jsonResponse(ListSerializer(CountryDto.serializer()), Countries.all)
             }
@@ -114,8 +120,7 @@ private fun RoutesBuilder.labelEndpoints(services: EndpointServices) {
         jsonResponse(LabelDto.serializer(), label.toDto(services.today()))
     }
     get(ApiRoutes.ARTIST) {
-        claims()
-        val details = services.artists.details(path(ApiRoutes.ARTIST_ID))
+        val details = services.artists.details(claims().labelId, path(ApiRoutes.ARTIST_ID))
         jsonResponse(ArtistDetailsDto.serializer(), details.toDto(services.today()))
     }
     patch(ApiRoutes.ARTIST) {
@@ -135,8 +140,7 @@ private fun RoutesBuilder.labelEndpoints(services: EndpointServices) {
 
 private fun RoutesBuilder.marketEndpoints(services: EndpointServices) {
     get(ApiRoutes.LISTINGS) {
-        claims()
-        val page = services.market.listings(listingQuery())
+        val page = services.market.listings(claims().labelId, listingQuery())
         jsonResponse(PageDto.serializer(ListingDto.serializer()), page.toDto(services.today()))
     }
     post(ApiRoutes.LISTINGS) {
@@ -174,6 +178,28 @@ private fun RoutesBuilder.activityEndpoints(services: EndpointServices) {
     }
 }
 
+private fun RoutesBuilder.favoriteEndpoints(services: EndpointServices) {
+    get(ApiRoutes.FAVORITES) {
+        val labelId = claims().labelId
+        val validation = InputValidation()
+        val limit = validation.limit(query(ApiQuery.LIMIT))
+        validation.throwIfInvalid()
+        val page = services.favorites.page(labelId, query(ApiQuery.CURSOR), limit)
+        jsonResponse(
+            PageDto.serializer(FavoriteDto.serializer()),
+            page.toFavoritePageDto(services.today()),
+        )
+    }
+    put(ApiRoutes.FAVORITE) {
+        services.favorites.add(claims().labelId, path(ApiRoutes.ARTIST_ID))
+        noContentResponse()
+    }
+    delete(ApiRoutes.FAVORITE) {
+        services.favorites.remove(claims().labelId, path(ApiRoutes.ARTIST_ID))
+        noContentResponse()
+    }
+}
+
 private fun CallContext.listingQuery(): ListingQuery {
     val validation = InputValidation()
     val query =
@@ -185,6 +211,8 @@ private fun CallContext.listingQuery(): ListingQuery {
             minPrice = validation.wholeNumber(ApiQuery.MIN_PRICE, query(ApiQuery.MIN_PRICE)),
             maxPrice = validation.wholeNumber(ApiQuery.MAX_PRICE, query(ApiQuery.MAX_PRICE)),
             genres = validation.genres(query(ApiQuery.GENRES)),
+            favoritesOnly =
+                validation.flag(ApiQuery.FAVORITES_ONLY, query(ApiQuery.FAVORITES_ONLY)),
             sort = validation.sort(query(ApiQuery.SORT)),
             cursor = query(ApiQuery.CURSOR),
             limit = validation.limit(query(ApiQuery.LIMIT)),
@@ -196,6 +224,15 @@ private fun CallContext.listingQuery(): ListingQuery {
 private fun InputValidation.wholeNumber(name: String, value: String?): Long? = value?.let {
     it.toLongOrNull() ?: null.also { reject(name, "must be a whole number") }
 }
+
+private fun InputValidation.flag(name: String, value: String?): Boolean =
+    when (value?.lowercase()) {
+        null, "false" -> false
+
+        "true" -> true
+
+        else -> false.also { reject(name, "must be true or false") }
+    }
 
 private fun InputValidation.limit(value: String?): Int {
     val limit = value?.toIntOrNull()

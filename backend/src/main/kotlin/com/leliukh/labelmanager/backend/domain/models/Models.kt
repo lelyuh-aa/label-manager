@@ -174,6 +174,21 @@ data class ActivityEvent(
 )
 
 /**
+ * An artist a user-owned label keeps an eye on. It follows the artist, not a listing, so it stays
+ * when the artist moves between other labels; a label can never favorite its own artist.
+ *
+ * @property labelId id of the label whose favorites these are
+ * @property artistId id of the artist
+ * @property addedAt moment the artist was added
+ */
+@Serializable
+data class Favorite(
+    val labelId: String,
+    val artistId: String,
+    val addedAt: Instant,
+)
+
+/**
  * A refresh token that can still be exchanged. Only its hash is stored.
  *
  * @property tokenHash SHA-256 of the token, hex encoded

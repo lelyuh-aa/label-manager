@@ -12,6 +12,7 @@ import com.leliukh.labelmanager.backend.domain.services.MarketService
 import com.leliukh.labelmanager.backend.domain.services.ArtistService
 import com.leliukh.labelmanager.backend.domain.services.LabelService
 import com.leliukh.labelmanager.backend.domain.services.DealExecutor
+import com.leliukh.labelmanager.backend.domain.services.FavoritesService
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
@@ -77,6 +78,7 @@ object LabelBackendFactory {
                 artists = ArtistService(store),
                 market = MarketService(store, clock, executor),
                 activity = ActivityService(store),
+                favorites = FavoritesService(store, clock),
                 today = { clock.now().toLocalDateTime(config.timeZone).date },
             )
         val simulator =

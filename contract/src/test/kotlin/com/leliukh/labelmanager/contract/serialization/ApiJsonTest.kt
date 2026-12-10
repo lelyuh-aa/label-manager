@@ -4,6 +4,9 @@ import com.leliukh.labelmanager.contract.dto.auth.AuthResponseDto
 import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
 import com.leliukh.labelmanager.contract.dto.artist.GenreDto
+import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
+import com.leliukh.labelmanager.contract.dto.label.LabelSummaryDto
+import com.leliukh.labelmanager.contract.dto.market.ListingDto
 import com.leliukh.labelmanager.contract.dto.reference.Countries
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -33,6 +36,35 @@ class ApiJsonTest {
     }
 
     @Test
+    fun `isFavorite is false when an older server leaves it out`() {
+        val listing = ListingDto(
+            id = "listing-1",
+            artist = artist,
+            seller = seller,
+            askingPrice = 1_200_000,
+            listedAt = Instant.parse("2026-10-25T12:00:00Z"),
+        )
+        val json = ApiJson.encodeToString(ListingDto.serializer(), listing)
+            .replace(",\"isFavorite\":false", "")
+
+        assertFalse(json.contains("isFavorite"))
+        assertFalse(ApiJson.decodeFromString(ListingDto.serializer(), json).isFavorite)
+    }
+
+    @Test
+    fun `a favorite keeps its artist, label and time`() {
+        val favorite = FavoriteDto(
+            artist = artist,
+            label = seller,
+            addedAt = Instant.parse("2026-10-25T12:30:00Z"),
+        )
+        val json = ApiJson.encodeToString(FavoriteDto.serializer(), favorite)
+
+        assertTrue(json.contains("\"addedAt\":\"2026-10-25T12:30:00Z\""))
+        assertEquals(favorite, ApiJson.decodeFromString(FavoriteDto.serializer(), json))
+    }
+
+    @Test
     fun `country codes are unique and sorted by name`() {
         val codes = Countries.all.map { it.code }
 
@@ -47,6 +79,8 @@ class ApiJsonTest {
         refreshToken = "refresh",
         user = UserDto(id = "user-1", email = "producer@example.com", labelId = "label-1"),
     )
+
+    private val seller = LabelSummaryDto(id = "label-2", name = "Lagos Sound", countryCode = "NG")
 
     private val artist = ArtistDto(
         id = "artist-1",

@@ -5,6 +5,8 @@ import com.leliukh.labelmanager.backend.testing.ServicesFixture
 import com.leliukh.labelmanager.backend.testing.expectFailure
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelAndArtistServiceTest {
@@ -60,7 +62,7 @@ class LabelAndArtistServiceTest {
         assertEquals("Chidi", updated.firstName)
         assertEquals("Okafor", updated.lastName)
         assertEquals("NG", updated.countryCode)
-        assertEquals(updated, fixture.artists.details(artistId).artist.artist)
+        assertEquals(updated, fixture.artists.details(owner.user.labelId, artistId).artist.artist)
     }
 
     @Test
@@ -74,6 +76,20 @@ class LabelAndArtistServiceTest {
             }
 
         assertEquals(setOf("firstName", "lastName", "countryCode"), error.fieldErrors.keys)
-        expectFailure<DomainException.NotFound> { fixture.artists.details("missing") }
+        expectFailure<DomainException.NotFound> {
+            fixture.artists.details(owner.user.labelId, "missing")
+        }
+    }
+
+    @Test
+    fun `artist details tell whether the caller has the artist in favorites`() = runTest {
+        val owner = fixture.register("owner")
+        val watcher = fixture.register("watcher")
+        val artistId = fixture.anyArtistOf(owner.user.labelId)
+
+        fixture.favorites.add(watcher.user.labelId, artistId)
+
+        assertTrue(fixture.artists.details(watcher.user.labelId, artistId).isFavorite)
+        assertFalse(fixture.artists.details(owner.user.labelId, artistId).isFavorite)
     }
 }
