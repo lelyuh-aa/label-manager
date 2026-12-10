@@ -19,7 +19,7 @@ import com.leliukh.labelmanager.features.label.domain.models.Genre
  * @property age age in full years when the label was loaded
  * @property marketValue market value in whole US dollars
  * @property hits career hits
- * @property listingId id of the open marketing; null when the artist is not for sale
+ * @property listingId id of the open listing; null when the artist is not for sale
  * @property askingPrice asking price of the open listing
  * @property listedAtMillis when the artist was listed, in epoch milliseconds
  */

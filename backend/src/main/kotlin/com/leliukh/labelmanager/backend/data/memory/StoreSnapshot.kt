@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
  * @property users accounts
  * @property labels user-owned labels and rival labels
  * @property artists artists of every label
- * @property listings open marketings
+ * @property listings open listings
  * @property deals completed deals
  * @property activity activity events of user-owned labels
  * @property refreshTokens refresh tokens that can still be exchanged

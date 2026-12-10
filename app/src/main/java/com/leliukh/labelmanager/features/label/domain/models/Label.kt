@@ -47,7 +47,7 @@ data class Label(
  * @property age age in full years
  * @property marketValue market value in whole US dollars
  * @property hits career hits
- * @property listing the open marketing, if the artist is for sale
+ * @property listing the open listing, if the artist is for sale
  */
 data class Artist(
     val id: String,
@@ -63,7 +63,7 @@ data class Artist(
 )
 
 /**
- * An artist's open marketing.
+ * An artist's open listing.
  *
  * @property id unique listing id
  * @property askingPrice price a buyer pays, in whole US dollars

@@ -30,7 +30,7 @@ public enum class GenreDto {
  * @property age age in full years on the server's current date, between 18 and 40 at creation
  * @property marketValue current market value in whole US dollars
  * @property hits hits scored in the artist's career
- * @property listing the artist's open marketing, if any
+ * @property listing the artist's open listing, if any
  */
 @Serializable
 public data class ArtistDto(
@@ -48,7 +48,7 @@ public data class ArtistDto(
 )
 
 /**
- * Short form of a marketing, embedded in [ArtistDto].
+ * Short form of a listing, embedded in [ArtistDto].
  *
  * @property id unique listing id
  * @property askingPrice price a buyer pays, in whole US dollars

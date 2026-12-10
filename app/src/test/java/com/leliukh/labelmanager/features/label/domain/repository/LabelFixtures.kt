@@ -31,7 +31,7 @@ fun testRoster(): List<Artist> = Genre.entries.flatMap { genre ->
  * @param lastName last name
  * @param genre playing genre
  * @param marketValue market value
- * @param listing open marketing
+ * @param listing open listing
  */
 fun testArtist(
     id: String = "artist-1",

@@ -22,7 +22,7 @@ import kotlin.time.Instant
  * @property labelName name of the owning label
  * @property labelFlag flag emoji of the owning label's country
  * @property isMine whether the artist belongs to the user's label
- * @property listing the open marketing, if the artist is for sale
+ * @property listing the open listing, if the artist is for sale
  * @property history deals, newest first, ending with the founding roster entry
  */
 data class ArtistProfileVO(
