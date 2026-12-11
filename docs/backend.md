@@ -35,8 +35,8 @@ transport.
 | Module | What it holds |
 | --- | --- |
 | `:contract` | Request and response DTOs, `ApiRoutes`, `ApiQuery`, `ErrorCodeDto`, `ApiJson`, `ContractLimits`, `Countries`. Shared by every party. |
-| `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` is its only entry point. Runs on the JVM and on Android API 24+. |
-| `:server` | A thin Ktor application that forwards every `/api` request to `LabelBackend`, plus SQLite storage, CORS, logging and the API docs. |
+| `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` answers every request; `newActivity` tells which labels got activity events. Runs on the JVM and on Android API 24+. |
+| `:server` | A thin Ktor application that forwards every `/api` request to `LabelBackend`, plus the WebSocket for live activity, SQLite storage, CORS, logging and the API docs. |
 
 Inside `:backend`:
 
@@ -83,6 +83,27 @@ so a new database costs one class.
 - **On the server** — `ExposedBackendStore`: SQLite through Exposed, one serializable transaction per
   call, WAL journal, writes queued in process because SQLite has a single writer. The file is
   `server/data/label-manager.db` by default.
+
+## Live activity
+
+A client learns about new activity events without asking for them again and again:
+
+1. `SignalingBackendStore` wraps the store. After a transaction with new events is stored, it sends
+   the ids of their labels through `LabelBackend.newActivity`; a rolled-back one sends nothing.
+2. **On the server**, the WebSocket `GET /api/v1/activity/live` forwards them as the text message
+   `NEW_ACTIVITY` to the clients of those labels. **In the app's `mock` flavor** the app listens to
+   `newActivity` directly.
+3. The client loads the feed. A message carries no data, so one that is repeated or merged with
+   another does no harm.
+
+The access token is checked before the connection is upgraded, so an expired one gets the usual 401.
+The server sends a message as soon as it listens, which covers events missed while disconnected, and
+closes the connection when the token expires. It pings every 30 seconds and drops clients that do not
+answer.
+
+The app keeps the connection open while it is on screen and the user is signed in. In the background a
+check every 15 minutes finds new events. The signals live in the process that stores the events, so
+several server processes would need a shared channel between them.
 
 ## Rival labels
 
@@ -179,6 +200,9 @@ curl -s localhost:8080/api/v1/activity -H "Authorization: Bearer $TOKEN"
 curl -s -X PUT localhost:8080/api/v1/favorites/<artist id> -H "Authorization: Bearer $TOKEN"
 curl -s localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
 curl -s "localhost:8080/api/v1/market/listings?favoritesOnly=true" -H "Authorization: Bearer $TOKEN"
+
+# 8. hear about new activity at once; needs a WebSocket client such as websocat
+websocat -H "Authorization: Bearer $TOKEN" ws://localhost:8080/api/v1/activity/live
 ```
 
 ## Tests
@@ -191,4 +215,4 @@ curl -s "localhost:8080/api/v1/market/listings?favoritesOnly=true" -H "Authoriza
   service, the purchase race, paging, the simulation, and end-to-end tests of every endpoint
   through `LabelBackend.handle`.
 - `:server` — the SQLite store, and HTTP tests through Ktor's `testApplication`: a trade between two
-  users, the purchase race, error bodies, CORS, the docs and a restart.
+  users, the purchase race, error bodies, CORS, the docs, a restart and the live WebSocket.
