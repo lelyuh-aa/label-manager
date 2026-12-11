@@ -10,6 +10,8 @@ import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.models.Favorite
+import com.leliukh.labelmanager.backend.domain.models.LabelRating
+import com.leliukh.labelmanager.backend.domain.models.RatingType
 import com.leliukh.labelmanager.backend.domain.models.User
 import java.io.File
 import kotlin.time.Instant
@@ -102,6 +104,8 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
     override fun artistsOfLabel(labelId: String): List<Artist> =
         state.artists.values.filter { it.labelId == labelId }
 
+    override fun allArtists(): List<Artist> = state.artists.values.toList()
+
     override fun findListing(listingId: String): Listing? = state.listings[listingId]
 
     override fun findListingOfArtist(artistId: String): Listing? =
@@ -111,6 +115,9 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
 
     override fun dealsOfArtist(artistId: String): List<Deal> =
         state.deals.values.filter { it.artistId == artistId }
+
+    override fun dealsSince(since: Instant): List<Deal> =
+        state.deals.values.filter { it.signedAt >= since }
 
     override fun activityOfLabel(labelId: String): List<ActivityEvent> =
         state.activity.values.filter { it.labelId == labelId }
@@ -123,6 +130,18 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
 
     override fun favoritesOfArtist(artistId: String): List<Favorite> =
         state.favorites.values.filter { it.artistId == artistId }
+
+    override fun topRatings(type: RatingType, lastPosition: Int): List<LabelRating> =
+        state.ratings.filter {
+            it.type == type && it.position <= lastPosition && it.isTopCandidate
+        }
+
+    override fun ratingsOfLabel(labelId: String): List<LabelRating> =
+        state.ratings.filter { it.labelId == labelId }
+
+    override fun ratedLabelCount(): Int = state.ratings.count { it.type == RatingType.OVERALL }
+
+    override fun ratingsCalculatedAt(): Instant? = state.ratingsCalculatedAt
 
     override fun findRefreshToken(tokenHash: String): RefreshToken? = state.refreshTokens[tokenHash]
 
@@ -169,6 +188,11 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
 
     override fun deleteFavorite(labelId: String, artistId: String) {
         state.favorites.remove(favoriteKey(labelId, artistId))
+    }
+
+    override fun replaceRatings(ratings: List<LabelRating>, calculatedAt: Instant) {
+        state.ratings = ratings.toList()
+        state.ratingsCalculatedAt = calculatedAt
     }
 
     override fun saveRefreshToken(token: RefreshToken) {

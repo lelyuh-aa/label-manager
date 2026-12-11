@@ -2,6 +2,7 @@ package com.leliukh.labelmanager.backend
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.TimeZone
 
@@ -13,6 +14,7 @@ import kotlinx.datetime.TimeZone
  * @property refreshTokenTtl how long a refresh token can be exchanged
  * @property passwordHashIterations PBKDF2 iterations per password hash
  * @property timeZone time zone that defines "today" for artist ages
+ * @property ratingsInterval how often the ratings are calculated
  * @property simulation settings of the rival labels on the market
  */
 data class BackendConfig(
@@ -21,6 +23,7 @@ data class BackendConfig(
     val refreshTokenTtl: Duration = 30.days,
     val passwordHashIterations: Int = 120_000,
     val timeZone: TimeZone = TimeZone.UTC,
+    val ratingsInterval: Duration = 1.hours,
     val simulation: SimulationConfig = SimulationConfig(),
 ) {
 

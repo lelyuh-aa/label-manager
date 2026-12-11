@@ -5,6 +5,7 @@ import com.leliukh.labelmanager.backend.data.BackendStore
 import com.leliukh.labelmanager.backend.data.StoreWriter
 import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.domain.models.Label
+import com.leliukh.labelmanager.backend.domain.rules.RatingRules
 import com.leliukh.labelmanager.backend.domain.services.DealExecutor
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -19,7 +20,8 @@ import kotlin.time.Instant
  * each other's listings, and each user listing that has been on the market for a while may catch a
  * rival's interest: the closer the asking price is to the market value, the likelier a sale. Rivals
  * never pay more than their budget, and every deal goes through the same [DealExecutor] as a
- * user's purchase.
+ * user's purchase. A rival does not buy back an artist it sold within [RatingRules.RETURN_WINDOW],
+ * because the ratings would then ignore both deals of a user who did nothing wrong.
  *
  * The simulation is replayed lazily: [advanceTo] runs every tick that passed since the last call,
  * at most [SimulationConfig.maxCatchUpTicks] of them. With a seeded [Random] and a fixed clock the
@@ -134,10 +136,14 @@ class RivalMarketSimulator(
     }
 
     private fun StoreWriter.buyForRival(listing: Listing, rivals: List<Label>, at: Instant) {
+        val recentSellerIds =
+            dealsOfArtist(listing.artistId)
+                .filter { at - it.signedAt < RatingRules.RETURN_WINDOW }
+                .mapTo(HashSet()) { it.fromLabelId }
         val buyer =
             rivals
                 .mapNotNull { findLabel(it.id) }
-                .filter { it.id != listing.sellerLabelId }
+                .filter { it.id != listing.sellerLabelId && it.id !in recentSellerIds }
                 .filter { it.budget >= listing.askingPrice }
                 .filter { artistsOfLabel(it.id).size < MAX_ROSTER_TO_BUY }
                 .randomOrNull(random) ?: return

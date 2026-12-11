@@ -83,8 +83,8 @@ private val PING_TIMEOUT = 15.seconds
  * `/docs` and the OpenAPI file at `/openapi.yaml`.
  *
  * @param backend handles the API requests
- * @param simulationInterval how often to advance the rival labels simulation; null disables the
- *   timer, requests still advance it
+ * @param simulationInterval how often to advance the rival labels simulation and check whether the
+ *   ratings are due; null disables the timer, then the requests that need them do it
  */
 fun Application.labelManagerModule(backend: LabelBackend, simulationInterval: Duration?) {
     install(CallLogging)
@@ -132,6 +132,8 @@ fun Application.labelManagerModule(backend: LabelBackend, simulationInterval: Du
                 delay(simulationInterval)
                 runSuspendCatching { backend.advanceSimulation() }
                     .onFailure { log.error("Rival labels simulation failed", it) }
+                runSuspendCatching { backend.refreshRatings() }
+                    .onFailure { log.error("Ratings calculation failed", it) }
             }
         }
     }

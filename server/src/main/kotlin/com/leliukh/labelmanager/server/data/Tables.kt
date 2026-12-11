@@ -83,6 +83,16 @@ internal object FavoritesTable : Table("favorites") {
     override val primaryKey = PrimaryKey(labelId, artistId)
 }
 
+internal object RatingsTable : Table("ratings") {
+    val type = varchar("type", CODE_LENGTH)
+    val labelId = varchar("label_id", ID_LENGTH).index()
+    val position = integer("position")
+    val value = long("value")
+    val positionChange = integer("position_change").nullable()
+    val isTopCandidate = bool("is_top_candidate")
+    override val primaryKey = PrimaryKey(type, labelId)
+}
+
 internal object RefreshTokensTable : Table("refresh_tokens") {
     val tokenHash = varchar("token_hash", 64)
     val userId = varchar("user_id", ID_LENGTH).index()
@@ -105,6 +115,7 @@ internal val allTables =
         DealsTable,
         ActivityTable,
         FavoritesTable,
+        RatingsTable,
         RefreshTokensTable,
         MetadataTable,
     )

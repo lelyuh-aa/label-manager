@@ -7,6 +7,7 @@ import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.models.Favorite
+import com.leliukh.labelmanager.backend.domain.models.LabelRating
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -22,6 +23,8 @@ import kotlinx.serialization.Serializable
  * @property deals completed deals
  * @property activity activity events of user-owned labels
  * @property favorites favorite artists of user-owned labels; absent in older snapshots
+ * @property ratings place of every label in every rating; absent in older snapshots
+ * @property ratingsCalculatedAt the moment the ratings were calculated
  * @property refreshTokens refresh tokens that can still be exchanged
  * @property simulatedUntil the moment the rival labels simulation has been run up to
  */
@@ -35,6 +38,8 @@ data class StoreSnapshot(
     val deals: List<Deal> = emptyList(),
     val activity: List<ActivityEvent> = emptyList(),
     val favorites: List<Favorite> = emptyList(),
+    val ratings: List<LabelRating> = emptyList(),
+    val ratingsCalculatedAt: Instant? = null,
     val refreshTokens: List<RefreshToken> = emptyList(),
     val simulatedUntil: Instant? = null,
 ) {
@@ -44,7 +49,10 @@ data class StoreSnapshot(
     }
 }
 
-/** Mutable working copy of the store, keyed by id in insertion order. */
+/**
+ * Mutable working copy of the store, keyed by id in insertion order. The ratings are a plain list,
+ * because they are only ever replaced as a whole.
+ */
 internal class MemoryState(
     val users: LinkedHashMap<String, User>,
     val labels: LinkedHashMap<String, Label>,
@@ -53,6 +61,8 @@ internal class MemoryState(
     val deals: LinkedHashMap<String, Deal>,
     val activity: LinkedHashMap<String, ActivityEvent>,
     val favorites: LinkedHashMap<String, Favorite>,
+    var ratings: List<LabelRating>,
+    var ratingsCalculatedAt: Instant?,
     val refreshTokens: LinkedHashMap<String, RefreshToken>,
     var simulatedUntil: Instant?,
 ) {
@@ -66,6 +76,8 @@ internal class MemoryState(
             deals = LinkedHashMap(deals),
             activity = LinkedHashMap(activity),
             favorites = LinkedHashMap(favorites),
+            ratings = ratings,
+            ratingsCalculatedAt = ratingsCalculatedAt,
             refreshTokens = LinkedHashMap(refreshTokens),
             simulatedUntil = simulatedUntil,
         )
@@ -79,6 +91,8 @@ internal class MemoryState(
             deals = deals.values.toList(),
             activity = activity.values.toList(),
             favorites = favorites.values.toList(),
+            ratings = ratings,
+            ratingsCalculatedAt = ratingsCalculatedAt,
             refreshTokens = refreshTokens.values.toList(),
             simulatedUntil = simulatedUntil,
         )
@@ -97,6 +111,8 @@ internal class MemoryState(
                     snapshot.favorites.associateByTo(LinkedHashMap()) {
                         favoriteKey(it.labelId, it.artistId)
                     },
+                ratings = snapshot.ratings,
+                ratingsCalculatedAt = snapshot.ratingsCalculatedAt,
                 refreshTokens =
                     snapshot.refreshTokens.associateByTo(LinkedHashMap()) { it.tokenHash },
                 simulatedUntil = snapshot.simulatedUntil,

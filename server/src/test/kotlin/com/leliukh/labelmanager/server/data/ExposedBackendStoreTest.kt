@@ -9,7 +9,11 @@ import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.models.Favorite
+import com.leliukh.labelmanager.backend.domain.models.LabelRating
+import com.leliukh.labelmanager.backend.domain.models.RatingType
 import com.leliukh.labelmanager.backend.domain.models.User
+import java.sql.DriverManager
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -120,6 +124,70 @@ class ExposedBackendStoreTest {
     }
 
     @Test
+    fun `new ratings replace the old ones and survive a reopen`() = runTest {
+        val file = folder.root.resolve("test.db")
+        val store = ExposedBackendStore.sqlite(file)
+        store.write {
+            replaceRatings(listOf(rating(RatingType.OVERALL, "label-old", position = 1)), now)
+        }
+        store.write { replaceRatings(ratings, now + 1.seconds) }
+
+        ExposedBackendStore.sqlite(file).read {
+            assertEquals(
+                setOf("label-1", "label-2", "label-3"),
+                topRatings(RatingType.OVERALL, lastPosition = 2).map { it.labelId }.toSet(),
+            )
+            assertEquals(
+                listOf("label-3"),
+                topRatings(RatingType.OVERALL, lastPosition = 1).map { it.labelId },
+            )
+            assertEquals(
+                ratings.filter { it.labelId == "label-1" }.toSet(),
+                ratingsOfLabel("label-1").toSet(),
+            )
+            assertTrue(topRatings(RatingType.ACTIVITY, lastPosition = 1).isEmpty())
+            assertTrue(ratingsOfLabel("label-old").isEmpty())
+            assertEquals(3, ratedLabelCount())
+            assertEquals(now + 1.seconds, ratingsCalculatedAt())
+        }
+    }
+
+    @Test
+    fun `a database created before ratings existed gets the table`() = runTest {
+        val file = folder.root.resolve("test.db")
+        ExposedBackendStore.sqlite(file).write { saveLabel(label) }
+        DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
+            connection.createStatement().use { it.execute("DROP TABLE ratings") }
+        }
+
+        val store = ExposedBackendStore.sqlite(file)
+
+        assertNull(store.read { ratingsCalculatedAt() })
+        store.write { replaceRatings(ratings, now) }
+        assertEquals(3, store.read { ratedLabelCount() })
+        assertEquals(label, store.read { findLabel(label.id) })
+    }
+
+    @Test
+    fun `deals since a moment include that moment, and artists of every label are listed`() =
+        runTest {
+            val store = ExposedBackendStore.sqlite(folder.root.resolve("test.db"))
+            val otherArtist = artist.copy(id = "artist-2", labelId = "label-2")
+            store.write {
+                saveArtist(artist)
+                saveArtist(otherArtist)
+                saveDeal(deal.copy(id = "deal-0", signedAt = now - 1.seconds))
+                saveDeal(deal)
+                saveDeal(deal.copy(id = "deal-2", signedAt = now + 1.seconds))
+            }
+
+            store.read {
+                assertEquals(setOf("deal-1", "deal-2"), dealsSince(now).map { it.id }.toSet())
+                assertEquals(setOf(artist, otherArtist), allArtists().toSet())
+            }
+        }
+
+    @Test
     fun `a throwing write rolls back`() = runTest {
         val store = ExposedBackendStore.sqlite(folder.root.resolve("test.db"))
         store.write { saveLabel(label) }
@@ -197,5 +265,21 @@ class ExposedBackendStoreTest {
             valueAfter = 1_380_000,
         )
     private val favorite = Favorite("label-3", artist.id, now)
+    private val ratings =
+        listOf(
+            rating(RatingType.OVERALL, "label-2", position = 2, positionChange = -1),
+            rating(RatingType.OVERALL, "label-1", position = 2),
+            rating(RatingType.OVERALL, "label-3", position = 1, positionChange = 3),
+            rating(RatingType.NET_WORTH, "label-1", position = 1, positionChange = 0),
+            rating(RatingType.ACTIVITY, "label-1", position = 1, isTopCandidate = false),
+        )
     private val token = RefreshToken("abc123", user.id, now)
+
+    private fun rating(
+        type: RatingType,
+        labelId: String,
+        position: Int,
+        positionChange: Int? = null,
+        isTopCandidate: Boolean = true,
+    ) = LabelRating(type, labelId, position, 1_000L - position, positionChange, isTopCandidate)
 }

@@ -17,6 +17,7 @@ import com.leliukh.labelmanager.backend.domain.services.ListingSort
 import com.leliukh.labelmanager.backend.domain.services.MarketService
 import com.leliukh.labelmanager.backend.domain.services.ArtistService
 import com.leliukh.labelmanager.backend.domain.services.LabelService
+import com.leliukh.labelmanager.backend.domain.services.RatingsService
 import com.leliukh.labelmanager.backend.domain.validation.InputValidation
 import com.leliukh.labelmanager.contract.dto.activity.ActivityPageDto
 import com.leliukh.labelmanager.contract.dto.auth.AuthResponseDto
@@ -34,6 +35,7 @@ import com.leliukh.labelmanager.contract.dto.artist.ArtistDetailsDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
 import com.leliukh.labelmanager.contract.dto.artist.GenreDto
 import com.leliukh.labelmanager.contract.dto.artist.UpdateArtistRequestDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
 import com.leliukh.labelmanager.contract.dto.reference.Countries
 import com.leliukh.labelmanager.contract.dto.reference.CountryDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
@@ -52,6 +54,7 @@ import kotlinx.serialization.builtins.ListSerializer
  * @property market the market
  * @property activity the activity feed
  * @property favorites the caller's favorite artists
+ * @property ratings the ratings of all labels
  * @property today the current date, for artist ages
  */
 internal class EndpointServices(
@@ -61,6 +64,7 @@ internal class EndpointServices(
     val market: MarketService,
     val activity: ActivityService,
     val favorites: FavoritesService,
+    val ratings: RatingsService,
     val today: () -> LocalDate,
 )
 
@@ -76,6 +80,10 @@ internal fun apiRouter(services: EndpointServices): Router =
             marketEndpoints(services)
             activityEndpoints(services)
             favoriteEndpoints(services)
+            get(ApiRoutes.RATINGS) {
+                val ratings = services.ratings.ratings(claimsOrNull()?.labelId)
+                jsonResponse(RatingsDto.serializer(), ratings.toDto())
+            }
             get(ApiRoutes.COUNTRIES) {
                 jsonResponse(ListSerializer(CountryDto.serializer()), Countries.all)
             }

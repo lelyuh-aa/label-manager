@@ -14,6 +14,7 @@ import com.leliukh.labelmanager.backend.domain.services.ArtistService
 import com.leliukh.labelmanager.backend.domain.services.LabelService
 import com.leliukh.labelmanager.backend.domain.services.DealExecutor
 import com.leliukh.labelmanager.backend.domain.services.FavoritesService
+import com.leliukh.labelmanager.backend.domain.services.RatingsService
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
@@ -73,6 +74,7 @@ object LabelBackendFactory {
                 labelGenerator = labelGenerator,
                 idGenerator = idGenerator,
             )
+        val ratings = RatingsService(signalingStore, clock, config.ratingsInterval)
         val services =
             EndpointServices(
                 auth = auth,
@@ -81,6 +83,7 @@ object LabelBackendFactory {
                 market = MarketService(signalingStore, clock, executor),
                 activity = ActivityService(signalingStore),
                 favorites = FavoritesService(signalingStore, clock),
+                ratings = ratings,
                 today = { clock.now().toLocalDateTime(config.timeZone).date },
             )
         val simulator =
@@ -103,6 +106,7 @@ object LabelBackendFactory {
             router = apiRouter(services),
             authenticator = auth::authenticate,
             simulator = simulator,
+            ratings = ratings,
             newActivity = signalingStore.newActivity,
         )
     }

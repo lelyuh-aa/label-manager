@@ -10,12 +10,18 @@ import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.models.Favorite
+import com.leliukh.labelmanager.backend.domain.models.LabelRating
+import com.leliukh.labelmanager.backend.domain.models.RatingType
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.jdbc.batchInsert
+import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -28,6 +34,7 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 internal object ExposedAccess : StoreWriter {
 
     private const val SIMULATED_UNTIL = "simulated_until"
+    private const val RATINGS_CALCULATED_AT = "ratings_calculated_at"
 
     override fun findUser(userId: String): User? =
         UsersTable.selectAll().where { UsersTable.id eq userId }.singleOrNull()?.toUser()
@@ -46,6 +53,8 @@ internal object ExposedAccess : StoreWriter {
     override fun artistsOfLabel(labelId: String): List<Artist> =
         ArtistsTable.selectAll().where { ArtistsTable.labelId eq labelId }.map { it.toArtist() }
 
+    override fun allArtists(): List<Artist> = ArtistsTable.selectAll().map { it.toArtist() }
+
     override fun findListing(listingId: String): Listing? =
         ListingsTable.selectAll()
             .where { ListingsTable.id eq listingId }
@@ -63,6 +72,11 @@ internal object ExposedAccess : StoreWriter {
     override fun dealsOfArtist(artistId: String): List<Deal> =
         DealsTable.selectAll()
             .where { DealsTable.artistId eq artistId }
+            .map { it.toDeal() }
+
+    override fun dealsSince(since: Instant): List<Deal> =
+        DealsTable.selectAll()
+            .where { DealsTable.signedAt greaterEq since.toEpochMilliseconds() }
             .map { it.toDeal() }
 
     override fun activityOfLabel(labelId: String): List<ActivityEvent> =
@@ -84,6 +98,26 @@ internal object ExposedAccess : StoreWriter {
             .where { FavoritesTable.artistId eq artistId }
             .map { it.toFavorite() }
 
+    override fun topRatings(type: RatingType, lastPosition: Int): List<LabelRating> =
+        RatingsTable.selectAll()
+            .where {
+                (RatingsTable.type eq type.name) and
+                    (RatingsTable.position lessEq lastPosition) and
+                    (RatingsTable.isTopCandidate eq true)
+            }
+            .map { it.toRating() }
+
+    override fun ratingsOfLabel(labelId: String): List<LabelRating> =
+        RatingsTable.selectAll().where { RatingsTable.labelId eq labelId }.map { it.toRating() }
+
+    override fun ratedLabelCount(): Int =
+        RatingsTable.selectAll()
+            .where { RatingsTable.type eq RatingType.OVERALL.name }
+            .count()
+            .toInt()
+
+    override fun ratingsCalculatedAt(): Instant? = findInstant(RATINGS_CALCULATED_AT)
+
     override fun findRefreshToken(tokenHash: String): RefreshToken? =
         RefreshTokensTable.selectAll()
             .where { RefreshTokensTable.tokenHash eq tokenHash }
@@ -96,11 +130,7 @@ internal object ExposedAccess : StoreWriter {
                 )
             }
 
-    override fun simulatedUntil(): Instant? =
-        MetadataTable.selectAll()
-            .where { MetadataTable.key eq SIMULATED_UNTIL }
-            .singleOrNull()
-            ?.let { Instant.fromEpochMilliseconds(it[MetadataTable.value].toLong()) }
+    override fun simulatedUntil(): Instant? = findInstant(SIMULATED_UNTIL)
 
     override fun saveUser(user: User) {
         UsersTable.upsert {
@@ -205,6 +235,19 @@ internal object ExposedAccess : StoreWriter {
         }
     }
 
+    override fun replaceRatings(ratings: List<LabelRating>, calculatedAt: Instant) {
+        RatingsTable.deleteAll()
+        RatingsTable.batchInsert(ratings) { rating ->
+            this[RatingsTable.type] = rating.type.name
+            this[RatingsTable.labelId] = rating.labelId
+            this[RatingsTable.position] = rating.position
+            this[RatingsTable.value] = rating.value
+            this[RatingsTable.positionChange] = rating.positionChange
+            this[RatingsTable.isTopCandidate] = rating.isTopCandidate
+        }
+        saveInstant(RATINGS_CALCULATED_AT, calculatedAt)
+    }
+
     override fun saveRefreshToken(token: RefreshToken) {
         RefreshTokensTable.upsert {
             it[tokenHash] = token.tokenHash
@@ -218,8 +261,18 @@ internal object ExposedAccess : StoreWriter {
     }
 
     override fun setSimulatedUntil(instant: Instant) {
+        saveInstant(SIMULATED_UNTIL, instant)
+    }
+
+    private fun findInstant(name: String): Instant? =
+        MetadataTable.selectAll()
+            .where { MetadataTable.key eq name }
+            .singleOrNull()
+            ?.let { Instant.fromEpochMilliseconds(it[MetadataTable.value].toLong()) }
+
+    private fun saveInstant(name: String, instant: Instant) {
         MetadataTable.upsert {
-            it[key] = SIMULATED_UNTIL
+            it[key] = name
             it[value] = instant.toEpochMilliseconds().toString()
         }
     }
@@ -282,6 +335,16 @@ internal object ExposedAccess : StoreWriter {
             labelId = this[FavoritesTable.labelId],
             artistId = this[FavoritesTable.artistId],
             addedAt = Instant.fromEpochMilliseconds(this[FavoritesTable.addedAt]),
+        )
+
+    private fun ResultRow.toRating() =
+        LabelRating(
+            type = RatingType.valueOf(this[RatingsTable.type]),
+            labelId = this[RatingsTable.labelId],
+            position = this[RatingsTable.position],
+            value = this[RatingsTable.value],
+            positionChange = this[RatingsTable.positionChange],
+            isTopCandidate = this[RatingsTable.isTopCandidate],
         )
 
     private fun ResultRow.toActivity() =

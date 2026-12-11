@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.seconds
  * @property tokenSecret access token signing key, `LABEL_JWT_SECRET`
  * @property isSimulationEnabled whether rival labels trade, `LABEL_SIMULATION` (`on` or `off`)
  * @property simulationInterval how often the server advances the rival labels simulation
+ *   and checks whether the ratings are due
  */
 data class ServerConfig(
     val port: Int = DEFAULT_PORT,

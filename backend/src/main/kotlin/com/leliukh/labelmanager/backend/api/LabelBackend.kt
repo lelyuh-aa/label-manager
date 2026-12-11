@@ -8,6 +8,7 @@ import com.leliukh.labelmanager.backend.api.routing.RouteMatch
 import com.leliukh.labelmanager.backend.api.routing.Router
 import com.leliukh.labelmanager.backend.coroutines.runSuspendCatching
 import com.leliukh.labelmanager.backend.security.AccessClaims
+import com.leliukh.labelmanager.backend.domain.services.RatingsService
 import com.leliukh.labelmanager.backend.simulation.RivalMarketSimulator
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.SharedFlow
  * @param router finds the endpoint of a request
  * @param authenticator verifies bearer tokens
  * @param simulator rival labels trading on the market
+ * @param ratings the ratings of all labels
  * @property newActivity ids of the labels that got activity events, sent once the events can be read
  */
 class LabelBackend
@@ -34,6 +36,7 @@ internal constructor(
     private val router: Router,
     private val authenticator: suspend (String) -> AccessClaims,
     private val simulator: RivalMarketSimulator,
+    private val ratings: RatingsService,
     val newActivity: SharedFlow<Set<String>>,
 ) {
 
@@ -43,6 +46,14 @@ internal constructor(
      */
     suspend fun advanceSimulation() {
         simulator.catchUp()
+    }
+
+    /**
+     * Calculates the ratings again when they are due. A server calls it on a timer, so a reader
+     * rarely has to wait for the calculation.
+     */
+    suspend fun refreshRatings() {
+        ratings.refresh()
     }
 
     /**

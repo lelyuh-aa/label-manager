@@ -1,5 +1,7 @@
 package com.leliukh.labelmanager.backend.domain.models
 
+import kotlin.time.Instant
+
 /**
  * An artist together with their open listing.
  *
@@ -105,6 +107,41 @@ data class PurchaseView(
 data class ActivityView(
     val event: ActivityEvent,
     val counterparty: Label?,
+)
+
+/**
+ * A place in a rating with the label resolved.
+ *
+ * @property rating the place
+ * @property label the rated label
+ */
+data class RatingPlaceView(
+    val rating: LabelRating,
+    val label: Label,
+)
+
+/**
+ * One rating as a caller sees it.
+ *
+ * @property top the best labels, best first
+ * @property own the caller's label, also when it is in [top]; null for a caller who is not signed in
+ */
+data class RatingView(
+    val top: List<RatingPlaceView>,
+    val own: RatingPlaceView?,
+)
+
+/**
+ * Every rating as a caller sees it.
+ *
+ * @property calculatedAt moment the ratings were calculated
+ * @property labelCount number of rated labels
+ * @property ratings one entry per [RatingType]
+ */
+data class RatingsView(
+    val calculatedAt: Instant,
+    val labelCount: Int,
+    val ratings: Map<RatingType, RatingView>,
 )
 
 /**
