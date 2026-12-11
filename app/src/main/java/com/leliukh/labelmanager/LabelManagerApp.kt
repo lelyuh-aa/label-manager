@@ -48,5 +48,6 @@ class LabelManagerApp : Application(), Configuration.Provider {
         AlertsCheckWorker.schedule(this)
         applicationScope.launch { favoritesInteractor.followSession() }
         applicationScope.launch { alertsInteractor.followSession() }
+        applicationScope.launch { alertsInteractor.followSignals() }
     }
 }

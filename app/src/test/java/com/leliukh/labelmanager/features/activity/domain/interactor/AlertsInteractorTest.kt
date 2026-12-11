@@ -14,6 +14,7 @@ import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavorit
 import com.leliukh.labelmanager.features.favorites.domain.repository.failedRefresh
 import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -31,6 +32,7 @@ class AlertsInteractorTest {
     private val activity = FakeActivityRepository()
     private val favorites = FakeFavoritesRepository()
     private val alerts = FakeAlertRepository()
+    private val signals = MutableSharedFlow<Unit>()
     private val announced = mutableListOf<String>()
     private val interactor = AlertsInteractor(
         sessionRepository = sessions,
@@ -38,6 +40,7 @@ class AlertsInteractorTest {
         activityInteractor = ActivityInteractor(activity, FakeLabelRepository()),
         favoritesInteractor = favoritesInteractor(sessions, favorites),
         alertRepository = alerts,
+        signals = { signals },
         notifier = object : AlertNotifier {
             override fun notify(event: ActivityEvent) {
                 announced += event.id
@@ -227,6 +230,30 @@ class AlertsInteractorTest {
             sessions.clear()
             runCurrent()
             assertTrue(alerts.checkpoints.isEmpty())
+            job.cancel()
+        }
+
+    @Test
+    fun `a signal announces new events at once, and offline as soon as the feed is back`() =
+        runTest {
+            interactor.announceNew()
+            val job = launch { interactor.followSignals() }
+            runCurrent()
+
+            happens(testEvent("e1", ActivityType.FavoriteListed, at = "2026-10-26T10:01:00Z"))
+            signals.emit(Unit)
+            runCurrent()
+            assertEquals(listOf("e1"), announced)
+
+            activity.failingPage = 0
+            happens(testEvent("e2", ActivityType.FavoriteSold, at = "2026-10-26T10:02:00Z"))
+            signals.emit(Unit)
+            runCurrent()
+            assertEquals(listOf("e1"), announced)
+
+            activity.failingPage = null
+            advanceTimeBy(31.seconds)
+            assertEquals(listOf("e1", "e2"), announced)
             job.cancel()
         }
 

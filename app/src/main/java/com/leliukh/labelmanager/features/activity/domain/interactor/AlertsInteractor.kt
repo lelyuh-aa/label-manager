@@ -6,11 +6,13 @@ import com.leliukh.labelmanager.core.settings.domain.repository.SettingsReposito
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.models.AlertCheckpoint
+import com.leliukh.labelmanager.features.activity.domain.repository.ActivitySignals
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertRepository
 import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -22,7 +24,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val OVERLAP = 1.minutes
-private val START_RETRY_DELAY = 30.seconds
+private val RETRY_DELAY = 30.seconds
 
 /**
  * Announces sales of the user's artists and news about the favorites, each event once.
@@ -37,6 +39,7 @@ private val START_RETRY_DELAY = 30.seconds
  * @param activityInteractor the activity feed
  * @param favoritesInteractor the favorites on the device, reloaded before news about them
  * @param alertRepository the checkpoint
+ * @param signals tells when to look for new events
  * @param notifier shows the announcements
  */
 @Singleton
@@ -46,6 +49,7 @@ class AlertsInteractor @Inject constructor(
     private val activityInteractor: ActivityInteractor,
     private val favoritesInteractor: FavoritesInteractor,
     private val alertRepository: AlertRepository,
+    private val signals: ActivitySignals,
     private val notifier: AlertNotifier,
 ) {
 
@@ -90,10 +94,21 @@ class AlertsInteractor @Inject constructor(
                         alertRepository.checkpoint(labelId) == null &&
                         announceNew() is ApiResult.Failure
                     ) {
-                        delay(START_RETRY_DELAY)
+                        delay(RETRY_DELAY)
                     }
                 }
             }
+    }
+
+    /**
+     * Announces new events as soon as they are signalled, for the life of the app. Signals that
+     * arrive during a check are answered by one more check, and a check that fails is repeated
+     * until it succeeds. Never returns while signals can arrive.
+     */
+    suspend fun followSignals() {
+        signals.newEvents().conflate().collect {
+            while (announceNew() is ApiResult.Failure) delay(RETRY_DELAY)
+        }
     }
 
     /**
