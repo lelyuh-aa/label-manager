@@ -78,7 +78,7 @@ internal object ActivityTable : Table("activity_events") {
 
 internal object FavoritesTable : Table("favorites") {
     val labelId = varchar("label_id", ID_LENGTH)
-    val artistId = varchar("artist_id", ID_LENGTH)
+    val artistId = varchar("artist_id", ID_LENGTH).index()
     val addedAt = long("added_at")
     override val primaryKey = PrimaryKey(labelId, artistId)
 }

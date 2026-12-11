@@ -102,6 +102,11 @@ class ExposedBackendStoreTest {
             listOf(favorite.copy(addedAt = Instant.parse("2026-10-26T08:00:00Z"))),
             store.read { favoritesOfLabel(favorite.labelId) },
         )
+        assertEquals(
+            setOf(favorite.labelId, other.labelId),
+            store.read { favoritesOfArtist(artist.id) }.map { it.labelId }.toSet(),
+        )
+        assertTrue(store.read { favoritesOfArtist("artist-unknown") }.isEmpty())
 
         store.write {
             deleteFavorite(favorite.labelId, favorite.artistId)

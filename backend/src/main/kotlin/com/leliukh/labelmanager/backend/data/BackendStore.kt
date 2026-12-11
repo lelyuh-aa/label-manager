@@ -109,6 +109,12 @@ interface StoreReader {
     fun favoritesOfLabel(labelId: String): List<Favorite>
 
     /**
+     * @param artistId artist id
+     * @return every label's favorite for this artist in any order
+     */
+    fun favoritesOfArtist(artistId: String): List<Favorite>
+
+    /**
      * @param tokenHash hash of a refresh token
      * @return the stored refresh token, or null
      */

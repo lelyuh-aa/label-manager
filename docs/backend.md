@@ -65,6 +65,7 @@ Inside `:backend`:
 | Two simultaneous buyers: exactly one wins, the other gets `409 LISTING_NOT_AVAILABLE` | one store transaction per purchase |
 | Favorites: other labels' artists only (`409 CANNOT_FAVORITE_OWN_ARTIST`); adding and removing are idempotent; newest first; no limit | `FavoritesService` |
 | A favorite follows the artist, listed or not; buying the artist removes it from the buyer's favorites | `FavoritesService`, `DealExecutor.purchase` |
+| Listing, selling or withdrawing an artist adds an activity event for every label that has it in its favorites; the buyer gets only the purchase event; adding an artist already on the market adds none | `DealExecutor` |
 
 Every failure has a machine-readable code (`ErrorCodeDto`) and a fixed HTTP status, documented in
 [`docs/api/openapi.yaml`](api/openapi.yaml).
@@ -94,7 +95,8 @@ A market with one user would be empty, so the backend runs rival labels.
   chance falls as the asking price rises above the market value and is zero above twice the value.
   Rivals never pay more than their budget.
 - **Same rules** — every deal goes through `DealExecutor`, exactly like a user's purchase, so the
-  user gets the money, the activity event and the value increase as in any other sale.
+  user gets the money, the activity event and the value increase as in any other sale, and hears when
+  a rival lists, sells or withdraws a favorite.
 - **Lazy replay** — time is replayed on every request (and on a 30-second timer on the server), at
   most 90 ticks at once; a longer pause skips the rest. With a seeded `Random` and a fixed clock the
   outcome is reproducible, which the tests rely on.

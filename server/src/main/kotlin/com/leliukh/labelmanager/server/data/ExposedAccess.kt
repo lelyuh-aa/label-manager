@@ -79,6 +79,11 @@ internal object ExposedAccess : StoreWriter {
             .where { FavoritesTable.labelId eq labelId }
             .map { it.toFavorite() }
 
+    override fun favoritesOfArtist(artistId: String): List<Favorite> =
+        FavoritesTable.selectAll()
+            .where { FavoritesTable.artistId eq artistId }
+            .map { it.toFavorite() }
+
     override fun findRefreshToken(tokenHash: String): RefreshToken? =
         RefreshTokensTable.selectAll()
             .where { RefreshTokensTable.tokenHash eq tokenHash }

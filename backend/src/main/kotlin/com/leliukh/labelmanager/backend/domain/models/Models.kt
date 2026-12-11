@@ -137,10 +137,13 @@ enum class ActivityType {
     ARTIST_SOLD,
     ARTIST_LISTED,
     ARTIST_UNLISTED,
+    FAVORITE_LISTED,
+    FAVORITE_SOLD,
+    FAVORITE_UNLISTED,
 }
 
 /**
- * Something that happened to a user-owned label.
+ * Something that happened to a user-owned label or to an artist in its favorites.
  *
  * @property id unique event id
  * @property labelId id of the label the event belongs to
@@ -150,10 +153,11 @@ enum class ActivityType {
  * @property artistFirstName artist's first name at that moment
  * @property artistLastName artist's last name at that moment
  * @property artistGenre artist's genre
- * @property counterpartyLabelId id of the other label of a deal
+ * @property counterpartyLabelId id of the other label: the other side of the label's own deal, the
+ *   label that bought a favorite, or the label that listed or withdrew one
  * @property amount deal price or asking price
- * @property valueBefore market value before a deal
- * @property valueAfter market value after a deal
+ * @property valueBefore market value before the label's own deal
+ * @property valueAfter market value after the label's own deal
  * @property isRead whether the owner marked the event read
  */
 @Serializable

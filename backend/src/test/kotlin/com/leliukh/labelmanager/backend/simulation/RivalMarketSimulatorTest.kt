@@ -114,6 +114,39 @@ class RivalMarketSimulatorTest {
     }
 
     @Test
+    fun `rival labels listing, trading and withdrawing favorites reach the user`() = runTest {
+        val fixture = ServicesFixture()
+        val simulator = fixture.simulator()
+        simulator.catchUp()
+        val watcher = fixture.register("watcher").user.labelId
+        val rivalArtists =
+            fixture.store.read {
+                allLabels().filter { !it.isUserOwned }.flatMap { artistsOfLabel(it.id) }
+            }
+        rivalArtists.forEach { fixture.favorites.add(watcher, it.id) }
+        val dealsBefore = fixture.dealCount()
+
+        fixture.clock.advanceBy(2.hours)
+        simulator.catchUp()
+        fixture.clock.advanceBy(5.days)
+        simulator.catchUp()
+
+        val events = fixture.store.read { activityOfLabel(watcher) }.groupBy { it.type }
+        assertEquals(
+            setOf(
+                ActivityType.FAVORITE_LISTED,
+                ActivityType.FAVORITE_SOLD,
+                ActivityType.FAVORITE_UNLISTED,
+            ),
+            events.keys,
+        )
+        assertEquals(
+            fixture.dealCount() - dealsBefore,
+            events.getValue(ActivityType.FAVORITE_SOLD).size,
+        )
+    }
+
+    @Test
     fun `a long pause replays a capped number of ticks`() = runTest {
         val fixture = ServicesFixture()
         val simulator = fixture.simulator(SimulationConfig(maxCatchUpTicks = 5))
