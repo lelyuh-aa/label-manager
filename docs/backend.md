@@ -140,7 +140,7 @@ A market with one user would be empty, so the backend runs rival labels.
 - **First start** — 24 rival labels are created with full rosters, 40 past deals between them
   (artists already have a history and grown values) and 30 open listings of various ages.
 - **Every 2 simulated minutes** — a rival may list an artist at 95–160 % of its value; rivals may buy
-  each other's listings; every user listing older than 4 minutes may catch a rival's interest. The
+  each other's listings; every user listing older than 2 minutes may catch a rival's interest. The
   chance falls as the asking price rises above the market value and is zero above twice the value.
   Rivals never pay more than their budget and do not buy back an artist they sold less than 30 days
   ago, so they cannot make the ratings ignore a user's deals by accident.
