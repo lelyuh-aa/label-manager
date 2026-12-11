@@ -15,6 +15,9 @@ interface SettingsRepository {
     /** @param mode the new palette */
     suspend fun setThemeMode(mode: ThemeMode)
 
+    /** @param isEnabled whether to announce news about favorites */
+    suspend fun setFavoriteAlertsEnabled(isEnabled: Boolean)
+
     /** @param isEnabled whether to announce sales */
     suspend fun setSaleAlertsEnabled(isEnabled: Boolean)
 

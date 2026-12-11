@@ -4,6 +4,7 @@ import com.leliukh.labelmanager.backend.api.LabelBackend
 import com.leliukh.labelmanager.backend.api.endpoints.EndpointServices
 import com.leliukh.labelmanager.backend.api.endpoints.apiRouter
 import com.leliukh.labelmanager.backend.data.BackendStore
+import com.leliukh.labelmanager.backend.data.SignalingBackendStore
 import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
 import com.leliukh.labelmanager.backend.domain.ids.IdGenerator
 import com.leliukh.labelmanager.backend.domain.services.ActivityService
@@ -58,12 +59,13 @@ object LabelBackendFactory {
         random: Random = Random.Default,
         config: BackendConfig = BackendConfig(),
     ): LabelBackend {
+        val signalingStore = SignalingBackendStore(store)
         val idGenerator = IdGenerator(random)
         val labelGenerator = LabelGenerator(random, idGenerator)
         val executor = DealExecutor(idGenerator)
         val auth =
             AuthService(
-                store = store,
+                store = signalingStore,
                 clock = clock,
                 config = config,
                 passwordHasher = PasswordHasher(config.passwordHashIterations),
@@ -74,16 +76,16 @@ object LabelBackendFactory {
         val services =
             EndpointServices(
                 auth = auth,
-                labels = LabelService(store),
-                artists = ArtistService(store),
-                market = MarketService(store, clock, executor),
-                activity = ActivityService(store),
-                favorites = FavoritesService(store, clock),
+                labels = LabelService(signalingStore),
+                artists = ArtistService(signalingStore),
+                market = MarketService(signalingStore, clock, executor),
+                activity = ActivityService(signalingStore),
+                favorites = FavoritesService(signalingStore, clock),
                 today = { clock.now().toLocalDateTime(config.timeZone).date },
             )
         val simulator =
             RivalMarketSimulator(
-                store = store,
+                store = signalingStore,
                 clock = clock,
                 random = random,
                 executor = executor,
@@ -101,6 +103,7 @@ object LabelBackendFactory {
             router = apiRouter(services),
             authenticator = auth::authenticate,
             simulator = simulator,
+            newActivity = signalingStore.newActivity,
         )
     }
 }

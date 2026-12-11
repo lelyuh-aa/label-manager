@@ -59,14 +59,26 @@ import com.leliukh.labelmanager.features.label.presentation.screen.roster.Roster
  * Sign-in and sign-up replace each other instead of stacking, and a finished auth flow
  * replaces the whole stack, so back from Home leaves the app.
  *
+ * An artist from a tapped notification opens on top of whatever is on screen, so nothing the user
+ * was filling in is lost and back returns to it.
+ *
  * @param isSignedIn whether a session exists; read once for the start and observed afterwards
+ * @param artistToOpen artist of a tapped notification, or null
+ * @param onArtistOpened called once the artist is on screen
  */
 @Composable
-fun AppNavigation(isSignedIn: Boolean) {
+fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: () -> Unit) {
     val backStack = rememberNavBackStack(if (isSignedIn) HomeRoute else WelcomeRoute)
 
     LaunchedEffect(isSignedIn) {
         if (!isSignedIn && backStack.any { it is HomeRoute }) backStack.replaceAll(WelcomeRoute)
+    }
+
+    LaunchedEffect(artistToOpen) {
+        if (artistToOpen != null) {
+            backStack.moveToTop(ArtistRoute(artistToOpen))
+            onArtistOpened()
+        }
     }
 
     NavDisplay(
@@ -227,5 +239,17 @@ private fun NavBackStack<NavKey>.replaceAll(route: NavKey) {
 
 private fun NavBackStack<NavKey>.replaceTop(route: NavKey) {
     removeLastOrNull()
+    add(route)
+}
+
+/**
+ * Shows a screen on top of the others, and only once: when it was already open further down, it
+ * moves up instead.
+ *
+ * @param route the screen
+ */
+internal fun MutableList<NavKey>.moveToTop(route: NavKey) {
+    if (lastOrNull() == route) return
+    remove(route)
     add(route)
 }

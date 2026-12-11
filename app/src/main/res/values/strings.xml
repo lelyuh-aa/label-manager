@@ -265,6 +265,9 @@
     <string name="activity_empty_message">Your label’s deals and listings and news about your favorites show up here. Put an artist on the market or buy one to get started.</string>
     <string name="activity_error_title">Couldn’t load activity</string>
 
+    <string name="notification_channel_favorites">Favorites</string>
+    <string name="notification_channel_favorites_description">When an artist in your favorites is listed, sold or withdrawn</string>
+    <string name="notification_favorite_listed_text">Listed by %1$s · Asking %2$s</string>
     <string name="notification_channel_sales">Artist sales</string>
     <string name="notification_channel_sales_description">When a rival label buys one of your artists</string>
     <string name="notification_sale_title">%1$s bought %2$s</string>
@@ -274,6 +277,8 @@
     <string name="profile_signed_in">Signed in</string>
     <string name="profile_roster_value">%1$s roster value</string>
     <string name="profile_preferences">Preferences</string>
+    <string name="profile_favorite_alerts">Favorite alerts</string>
+    <string name="profile_favorite_alerts_hint">A notification when a favorite is listed, sold or withdrawn</string>
     <string name="profile_sale_alerts">Sale alerts</string>
     <string name="profile_sale_alerts_hint">A notification when a rival label buys your artist</string>
     <string name="profile_appearance">Appearance</string>

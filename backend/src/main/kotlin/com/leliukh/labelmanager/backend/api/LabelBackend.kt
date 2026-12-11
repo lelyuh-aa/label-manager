@@ -10,6 +10,7 @@ import com.leliukh.labelmanager.backend.coroutines.runSuspendCatching
 import com.leliukh.labelmanager.backend.security.AccessClaims
 import com.leliukh.labelmanager.backend.simulation.RivalMarketSimulator
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
+import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * The Label Manager REST API, independent of any HTTP library.
@@ -26,12 +27,14 @@ import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
  * @param router finds the endpoint of a request
  * @param authenticator verifies bearer tokens
  * @param simulator rival labels trading on the market
+ * @property newActivity ids of the labels that got activity events, sent once the events can be read
  */
 class LabelBackend
 internal constructor(
     private val router: Router,
     private val authenticator: suspend (String) -> AccessClaims,
     private val simulator: RivalMarketSimulator,
+    val newActivity: SharedFlow<Set<String>>,
 ) {
 
     /**

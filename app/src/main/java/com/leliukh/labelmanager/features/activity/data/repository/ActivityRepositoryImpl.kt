@@ -10,8 +10,8 @@ import com.leliukh.labelmanager.features.activity.data.api.ActivityApi
 import com.leliukh.labelmanager.features.activity.data.models.toDomain
 import com.leliukh.labelmanager.features.activity.data.paging.ActivityPagingSource
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
+import com.leliukh.labelmanager.features.activity.domain.repository.ActivityPage
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivityRepository
-import com.leliukh.labelmanager.features.activity.domain.repository.LatestActivity
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -32,9 +32,13 @@ class ActivityRepositoryImpl(
         pagingSourceFactory = { ActivityPagingSource(api) },
     ).flow
 
-    override suspend fun latest(limit: Int): ApiResult<LatestActivity> =
-        api.getActivity(cursor = null, limit = limit).map { page ->
-            LatestActivity(events = page.items.toDomain(), unreadCount = page.unreadCount)
+    override suspend fun page(cursor: String?, limit: Int): ApiResult<ActivityPage> =
+        api.getActivity(cursor = cursor, limit = limit).map { page ->
+            ActivityPage(
+                events = page.items.toDomain(),
+                nextCursor = page.nextCursor,
+                unreadCount = page.unreadCount,
+            )
         }
 
     override suspend fun markAllRead(): ApiResult<Unit> = api.markAllRead()

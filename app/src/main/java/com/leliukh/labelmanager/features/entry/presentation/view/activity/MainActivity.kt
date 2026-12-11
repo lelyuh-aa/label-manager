@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.entry.presentation.view.activity
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
+import com.leliukh.labelmanager.features.activity.presentation.notification.OpenedAlert
 import com.leliukh.labelmanager.features.entry.presentation.screen.AppNavigation
 import com.leliukh.labelmanager.features.entry.presentation.screen.StartupPlaceholder
 import com.leliukh.labelmanager.features.entry.presentation.viewmodel.EntryViewModel
@@ -35,6 +37,10 @@ import dagger.hilt.android.AndroidEntryPoint
  * navigation graph starts on the right screen. [StartupPlaceholder] repeats the splash picture
  * underneath, in case the system removes the splash before the session is known. The palette
  * follows the user's choice on the Profile tab, and the system bar icons follow the palette.
+ *
+ * A tapped notification about a favorite opens the artist, once: a recreated activity keeps the
+ * intent it was started with, which is not a new tap. The activity is `singleTop`, so there is only
+ * ever one: without it, the launcher icon would open a second one after a start from a notification.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -45,6 +51,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setKeepOnScreenCondition { entryViewModel.viewState.value.isLoading }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) openAlert(intent)
         setContent {
             val state by entryViewModel.viewState.collectAsStateWithLifecycle()
             val isDark = when (state.themeMode) {
@@ -84,10 +91,23 @@ class MainActivity : ComponentActivity() {
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                             ),
                     ) {
-                        AppNavigation(isSignedIn = state.isSignedIn)
+                        AppNavigation(
+                            isSignedIn = state.isSignedIn,
+                            artistToOpen = state.artistToOpen,
+                            onArtistOpened = entryViewModel::onArtistOpened,
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openAlert(intent)
+    }
+
+    private fun openAlert(intent: Intent) {
+        OpenedAlert.from(intent)?.let(entryViewModel::openAlert)
     }
 }

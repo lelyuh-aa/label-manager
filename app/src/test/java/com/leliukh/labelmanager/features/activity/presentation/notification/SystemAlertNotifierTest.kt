@@ -1,0 +1,127 @@
+package com.leliukh.labelmanager.features.activity.presentation.notification
+
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
+import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
+import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class SystemAlertNotifierTest {
+
+    private val context = RuntimeEnvironment.getApplication()
+    private val manager = context.getSystemService(NotificationManager::class.java)
+    private val notifier = SystemAlertNotifier(context, NotificationManagerCompat.from(context))
+
+    @Before
+    fun setUp() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        notifier.createChannels()
+    }
+
+    @Test
+    fun `favorites have a channel of their own that is more important than sales`() {
+        assertEquals(
+            NotificationManager.IMPORTANCE_HIGH,
+            manager.getNotificationChannel("favorites").importance,
+        )
+        assertEquals(
+            NotificationManager.IMPORTANCE_DEFAULT,
+            manager.getNotificationChannel("sales").importance,
+        )
+    }
+
+    @Test
+    fun `every kind of favorite event says what happened and when`() {
+        val listed = testEvent("e1", ActivityType.FavoriteListed)
+        notifier.notify(listed)
+        notifier.notify(testEvent("e2", ActivityType.FavoriteSold))
+        notifier.notify(testEvent("e3", ActivityType.FavoriteUnlisted))
+
+        assertEquals("Jonas Vermeulen is on the market", posted("e1").title)
+        assertTrue(posted("e1").text.startsWith("Listed by Lagos Sound · Asking "))
+        assertEquals("Lagos Sound bought Jonas Vermeulen", posted("e2").title)
+        assertEquals("Your favorite has a new label", posted("e2").text)
+        assertEquals("Jonas Vermeulen is off the market", posted("e3").title)
+        assertEquals("Withdrawn by Lagos Sound", posted("e3").text)
+        assertEquals(listed.occurredAt.toEpochMilliseconds(), posted("e1").`when`)
+        assertEquals(
+            setOf("favorites"),
+            manager.activeNotifications.map { it.notification.channelId }.toSet(),
+        )
+    }
+
+    @Test
+    fun `artists listed at the same moment get a notification each, and each opens its own`() {
+        notifier.notify(testEvent("e1", ActivityType.FavoriteListed))
+        notifier.notify(testEvent("e2", ActivityType.FavoriteListed))
+
+        assertEquals(2, manager.activeNotifications.size)
+        assertEquals(OpenedAlert("e1", "artist-e1"), OpenedAlert.from(posted("e1").tapIntent))
+        assertEquals(OpenedAlert("e2", "artist-e2"), OpenedAlert.from(posted("e2").tapIntent))
+    }
+
+    @Test
+    fun `a sale goes to its own channel and opens the app`() {
+        notifier.notify(testEvent("f1", ActivityType.FavoriteListed))
+        notifier.notify(testEvent("e1", ActivityType.ArtistSold))
+
+        assertEquals("sales", posted("e1").channelId)
+        assertEquals("Lagos Sound bought Jonas Vermeulen", posted("e1").title)
+        assertNull(OpenedAlert.from(posted("e1").tapIntent))
+    }
+
+    @Test
+    fun `deals and listings of the user are not announced`() {
+        notifier.notify(testEvent("e1", ActivityType.ArtistBought))
+        notifier.notify(testEvent("e2", ActivityType.ArtistListed))
+        notifier.notify(testEvent("e3", ActivityType.ArtistUnlisted))
+
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun `nothing is posted without the permission`() {
+        shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        notifier.notify(testEvent("e1", ActivityType.FavoriteListed))
+
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun `reopening from the recent apps is not a new tap`() {
+        val intent = OpenedAlert("e1", "artist-1").toIntent(context)
+        assertEquals(OpenedAlert("e1", "artist-1"), OpenedAlert.from(intent))
+
+        intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+
+        assertNull(OpenedAlert.from(intent))
+    }
+
+    private fun posted(eventId: String): Notification =
+        manager.activeNotifications.single { it.tag == eventId }.notification
+
+    private val Notification.title: String
+        get() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+
+    private val Notification.text: String
+        get() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+
+    private val Notification.tapIntent: Intent
+        get() = shadowOf(contentIntent).savedIntent
+}

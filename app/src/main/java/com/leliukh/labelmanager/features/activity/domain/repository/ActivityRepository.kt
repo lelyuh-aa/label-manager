@@ -15,10 +15,11 @@ interface ActivityRepository {
     fun events(): Flow<PagingData<ActivityEvent>>
 
     /**
-     * @param limit how many of the newest events to return
-     * @return the newest events and the number of unread ones
+     * @param cursor cursor of the page; null for the newest events
+     * @param limit page size
+     * @return one page of events, newest first, and the number of unread ones
      */
-    suspend fun latest(limit: Int): ApiResult<LatestActivity>
+    suspend fun page(cursor: String?, limit: Int): ApiResult<ActivityPage>
 
     /** Marks every event read. */
     suspend fun markAllRead(): ApiResult<Unit>
@@ -28,12 +29,15 @@ interface ActivityRepository {
 }
 
 /**
- * The top of the activity feed.
+ * A page of the activity feed.
  *
- * @property events the newest events
+ * @property events the events, newest first; can be empty before the last page when the app knows
+ *   none of them
+ * @property nextCursor cursor of the next page; null on the last one
  * @property unreadCount unread events across the whole feed
  */
-data class LatestActivity(
+data class ActivityPage(
     val events: List<ActivityEvent>,
+    val nextCursor: String?,
     val unreadCount: Int,
 )

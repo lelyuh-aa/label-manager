@@ -73,21 +73,31 @@ class RivalMarketSimulator(
     private fun StoreWriter.tick(at: Instant) {
         val rivals = allLabels().filter { !it.isUserOwned }
         if (rivals.size < 2) return
-        withdrawStaleListings(at)
-        if (random.nextDouble() < LIST_CHANCE) listRivalArtist(rivals, at)
+        val withdrawnIds = withdrawStaleListings(at)
+        if (random.nextDouble() < LIST_CHANCE) listRivalArtist(rivals, withdrawnIds, at)
         if (random.nextDouble() < RIVAL_DEAL_CHANCE) tradeBetweenRivals(rivals, at)
         considerUserListings(rivals, at)
     }
 
-    private fun StoreWriter.withdrawStaleListings(at: Instant) {
-        allListings()
-            .filter {
+    /** @return ids of the withdrawn artists */
+    private fun StoreWriter.withdrawStaleListings(at: Instant): Set<String> {
+        val stale =
+            allListings().filter {
                 at - it.listedAt > STALE_AFTER && findLabel(it.sellerLabelId)?.isUserOwned == false
             }
-            .forEach { with(executor) { withdraw(it, at) } }
+        stale.forEach { with(executor) { withdraw(it, at) } }
+        return stale.mapTo(HashSet()) { it.artistId }
     }
 
-    private fun StoreWriter.listRivalArtist(rivals: List<Label>, at: Instant) {
+    /**
+     * An artist withdrawn in this tick waits for the next one: both events would have the same
+     * time, so a feed could show them in the wrong order.
+     */
+    private fun StoreWriter.listRivalArtist(
+        rivals: List<Label>,
+        withdrawnIds: Set<String>,
+        at: Instant,
+    ) {
         val openBySeller = allListings().groupingBy { it.sellerLabelId }.eachCount()
         val seller =
             rivals
@@ -96,7 +106,7 @@ class RivalMarketSimulator(
                 .randomOrNull(random) ?: return
         val artist =
             artistsOfLabel(seller.id)
-                .filter { findListingOfArtist(it.id) == null }
+                .filter { it.id !in withdrawnIds && findListingOfArtist(it.id) == null }
                 .randomOrNull(random) ?: return
         with(executor) { list(artist, askingPrice(artist, random), at) }
     }

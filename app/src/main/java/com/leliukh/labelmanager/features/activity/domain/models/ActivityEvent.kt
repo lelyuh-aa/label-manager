@@ -13,6 +13,15 @@ enum class ActivityType {
     FavoriteListed,
     FavoriteSold,
     FavoriteUnlisted,
+    ;
+
+    /** Whether it is about another label's artist in the user's favorites. */
+    val isAboutFavorite: Boolean
+        get() = when (this) {
+            FavoriteListed, FavoriteSold, FavoriteUnlisted -> true
+
+            ArtistBought, ArtistSold, ArtistListed, ArtistUnlisted -> false
+        }
 }
 
 /**

@@ -36,7 +36,8 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * grouped by day and filtered by kind.
  *
  * The pages are loaded once and cached; switching the filter only filters what is loaded,
- * so the chips react at once. Mark all read clears the badge and reloads the feed.
+ * so the chips react at once. A tapped row turns read at once too, without reloading its page, and
+ * so does the row of a tapped notification. Mark all read clears the badge and reloads the feed.
  *
  * @param activityInteractor the feed and its unread count
  * @param savedStateHandle keeps the chosen filter
@@ -49,7 +50,6 @@ class ActivityViewModel @Inject constructor(
 
     private val filter = savedStateHandle.getStateFlow(KEY_FILTER, ActivityFilter.All)
     private val isMarking = MutableStateFlow(false)
-    private val readIds = MutableStateFlow(emptySet<String>())
     private val events = Channel<ActivityViewEvent>(Channel.BUFFERED)
     private val pages = activityInteractor.events().cachedIn(viewModelScope)
 
@@ -69,7 +69,7 @@ class ActivityViewModel @Inject constructor(
     val items: Flow<PagingData<ActivityItemVO>> = combine(
         pages,
         filter,
-        readIds,
+        activityInteractor.readIds,
     ) { page, filter, readIds ->
         page.filter { it.matches(filter) }
             .map { event ->
@@ -108,19 +108,10 @@ class ActivityViewModel @Inject constructor(
             ActivityViewAction.Shown -> viewModelScope.launch { activityInteractor.check() }
 
             is ActivityViewAction.EventClicked -> {
-                if (!action.isRead) markRead(action.eventId)
+                if (!action.isRead) {
+                    viewModelScope.launch { activityInteractor.markRead(action.eventId) }
+                }
                 events.trySend(ActivityViewEvent.OpenArtist(action.artistId))
-            }
-        }
-    }
-
-    // The tapped row turns read at once; the page itself is not reloaded.
-    private fun markRead(eventId: String) {
-        if (eventId in readIds.value) return
-        readIds.update { it + eventId }
-        viewModelScope.launch {
-            if (activityInteractor.markRead(eventId) is ApiResult.Failure) {
-                readIds.update { it - eventId }
             }
         }
     }

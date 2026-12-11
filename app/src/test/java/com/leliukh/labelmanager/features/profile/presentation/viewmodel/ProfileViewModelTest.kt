@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -67,6 +68,18 @@ class ProfileViewModelTest {
         viewModel.handleUiAction(ProfileViewAction.ThemeChosen(ThemeMode.Dark))
 
         assertEquals(ThemeMode.Dark, settings.settings.value.themeMode)
+    }
+
+    @Test
+    fun `favorite and sale alerts are switched apart`() = runTest {
+        viewModel.handleUiAction(ProfileViewAction.FavoriteAlertsToggled(false))
+        assertFalse(stateOf(viewModel).isFavoriteAlertsEnabled)
+        assertTrue(stateOf(viewModel).isSaleAlertsEnabled)
+
+        viewModel.handleUiAction(ProfileViewAction.FavoriteAlertsToggled(true))
+        viewModel.handleUiAction(ProfileViewAction.SaleAlertsToggled(false))
+        assertTrue(stateOf(viewModel).isFavoriteAlertsEnabled)
+        assertFalse(stateOf(viewModel).isSaleAlertsEnabled)
     }
 
     @Test

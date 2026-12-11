@@ -14,6 +14,10 @@ class FakeSettingsRepository : SettingsRepository {
         settings.update { it.copy(themeMode = mode) }
     }
 
+    override suspend fun setFavoriteAlertsEnabled(isEnabled: Boolean) {
+        settings.update { it.copy(isFavoriteAlertsEnabled = isEnabled) }
+    }
+
     override suspend fun setSaleAlertsEnabled(isEnabled: Boolean) {
         settings.update { it.copy(isSaleAlertsEnabled = isEnabled) }
     }
