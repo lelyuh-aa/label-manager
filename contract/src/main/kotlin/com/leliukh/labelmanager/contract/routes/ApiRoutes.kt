@@ -4,8 +4,9 @@ package com.leliukh.labelmanager.contract.routes
  * Paths of every endpoint of the Label Manager REST API, version 1.
  *
  * Templates use `{name}` placeholders; the matching builder functions fill them in.
- * All endpoints except the `auth` ones and [COUNTRIES] require an
- * `Authorization: Bearer <access token>` header.
+ * All endpoints except the `auth` ones, [COUNTRIES] and [RATINGS] require an
+ * `Authorization: Bearer <access token>` header. [RATINGS] accepts one to add the caller's own
+ * label; an expired token is still rejected.
  */
 public object ApiRoutes {
 
@@ -32,6 +33,8 @@ public object ApiRoutes {
 
     public const val FAVORITES: String = "$PREFIX/favorites"
     public const val FAVORITE: String = "$PREFIX/favorites/{artistId}"
+
+    public const val RATINGS: String = "$PREFIX/ratings"
 
     public const val COUNTRIES: String = "$PREFIX/countries"
 

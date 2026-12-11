@@ -8,6 +8,9 @@ import com.leliukh.labelmanager.contract.dto.artist.GenreDto
 import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
 import com.leliukh.labelmanager.contract.dto.label.LabelSummaryDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingEntryDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
 import com.leliukh.labelmanager.contract.dto.reference.Countries
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -81,6 +84,26 @@ class ApiJsonTest {
     }
 
     @Test
+    fun `ratings keep the top labels, the own label and the position changes`() {
+        val json = ApiJson.encodeToString(RatingsDto.serializer(), ratings)
+
+        assertTrue(json.contains("\"calculatedAt\":\"2026-10-25T12:00:00Z\""))
+        assertTrue(json.contains("\"positionChange\":-2"))
+        assertEquals(ratings, ApiJson.decodeFromString(RatingsDto.serializer(), json))
+    }
+
+    @Test
+    fun `a rating leaves out the own label of a guest and the change of a new label`() {
+        val entry = RatingEntryDto(position = 1, label = seller, value = 0)
+        val rating = RatingDto(top = listOf(entry))
+        val json = ApiJson.encodeToString(RatingDto.serializer(), rating)
+
+        assertFalse(json.contains("own"))
+        assertFalse(json.contains("positionChange"))
+        assertEquals(rating, ApiJson.decodeFromString(RatingDto.serializer(), json))
+    }
+
+    @Test
     fun `country codes are unique and sorted by name`() {
         val codes = Countries.all.map { it.code }
 
@@ -97,6 +120,25 @@ class ApiJsonTest {
     )
 
     private val seller = LabelSummaryDto(id = "label-2", name = "Lagos Sound", countryCode = "NG")
+
+    private val ratings = RatingsDto(
+        calculatedAt = Instant.parse("2026-10-25T12:00:00Z"),
+        labelCount = 25,
+        overall = rating(value = 88, positionChange = 3),
+        netWorth = rating(value = 14_240_000, positionChange = -2),
+        tradingProfit = rating(value = -350_000, positionChange = 0),
+        activity = rating(value = 6, positionChange = null),
+    )
+
+    private fun rating(value: Long, positionChange: Int?): RatingDto {
+        val entry = RatingEntryDto(
+            position = 1,
+            label = seller,
+            value = value,
+            positionChange = positionChange,
+        )
+        return RatingDto(top = listOf(entry), own = entry)
+    }
 
     private val artist = ArtistDto(
         id = "artist-1",
