@@ -43,7 +43,7 @@ Inside `:backend`:
 | Package | Role |
 | --- | --- |
 | `api` | `LabelBackend`, a small router with path templates, error mapping, DTO mappers |
-| `domain` | models, `GameRules`, services (`AuthService`, `LabelService`, `ArtistService`, `MarketService`, `ActivityService`, `FavoritesService`), `DealExecutor`, keyset paging, validation |
+| `domain` | models, `GameRules`, `RatingRules`, services (`AuthService`, `LabelService`, `ArtistService`, `MarketService`, `ActivityService`, `FavoritesService`, `RatingsService`), `DealExecutor`, keyset paging, validation |
 | `generation` | labels and artists with realistic names for 22 countries |
 | `security` | PBKDF2 password hashing, HS256 access tokens, rotating refresh tokens |
 | `simulation` | rival labels: seeding and the market simulation |
@@ -104,6 +104,34 @@ answer.
 The app keeps the connection open while it is on screen and the user is signed in. In the background a
 check every 15 minutes finds new events. The signals live in the process that stores the events, so
 several server processes would need a shared channel between them.
+
+## Ratings
+
+`GET /api/v1/ratings` compares all labels, user-owned and rival ones, in three ratings and an overall
+one. It is public: without a token it returns the top, with one also the caller's own place.
+
+| Rating | Value | Share of overall |
+| --- | --- | --- |
+| Net worth | budget plus roster value now | 40 % |
+| Trading profit | net worth gained in the deals of the last 7 days | 40 % |
+| Activity | purchases and sales of the last 7 days | 20 % |
+| Overall | 0–100 points: in each rating above a label earns the share of the other labels it beats | |
+
+- **Returned artists** — when an artist returns to a label that sold them less than 30 days ago,
+  neither that sale nor the return counts for the trading profit and activity of any label. Net worth
+  is always the real one.
+- **Equal values** share a position (1, 2, 2, 4) and are ordered by name. The top holds every label in
+  the first 10 positions, so it can be longer than 10. Labels without a counted deal stay out of the
+  top of trading profit and activity.
+- **Position change** — compared with 7 days ago. No history is stored: only deals change a net worth,
+  so the old one is today's without the deals made since. Labels younger than 7 days have none.
+- **Calculation** — about once an hour (`BackendConfig.ratingsInterval`), for all labels at once.
+  The result replaces the stored one in a single transaction and requests only read it. The server
+  checks on its 30-second timer whether a calculation is due; a request for the ratings checks too,
+  which is all the in-app backend needs. A request of a label that is not rated yet calculates them
+  at once, so new users find their label.
+
+The rules are in `RatingRules`, the schedule and reading in `RatingsService`.
 
 ## Rival labels
 
@@ -201,7 +229,11 @@ curl -s -X PUT localhost:8080/api/v1/favorites/<artist id> -H "Authorization: Be
 curl -s localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
 curl -s "localhost:8080/api/v1/market/listings?favoritesOnly=true" -H "Authorization: Bearer $TOKEN"
 
-# 8. hear about new activity at once; needs a WebSocket client such as websocat
+# 8. the ratings of all labels; with a token also the place of your own
+curl -s localhost:8080/api/v1/ratings
+curl -s localhost:8080/api/v1/ratings -H "Authorization: Bearer $TOKEN"
+
+# 9. hear about new activity at once; needs a WebSocket client such as websocat
 websocat -H "Authorization: Bearer $TOKEN" ws://localhost:8080/api/v1/activity/live
 ```
 

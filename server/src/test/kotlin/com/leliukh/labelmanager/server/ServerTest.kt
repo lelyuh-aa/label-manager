@@ -11,6 +11,7 @@ import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
 import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
 import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.contract.routes.ApiRoutes
 import com.leliukh.labelmanager.contract.serialization.ApiJson
@@ -122,6 +123,22 @@ class ServerTest {
                     it.decode(ErrorDto.serializer(), HttpStatusCode.Conflict).code,
                 )
             }
+    }
+
+    @Test
+    fun `ratings are served to guests and signed-in users`() = serverTest {
+        val auth = register("producer")
+
+        val asGuest = client.get(ApiRoutes.RATINGS).decode(RatingsDto.serializer())
+        val asUser =
+            client
+                .get(ApiRoutes.RATINGS) { bearerAuth(auth.accessToken) }
+                .decode(RatingsDto.serializer())
+
+        assertEquals(25, asGuest.labelCount)
+        assertEquals(null, asGuest.overall.own)
+        assertEquals(asGuest.overall.top, asUser.overall.top)
+        assertEquals(auth.user.labelId, asUser.overall.own?.label?.id)
     }
 
     @Test

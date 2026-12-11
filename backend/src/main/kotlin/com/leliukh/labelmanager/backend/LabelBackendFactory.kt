@@ -74,6 +74,7 @@ object LabelBackendFactory {
                 labelGenerator = labelGenerator,
                 idGenerator = idGenerator,
             )
+        val ratings = RatingsService(signalingStore, clock, config.ratingsInterval)
         val services =
             EndpointServices(
                 auth = auth,
@@ -82,6 +83,7 @@ object LabelBackendFactory {
                 market = MarketService(signalingStore, clock, executor),
                 activity = ActivityService(signalingStore),
                 favorites = FavoritesService(signalingStore, clock),
+                ratings = ratings,
                 today = { clock.now().toLocalDateTime(config.timeZone).date },
             )
         val simulator =
@@ -104,7 +106,7 @@ object LabelBackendFactory {
             router = apiRouter(services),
             authenticator = auth::authenticate,
             simulator = simulator,
-            ratings = RatingsService(signalingStore, clock, config.ratingsInterval),
+            ratings = ratings,
             newActivity = signalingStore.newActivity,
         )
     }

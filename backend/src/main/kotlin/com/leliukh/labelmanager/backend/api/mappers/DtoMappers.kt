@@ -13,6 +13,10 @@ import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.LabelView
 import com.leliukh.labelmanager.backend.domain.models.DealView
 import com.leliukh.labelmanager.backend.domain.models.FavoriteView
+import com.leliukh.labelmanager.backend.domain.models.RatingPlaceView
+import com.leliukh.labelmanager.backend.domain.models.RatingType
+import com.leliukh.labelmanager.backend.domain.models.RatingView
+import com.leliukh.labelmanager.backend.domain.models.RatingsView
 import com.leliukh.labelmanager.backend.domain.models.User
 import com.leliukh.labelmanager.backend.domain.rules.GameRules
 import com.leliukh.labelmanager.backend.domain.services.ListingSort
@@ -35,6 +39,9 @@ import com.leliukh.labelmanager.contract.dto.artist.GenreDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
 import com.leliukh.labelmanager.contract.dto.label.LabelSummaryDto
 import com.leliukh.labelmanager.contract.dto.deal.DealDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingEntryDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
 import kotlinx.datetime.LocalDate
 
 internal fun Genre.toDto(): GenreDto =
@@ -180,6 +187,27 @@ internal fun ActivityPage.toDto(): ActivityPageDto =
         items = page.items.map { it.toDto() },
         nextCursor = page.nextCursor,
         unreadCount = unreadCount,
+    )
+
+internal fun RatingsView.toDto(): RatingsDto =
+    RatingsDto(
+        calculatedAt = calculatedAt,
+        labelCount = labelCount,
+        overall = ratings.getValue(RatingType.OVERALL).toDto(),
+        netWorth = ratings.getValue(RatingType.NET_WORTH).toDto(),
+        tradingProfit = ratings.getValue(RatingType.TRADING_PROFIT).toDto(),
+        activity = ratings.getValue(RatingType.ACTIVITY).toDto(),
+    )
+
+private fun RatingView.toDto(): RatingDto =
+    RatingDto(top = top.map { it.toDto() }, own = own?.toDto())
+
+private fun RatingPlaceView.toDto(): RatingEntryDto =
+    RatingEntryDto(
+        position = rating.position,
+        label = label.toSummaryDto(),
+        value = rating.value,
+        positionChange = rating.positionChange,
     )
 
 private fun ActivityType.toDto(): ActivityTypeDto =

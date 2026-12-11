@@ -15,7 +15,8 @@ info:
     All amounts are whole US dollars. Instants are ISO 8601 UTC strings, dates are `YYYY-MM-DD`,
     countries are ISO 3166-1 alpha-2 codes from `GET /api/v1/countries`.
 
-    Every endpoint except `auth/*` and `countries` needs `Authorization: Bearer <accessToken>`.
+    Every endpoint except `auth/*`, `countries` and `ratings` needs
+    `Authorization: Bearer <accessToken>`; for `ratings` it is optional.
     Access tokens live 15 minutes; exchange the refresh token at `auth/refresh` for a new pair.
 servers:
   - url: http://localhost:8080
@@ -29,6 +30,7 @@ tags:
   - name: Market
   - name: Activity
   - name: Favorites
+  - name: Ratings
   - name: Reference
 security:
   - bearerAuth: []
@@ -346,6 +348,28 @@ paths:
       responses:
         '204': { description: The artist is not a favorite. }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/ratings:
+    get:
+      tags: [Ratings]
+      summary: Public ratings of all labels, user-owned and rival ones
+      description: |
+        The ratings are calculated about once an hour, so they may be older than the latest deal.
+        Trading profit and activity cover the 7 days before `calculatedAt`. When an artist returns
+        to a label that sold them less than 30 days ago, neither that sale nor the return counts
+        for any label.
+
+        The access token is optional and adds the caller's own label; an invalid or expired one is
+        still rejected.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every rating.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ratings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/countries:
     get:
       tags: [Reference]
@@ -607,6 +631,52 @@ components:
           items: { $ref: '#/components/schemas/Favorite' }
         nextCursor: { type: string, description: Absent on the last page. }
         totalCount: { type: integer }
+    Ratings:
+      type: object
+      required: [calculatedAt, labelCount, overall, netWorth, tradingProfit, activity]
+      properties:
+        calculatedAt: { type: string, format: date-time }
+        labelCount: { type: integer, description: 'Number of rated labels, the same in every rating.' }
+        overall:
+          allOf: [{ $ref: '#/components/schemas/Rating' }]
+          description: |
+            The other three combined, 0 to 100 points. In each a label earns the share of the other
+            labels it beats; net worth and trading profit weigh 40 % each and activity 20 %.
+        netWorth:
+          allOf: [{ $ref: '#/components/schemas/Rating' }]
+          description: Budget plus the market values of the roster, in whole US dollars.
+        tradingProfit:
+          allOf: [{ $ref: '#/components/schemas/Rating' }]
+          description: Net worth gained or lost in deals, in whole US dollars; can be negative.
+        activity:
+          allOf: [{ $ref: '#/components/schemas/Rating' }]
+          description: Number of purchases and sales.
+    Rating:
+      type: object
+      required: [top]
+      properties:
+        top:
+          type: array
+          description: |
+            Every label in the first 10 positions, best first and by name within a shared position;
+            more than 10 labels when some share one. Trading profit and activity leave out labels
+            without a counted deal, so their top can be shorter or empty.
+          items: { $ref: '#/components/schemas/RatingEntry' }
+        own:
+          allOf: [{ $ref: '#/components/schemas/RatingEntry' }]
+          description: The caller's label, also when it is in `top`. Absent without an access token.
+    RatingEntry:
+      type: object
+      required: [position, label, value]
+      properties:
+        position: { type: integer, minimum: 1, description: Labels with equal values share it. }
+        label: { $ref: '#/components/schemas/LabelSummary' }
+        value: { type: integer, format: int64, description: 'See `Ratings` for the unit.' }
+        positionChange:
+          type: integer
+          description: |
+            Places gained in the last 7 days, negative when the label fell. Absent for a label
+            younger than that.
     CreateListingRequest:
       type: object
       required: [artistId, askingPrice]

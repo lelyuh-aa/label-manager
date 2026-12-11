@@ -24,6 +24,8 @@ import com.leliukh.labelmanager.contract.dto.artist.ArtistDetailsDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
 import com.leliukh.labelmanager.contract.dto.artist.GenreDto
 import com.leliukh.labelmanager.contract.dto.artist.UpdateArtistRequestDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingDto
+import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
 import com.leliukh.labelmanager.contract.dto.reference.Countries
 import com.leliukh.labelmanager.contract.dto.reference.CountryDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
@@ -31,6 +33,7 @@ import com.leliukh.labelmanager.contract.dto.label.UpdateLabelRequestDto
 import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.contract.routes.ApiRoutes
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
@@ -499,6 +502,81 @@ class LabelBackendTest {
             api.send("GET", ApiRoutes.artist("missing"), auth.accessToken).error(404).code,
         )
     }
+
+    @Test
+    fun `ratings are open to guests and add the own label of a signed-in user`() = runTest {
+        val auth = api.register("producer")
+
+        val asGuest = api.send("GET", ApiRoutes.RATINGS).decode(RatingsDto.serializer())
+        val asUser =
+            api.send("GET", ApiRoutes.RATINGS, auth.accessToken).decode(RatingsDto.serializer())
+        val label = api.send("GET", ApiRoutes.LABEL, auth.accessToken).decode(LabelDto.serializer())
+
+        assertEquals(25, asGuest.labelCount)
+        assertEquals(clock.now, asGuest.calculatedAt)
+        assertTrue(asGuest.all().all { it.top.isNotEmpty() && it.own == null })
+        assertEquals(asGuest.all().map { it.top }, asUser.all().map { it.top })
+        assertTrue(asUser.all().all { it.own?.label?.id == label.id })
+        assertEquals(label.budget + label.value, asUser.netWorth.own?.value)
+        assertNull(asUser.overall.own?.positionChange)
+    }
+
+    @Test
+    fun `ratings reject an expired token instead of treating the caller as a guest`() = runTest {
+        val auth = api.register("producer")
+        clock.advanceBy(16.minutes)
+
+        val response = api.send("GET", ApiRoutes.RATINGS, auth.accessToken)
+
+        assertEquals(ErrorCodeDto.UNAUTHORIZED, response.error(401).code)
+    }
+
+    @Test
+    fun `a deal reaches the ratings of both labels within an hour`() = runTest {
+        val seller = api.register("seller")
+        val buyer = api.register("buyer")
+        api.send("GET", ApiRoutes.RATINGS)
+        val artist =
+            api.send("GET", ApiRoutes.LABEL, seller.accessToken)
+                .decode(LabelDto.serializer())
+                .artists
+                .first()
+        val create =
+            api.json(
+                CreateListingRequestDto.serializer(),
+                CreateListingRequestDto(artist.id, artist.marketValue + 100_000),
+            )
+        val listing =
+            api.send("POST", ApiRoutes.LISTINGS, seller.accessToken, body = create)
+                .decode(ListingDto.serializer(), 201)
+        val purchase =
+            api.send("POST", ApiRoutes.listingPurchase(listing.id), buyer.accessToken)
+                .decode(PurchaseResultDto.serializer())
+
+        clock.advanceBy(1.hours)
+        val ofSeller = ratingsAfterRefresh(seller)
+        val ofBuyer = ratingsAfterRefresh(buyer)
+
+        assertEquals(1L, ofSeller.activity.own?.value)
+        assertEquals(100_000L, ofSeller.tradingProfit.own?.value)
+        assertEquals(1L, ofBuyer.activity.own?.value)
+        assertEquals(
+            purchase.deal.valueAfter - purchase.deal.price,
+            ofBuyer.tradingProfit.own?.value,
+        )
+    }
+
+    private suspend fun ratingsAfterRefresh(auth: AuthResponseDto): RatingsDto {
+        val body =
+            api.json(RefreshRequestDto.serializer(), RefreshRequestDto(auth.refreshToken))
+        val refreshed =
+            api.send("POST", ApiRoutes.REFRESH, body = body).decode(AuthResponseDto.serializer())
+        return api.send("GET", ApiRoutes.RATINGS, refreshed.accessToken)
+            .decode(RatingsDto.serializer())
+    }
+
+    private fun RatingsDto.all(): List<RatingDto> =
+        listOf(overall, netWorth, tradingProfit, activity)
 
     @Test
     fun `countries need no token and filters accept lower case`() = runTest {

@@ -50,6 +50,16 @@ internal class CallContext(
     }
 
     /**
+     * For endpoints open to everyone that tell a signed-in caller more.
+     *
+     * @return claims of the bearer token, or null when there is no `Authorization` header
+     * @throws DomainException.Unauthorized when there is a token but it is invalid, so a client with
+     *   an expired one refreshes it instead of being treated as a guest
+     */
+    suspend fun claimsOrNull(): AccessClaims? =
+        if ("authorization" in headers) claims() else null
+
+    /**
      * @param deserializer how to read the body
      * @return the decoded body
      * @throws DomainException.ValidationFailed when the body is missing or malformed
