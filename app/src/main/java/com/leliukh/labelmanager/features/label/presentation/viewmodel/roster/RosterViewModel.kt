@@ -6,13 +6,19 @@ import androidx.lifecycle.viewModelScope
 import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
+import com.leliukh.labelmanager.core.network.domain.onFailure
+import com.leliukh.labelmanager.core.network.domain.onSuccess
 import com.leliukh.labelmanager.core.settings.domain.repository.SettingsRepository
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.models.CachedLabel
 import com.leliukh.labelmanager.features.label.presentation.mapper.toRosterSections
 import com.leliukh.labelmanager.features.label.presentation.models.RosterSectionVO
 import com.leliukh.labelmanager.features.label.presentation.models.StaleDataVO
+import com.leliukh.labelmanager.features.rating.domain.repository.RatingRepository
+import com.leliukh.labelmanager.features.rating.presentation.mapper.toRatingCardVO
+import com.leliukh.labelmanager.features.rating.presentation.models.RatingCardVO
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -40,18 +46,25 @@ private const val MIN_RETRY_SPINNER_MS = 600L
  * without any cached label does the failure replace the content. The search query survives
  * process death; the budget mask is a setting and survives restarts.
  *
+ * The place in the rating is loaded every time the tab comes to the foreground and on
+ * pull-to-refresh. It is not cached: when it cannot be loaded, the last one stays, or none is shown.
+ *
  * @param labelInteractor the signed-in user's label
  * @param settingsRepository keeps the budget mask
+ * @param ratingRepository the ratings
  * @param savedStateHandle keeps the query
  */
 @HiltViewModel
 class RosterViewModel @Inject constructor(
     private val labelInteractor: LabelInteractor,
     private val settingsRepository: SettingsRepository,
+    private val ratingRepository: RatingRepository,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
+    private var ratingJob: Job? = null
     private val refreshState = MutableStateFlow(RefreshState())
+    private val ratingState = MutableStateFlow(RatingState())
     private val events = Channel<RosterViewEvent>(Channel.BUFFERED)
 
     val viewState: StateFlow<RosterViewState> = combine(
@@ -59,8 +72,10 @@ class RosterViewModel @Inject constructor(
         savedStateHandle.getStateFlow(KEY_QUERY, ""),
         settingsRepository.settings.map { it.isBudgetHidden }.distinctUntilChanged(),
         refreshState,
-    ) { cached, query, isBudgetHidden, refresh ->
+        ratingState,
+    ) { cached, query, isBudgetHidden, refresh, rating ->
         toViewState(cached, query, isBudgetHidden, refresh)
+            .copy(rating = rating.card, isRatingLoading = rating.isLoading)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RosterViewState())
 
     val uiEventsFlow: Flow<RosterViewEvent> = events.receiveAsFlow()
@@ -74,6 +89,8 @@ class RosterViewModel @Inject constructor(
      */
     fun handleUiAction(action: RosterViewAction) {
         when (action) {
+            RosterViewAction.ScreenShown -> loadRating()
+
             is RosterViewAction.QueryChanged -> savedStateHandle[KEY_QUERY] = action.query
 
             RosterViewAction.ClearQuery -> savedStateHandle[KEY_QUERY] = ""
@@ -82,14 +99,22 @@ class RosterViewModel @Inject constructor(
                 settingsRepository.setBudgetHidden(!viewState.value.isBudgetHidden)
             }
 
-            RosterViewAction.PullToRefresh -> refresh(isPull = true)
+            RosterViewAction.PullToRefresh -> {
+                refresh(isPull = true)
+                loadRating()
+            }
 
-            RosterViewAction.Retry -> refresh(isPull = false, isRetry = true)
+            RosterViewAction.Retry -> {
+                refresh(isPull = false, isRetry = true)
+                loadRating()
+            }
 
             is RosterViewAction.ArtistClicked ->
                 events.trySend(RosterViewEvent.OpenArtist(action.artistId))
 
             RosterViewAction.EditLabelClicked -> events.trySend(RosterViewEvent.OpenEditLabel)
+
+            RosterViewAction.RatingClicked -> events.trySend(RosterViewEvent.OpenRating)
         }
     }
 
@@ -102,6 +127,17 @@ class RosterViewModel @Inject constructor(
             val result = labelInteractor.refreshLabel()
             minimumSpinner.join()
             refreshState.value = RefreshState(error = (result as? ApiResult.Failure)?.error)
+        }
+    }
+
+    private fun loadRating() {
+        if (ratingJob?.isActive == true) return
+        ratingJob = viewModelScope.launch {
+            ratingRepository.getRatings()
+                .onSuccess { ratings ->
+                    ratingState.value = RatingState(ratings.toRatingCardVO(), isLoading = false)
+                }
+                .onFailure { ratingState.update { it.copy(isLoading = false) } }
         }
     }
 
@@ -150,6 +186,15 @@ class RosterViewModel @Inject constructor(
         val isPull: Boolean = false,
         val error: ApiError? = null,
     )
+
+    /**
+     * @property card the last loaded place in the rating
+     * @property isLoading whether the first load has not finished yet
+     */
+    private data class RatingState(
+        val card: RatingCardVO? = null,
+        val isLoading: Boolean = true,
+    )
 }
 
 /**
@@ -167,6 +212,8 @@ class RosterViewModel @Inject constructor(
  * @property query text in the search field
  * @property sections artists matching [query], grouped by genre
  * @property isNoResults whether [query] matches nobody
+ * @property rating the label's place in the rating; null when it is not known
+ * @property isRatingLoading whether the place is being loaded for the first time
  */
 data class RosterViewState(
     val isLoading: Boolean = true,
@@ -183,10 +230,14 @@ data class RosterViewState(
     val query: String = "",
     val sections: List<RosterSectionVO> = emptyList(),
     val isNoResults: Boolean = false,
+    val rating: RatingCardVO? = null,
+    val isRatingLoading: Boolean = true,
 )
 
 /** What the user does on the Roster tab. */
 sealed interface RosterViewAction {
+
+    data object ScreenShown : RosterViewAction
 
     /** @property query the new search text */
     data class QueryChanged(val query: String) : RosterViewAction
@@ -203,6 +254,8 @@ sealed interface RosterViewAction {
     data class ArtistClicked(val artistId: String) : RosterViewAction
 
     data object EditLabelClicked : RosterViewAction
+
+    data object RatingClicked : RosterViewAction
 }
 
 /** One-off results of the Roster tab. */
@@ -212,4 +265,6 @@ sealed interface RosterViewEvent {
     data class OpenArtist(val artistId: String) : RosterViewEvent
 
     data object OpenEditLabel : RosterViewEvent
+
+    data object OpenRating : RosterViewEvent
 }

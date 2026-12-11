@@ -311,4 +311,53 @@
     <string name="favorites_rejected_add">Impossible d\'ajouter %1$s aux favoris.</string>
     <string name="favorites_rejected_remove">Impossible de retirer %1$s des favoris.</string>
     <string name="common_ok">OK</string>
+
+    <!-- Rating -->
+    <string name="rating_title">Classement</string>
+    <string name="rating_overall">Général</string>
+    <string name="rating_net_worth">Patrimoine</string>
+    <string name="rating_trading_profit">Bénéfice</string>
+    <string name="rating_activity">Activité</string>
+    <string name="rating_updated">Mis à jour %1$s</string>
+    <string name="rating_updated_now">Mis à jour à l’instant</string>
+    <string name="rating_you">Vous</string>
+    <string name="rating_new">Nouveau</string>
+    <string name="rating_unchanged">Inchangé</string>
+    <string name="rating_idle">Aucun contrat cette semaine</string>
+    <string name="rating_free_place">Place libre</string>
+    <string name="rating_free_place_hint">Concluez un contrat</string>
+    <string name="rating_empty_title">Aucun contrat cette semaine</string>
+    <string name="rating_empty_message">Soyez le premier ! Achetez ou vendez un artiste pour prendre la première place.</string>
+    <string name="rating_error_title">Impossible de charger le classement</string>
+    <plurals name="rating_deals">
+        <item quantity="one">%d contrat</item>
+        <item quantity="other">%d contrats</item>
+        <item quantity="many">%d de contrats</item>
+    </plurals>
+    <plurals name="rating_points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+        <item quantity="many">%d de points</item>
+    </plurals>
+    <string name="rating_rules_title">Comment fonctionne le classement</string>
+    <string name="rating_rules_overall_title">Général, de 0 à 100 points</string>
+    <string name="rating_rules_overall" formatted="false">Patrimoine 40 %, bénéfice 40 %, activité 20 %. Plus vous dépassez de labels, plus vous gagnez de points.</string>
+    <string name="rating_rules_net_worth">Votre budget plus la valeur marchande de votre roster.</string>
+    <string name="rating_rules_profit_title">Bénéfice commercial</string>
+    <string name="rating_rules_profit">Ce que vos contrats des 7 derniers jours ont ajouté ou retiré à votre patrimoine.</string>
+    <string name="rating_rules_activity">Vos achats et ventes des 7 derniers jours.</string>
+    <string name="rating_rules_returns_title">Les artistes revenus ne comptent pas</string>
+    <string name="rating_rules_returns">Si un artiste revient dans un label qui l’a vendu il y a moins de 30 jours, aucun des deux contrats ne compte pour le bénéfice et l’activité.</string>
+    <string name="rating_rules_updates_title">Mis à jour environ toutes les heures</string>
+    <string name="rating_rules_updates">Les flèches comparent une place avec celle d’il y a 7 jours.</string>
+    <string name="rating_rules_close">Compris</string>
+    <string name="rating_card_position">#%1$d</string>
+    <string name="rating_card_best">Meilleur : %1$s, #%2$d</string>
+    <string name="rating_card_idle">Aucun contrat cette semaine. Négociez pour monter</string>
+    <string name="rating_card_hint">Comparez votre label aux autres</string>
+    <plurals name="rating_card_label_count">
+        <item quantity="one">sur %d label</item>
+        <item quantity="other">sur %d labels</item>
+        <item quantity="many">sur %d de labels</item>
+    </plurals>
 </resources>

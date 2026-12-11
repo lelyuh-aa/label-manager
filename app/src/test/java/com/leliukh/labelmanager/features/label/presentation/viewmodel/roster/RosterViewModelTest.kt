@@ -12,6 +12,8 @@ import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelReposi
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import com.leliukh.labelmanager.features.label.domain.repository.testLabel
 import com.leliukh.labelmanager.features.label.presentation.models.StaleDataVO
+import com.leliukh.labelmanager.features.rating.domain.repository.FakeRatingRepository
+import com.leliukh.labelmanager.features.rating.domain.repository.testRatings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -25,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +40,7 @@ class RosterViewModelTest {
     private val labels = FakeLabelRepository()
     private val savedState = SavedStateHandle()
     private val settings = FakeSettingsRepository()
+    private val ratings = FakeRatingRepository()
     private val syncedAt = Instant.parse("2026-10-25T14:32:00Z")
 
     @Before
@@ -111,7 +115,49 @@ class RosterViewModelTest {
         assertEquals(RosterViewEvent.OpenArtist("artist-7"), viewModel.uiEventsFlow.first())
     }
 
-    private fun viewModel() = RosterViewModel(LabelInteractor(sessions, labels), settings, savedState)
+    @Test
+    fun `the place in the rating is loaded each time the tab is shown`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(stateOf(viewModel).isRatingLoading)
+
+        viewModel.handleUiAction(RosterViewAction.ScreenShown)
+        viewModel.handleUiAction(RosterViewAction.ScreenShown)
+
+        val state = stateOf(viewModel)
+        assertFalse(state.isRatingLoading)
+        assertEquals(14, state.rating?.position)
+        assertEquals(2, ratings.loads)
+    }
+
+    @Test
+    fun `without a rating the roster is shown and the last place survives a failure`() = runTest {
+        ratings.ratings = ApiResult.Failure(ApiError.Network)
+        val viewModel = viewModel()
+        viewModel.handleUiAction(RosterViewAction.ScreenShown)
+        val unknown = stateOf(viewModel)
+
+        ratings.ratings = ApiResult.Success(testRatings())
+        viewModel.handleUiAction(RosterViewAction.PullToRefresh)
+        ratings.ratings = ApiResult.Failure(ApiError.Network)
+        viewModel.handleUiAction(RosterViewAction.ScreenShown)
+
+        assertNull(unknown.rating)
+        assertFalse(unknown.isRatingLoading)
+        assertEquals(16, unknown.artistCount)
+        assertEquals(14, stateOf(viewModel).rating?.position)
+    }
+
+    @Test
+    fun `tapping the rating opens it`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(RosterViewAction.RatingClicked)
+
+        assertEquals(RosterViewEvent.OpenRating, viewModel.uiEventsFlow.first())
+    }
+
+    private fun viewModel() =
+        RosterViewModel(LabelInteractor(sessions, labels), settings, ratings, savedState)
 
     private fun TestScope.stateOf(viewModel: RosterViewModel): RosterViewState {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {

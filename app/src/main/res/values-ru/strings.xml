@@ -314,4 +314,56 @@
     <string name="favorites_rejected_add">Не удалось добавить %1$s в избранное.</string>
     <string name="favorites_rejected_remove">Не удалось убрать %1$s из избранного.</string>
     <string name="common_ok">ОК</string>
+
+    <!-- Rating -->
+    <string name="rating_title">Рейтинг</string>
+    <string name="rating_overall">Общий</string>
+    <string name="rating_net_worth">Капитал</string>
+    <string name="rating_trading_profit">Прибыль</string>
+    <string name="rating_activity">Активность</string>
+    <string name="rating_updated">Обновлено %1$s</string>
+    <string name="rating_updated_now">Обновлено только что</string>
+    <string name="rating_you">Вы</string>
+    <string name="rating_new">Новый</string>
+    <string name="rating_unchanged">Без изменений</string>
+    <string name="rating_idle">Нет сделок за неделю</string>
+    <string name="rating_free_place">Свободно</string>
+    <string name="rating_free_place_hint">Заключите сделку</string>
+    <string name="rating_empty_title">Нет сделок за неделю</string>
+    <string name="rating_empty_message">Станьте первым! Купите или продайте артиста, чтобы занять первое место.</string>
+    <string name="rating_error_title">Не удалось загрузить рейтинг</string>
+    <plurals name="rating_deals">
+        <item quantity="one">%d сделка</item>
+        <item quantity="few">%d сделки</item>
+        <item quantity="many">%d сделок</item>
+        <item quantity="other">%d сделки</item>
+    </plurals>
+    <plurals name="rating_points">
+        <item quantity="one">%d балл</item>
+        <item quantity="few">%d балла</item>
+        <item quantity="many">%d баллов</item>
+        <item quantity="other">%d балла</item>
+    </plurals>
+    <string name="rating_rules_title">Как работает рейтинг</string>
+    <string name="rating_rules_overall_title">Общий, от 0 до 100 баллов</string>
+    <string name="rating_rules_overall" formatted="false">Капитал 40%, прибыль 40%, активность 20%. Чем больше лейблов вы обошли, тем больше баллов.</string>
+    <string name="rating_rules_net_worth">Ваш бюджет и рыночная стоимость ростера.</string>
+    <string name="rating_rules_profit_title">Прибыль от сделок</string>
+    <string name="rating_rules_profit">Сколько сделки за последние 7 дней добавили к капиталу или отняли от него.</string>
+    <string name="rating_rules_activity">Ваши покупки и продажи за последние 7 дней.</string>
+    <string name="rating_rules_returns_title">Возвраты не считаются</string>
+    <string name="rating_rules_returns">Если артист вернулся в лейбл, который продал его меньше 30 дней назад, обе сделки не учитываются в прибыли и активности.</string>
+    <string name="rating_rules_updates_title">Обновляется примерно раз в час</string>
+    <string name="rating_rules_updates">Стрелки сравнивают место с тем, что было 7 дней назад.</string>
+    <string name="rating_rules_close">Понятно</string>
+    <string name="rating_card_position">№%1$d</string>
+    <string name="rating_card_best">Лучшее: %1$s, №%2$d</string>
+    <string name="rating_card_idle">Нет сделок за неделю. Пора торговать</string>
+    <string name="rating_card_hint">Сравните свой лейбл с другими</string>
+    <plurals name="rating_card_label_count">
+        <item quantity="one">из %d лейбла</item>
+        <item quantity="few">из %d лейблов</item>
+        <item quantity="many">из %d лейблов</item>
+        <item quantity="other">из %d лейбла</item>
+    </plurals>
 </resources>

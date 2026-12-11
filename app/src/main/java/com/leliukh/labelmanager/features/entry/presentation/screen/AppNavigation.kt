@@ -49,6 +49,8 @@ import com.leliukh.labelmanager.features.label.presentation.navigation.EditLabel
 import com.leliukh.labelmanager.features.label.presentation.screen.labelready.LabelReadyScreen
 import com.leliukh.labelmanager.features.label.presentation.screen.editlabel.EditLabelScreen
 import com.leliukh.labelmanager.features.label.presentation.screen.roster.RosterScreen
+import com.leliukh.labelmanager.features.rating.presentation.navigation.RatingRoute
+import com.leliukh.labelmanager.features.rating.presentation.screen.RatingScreen
 
 /**
  * The app's single navigation graph, built on Navigation 3.
@@ -135,6 +137,7 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                                 bottomPadding = bottomPadding,
                                 onOpenArtist = { backStack.add(ArtistRoute(it)) },
                                 onEditLabel = { backStack.add(EditLabelRoute) },
+                                onOpenRating = { backStack.moveToTop(RatingRoute) },
                             )
 
                             HomeTab.Market -> MarketScreen(
@@ -227,6 +230,10 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
 
             entry<EditLabelRoute> {
                 EditLabelScreen(onClose = { backStack.removeLastOrNull() })
+            }
+
+            entry<RatingRoute> {
+                RatingScreen(onBack = { backStack.removeLastOrNull() })
             }
         },
     )

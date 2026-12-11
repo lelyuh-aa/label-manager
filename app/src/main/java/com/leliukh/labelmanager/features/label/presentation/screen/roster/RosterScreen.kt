@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.CircleIconButton
@@ -62,17 +63,22 @@ import com.leliukh.labelmanager.features.label.presentation.viewmodel.roster.Ros
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.roster.RosterViewEvent
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.roster.RosterViewModel
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.roster.RosterViewState
+import com.leliukh.labelmanager.features.rating.presentation.models.BestRatingVO
+import com.leliukh.labelmanager.features.rating.presentation.models.RatingCardVO
+import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
+import com.leliukh.labelmanager.features.rating.presentation.screen.components.RatingCard
 import kotlin.time.Instant
 
 private val SkeletonSections = listOf(3, 4)
 
 /**
- * The Roster tab: the label's name, budget and value, a search field and the artists grouped by
- * genre. Pull down to refresh.
+ * The Roster tab: the label's name, budget and value, its place in the rating, a search field and
+ * the artists grouped by genre. Pull down to refresh.
  *
  * @param bottomPadding space the list leaves under its last item for the navigation bar
  * @param onOpenArtist called with the id of a tapped artist
  * @param onEditLabel called by the edit button next to the label name
+ * @param onOpenRating called by the rating card
  * @param viewModel state holder of the screen
  */
 @Composable
@@ -80,15 +86,23 @@ fun RosterScreen(
     bottomPadding: PaddingValues,
     onOpenArtist: (artistId: String) -> Unit,
     onEditLabel: () -> Unit,
+    onOpenRating: () -> Unit,
     viewModel: RosterViewModel = hiltViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.handleUiAction(RosterViewAction.ScreenShown)
+        onPauseOrDispose {}
+    }
 
     CollectEvents(viewModel.uiEventsFlow) { event ->
         when (event) {
             is RosterViewEvent.OpenArtist -> onOpenArtist(event.artistId)
 
             RosterViewEvent.OpenEditLabel -> onEditLabel()
+
+            RosterViewEvent.OpenRating -> onOpenRating()
         }
     }
 
@@ -145,6 +159,17 @@ private fun RosterContent(
 
             item(key = "stats") {
                 Stats(state = state, onAction = onAction)
+            }
+
+            item(key = "rating") {
+                RatingCard(
+                    rating = state.rating,
+                    isLoading = state.isRatingLoading,
+                    onClick = { onAction(RosterViewAction.RatingClicked) },
+                    modifier = Modifier
+                        .padding(horizontal = AppThemeWrapper.dimens.space4)
+                        .padding(top = 12.dp),
+                )
             }
 
             item(key = "search") {
@@ -416,7 +441,10 @@ private fun RosterLoadingPreview() {
 @Preview(name = "Roster, error", widthDp = 412, heightDp = 917)
 @Composable
 private fun RosterErrorPreview() {
-    RosterPreviewSurface(state = RosterViewState(isLoading = false, isError = true), darkTheme = true)
+    RosterPreviewSurface(
+        state = RosterViewState(isLoading = false, isError = true, isRatingLoading = false),
+        darkTheme = true,
+    )
 }
 
 @Preview(name = "Roster, no results", widthDp = 412, heightDp = 917)
@@ -441,6 +469,13 @@ private fun RosterPreviewSurface(state: RosterViewState, darkTheme: Boolean) {
 
 private val previewState = RosterViewState(
     isLoading = false,
+    isRatingLoading = false,
+    rating = RatingCardVO(
+        position = 7,
+        labelCount = 25,
+        positionChange = 2,
+        best = BestRatingVO(tab = RatingTab.Activity, position = 4),
+    ),
     labelName = "Rhein Valley Records",
     flag = "🇩🇪",
     budget = 3_000_000,
