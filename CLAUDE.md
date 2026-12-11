@@ -22,5 +22,7 @@ See [README.md](README.md) for the project overview and [docs/backend.md](docs/b
   and `docs/`, and a `data`/`domain`/`presentation` slice in `:app` with tests.
 - UI: follow the design system in `core/design_system`; every new state gets a `@Preview`, and
   screenshot references are re-recorded with `./gradlew :app:recordRoborazziMockDebug`.
+- Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of
+  the method or class.
 - Strings are localised in English, Russian, German, Spanish and French.
 - Checks before a PR: `./gradlew :backend:test :server:test :app:testMockDebugUnitTest :app:verifyRoborazziMockDebug`.
