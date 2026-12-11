@@ -34,7 +34,8 @@ public data class RatingsDto(
 /**
  * One rating: its best labels and the caller's own.
  *
- * @property top the best labels, at most 10, best first
+ * @property top every label in the first 10 positions, best first and by name within a shared
+ * position; more than 10 labels when some share one
  * @property own the caller's label, also when it is in [top]; null for a caller who is not signed
  * in
  */

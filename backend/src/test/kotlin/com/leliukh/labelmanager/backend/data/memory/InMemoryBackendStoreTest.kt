@@ -1,13 +1,19 @@
 package com.leliukh.labelmanager.backend.data.memory
 
+import com.leliukh.labelmanager.backend.domain.models.Artist
+import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.models.Favorite
+import com.leliukh.labelmanager.backend.domain.models.Genre
 import com.leliukh.labelmanager.backend.domain.models.Label
+import com.leliukh.labelmanager.backend.domain.models.LabelRating
+import com.leliukh.labelmanager.backend.domain.models.RatingType
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -94,7 +100,7 @@ class InMemoryBackendStoreTest {
     }
 
     @Test
-    fun `a snapshot written before favorites existed still loads`() = runTest {
+    fun `a snapshot written before favorites and ratings existed still loads`() = runTest {
         val file =
             folder.newFile("store.json").apply {
                 writeText(
@@ -107,7 +113,67 @@ class InMemoryBackendStoreTest {
 
         assertEquals(42L, store.read { findLabel("label-1")?.budget })
         assertTrue(store.read { favoritesOfLabel("label-1") }.isEmpty())
+        assertEquals(0, store.read { ratedLabelCount() })
+        assertNull(store.read { ratingsCalculatedAt() })
     }
+
+    @Test
+    fun `new ratings replace the old ones and survive a restart`() = runTest {
+        val file = folder.root.resolve("store.json")
+        val calculatedAt = Instant.parse("2026-10-25T12:00:00Z")
+        val first = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        first.write {
+            replaceRatings(
+                listOf(rating(RatingType.OVERALL, "label-old", position = 1)),
+                Instant.parse("2026-10-25T11:00:00Z"),
+            )
+        }
+        first.write { replaceRatings(ratings, calculatedAt) }
+
+        val second = InMemoryBackendStore(file, Dispatchers.Unconfined)
+
+        second.read {
+            assertEquals(
+                setOf("label-1", "label-2", "label-3"),
+                topRatings(RatingType.OVERALL, lastPosition = 2).map { it.labelId }.toSet(),
+            )
+            assertEquals(
+                listOf("label-3"),
+                topRatings(RatingType.OVERALL, lastPosition = 1).map { it.labelId },
+            )
+            assertEquals(
+                ratings.filter { it.labelId == "label-1" }.toSet(),
+                ratingsOfLabel("label-1").toSet(),
+            )
+            assertTrue(ratingsOfLabel("label-old").isEmpty())
+            assertEquals(3, ratedLabelCount())
+            assertEquals(calculatedAt, ratingsCalculatedAt())
+        }
+    }
+
+    @Test
+    fun `deals since a moment include that moment, and artists of every label are listed`() =
+        runTest {
+            val store = InMemoryBackendStore(snapshotFile = null)
+            store.write {
+                saveArtist(artist("artist-1", "label-1"))
+                saveArtist(artist("artist-2", "label-2"))
+                saveDeal(deal("deal-1", at = "2026-10-25T09:59:59Z"))
+                saveDeal(deal("deal-2", at = "2026-10-25T10:00:00Z"))
+                saveDeal(deal("deal-3", at = "2026-10-25T11:00:00Z"))
+            }
+
+            store.read {
+                assertEquals(
+                    setOf("deal-2", "deal-3"),
+                    dealsSince(Instant.parse("2026-10-25T10:00:00Z")).map { it.id }.toSet(),
+                )
+                assertEquals(
+                    setOf("artist-1", "artist-2"),
+                    allArtists().map { it.id }.toSet(),
+                )
+            }
+        }
 
     @Test
     fun `concurrent writes do not lose updates`() = runTest {
@@ -128,6 +194,37 @@ class InMemoryBackendStoreTest {
 
         assertEquals(200L, store.read { findLabel("label-1")?.budget })
     }
+
+    private val ratings =
+        listOf(
+            rating(RatingType.OVERALL, "label-2", position = 2, positionChange = -1),
+            rating(RatingType.OVERALL, "label-1", position = 2),
+            rating(RatingType.OVERALL, "label-3", position = 1, positionChange = 3),
+            rating(RatingType.NET_WORTH, "label-1", position = 1, positionChange = 0),
+        )
+
+    private fun rating(
+        type: RatingType,
+        labelId: String,
+        position: Int,
+        positionChange: Int? = null,
+    ) = LabelRating(type, labelId, position, value = 1_000L - position, positionChange)
+
+    private fun artist(id: String, labelId: String) =
+        Artist(id, labelId, "Lukas", "Brenner", "DE", Genre.POP, LocalDate(1999, 3, 14), 1_000_000, 1)
+
+    private fun deal(id: String, at: String) =
+        Deal(
+            id = id,
+            artistId = "artist-1",
+            artistName = "Lukas Brenner",
+            fromLabelId = "label-2",
+            toLabelId = "label-1",
+            price = 900_000,
+            valueBefore = 1_000_000,
+            valueAfter = 1_380_000,
+            signedAt = Instant.parse(at),
+        )
 
     private fun favorite(labelId: String, artistId: String, at: String) =
         Favorite(labelId = labelId, artistId = artistId, addedAt = Instant.parse(at))

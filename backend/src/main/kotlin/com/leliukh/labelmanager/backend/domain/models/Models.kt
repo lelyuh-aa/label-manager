@@ -192,6 +192,34 @@ data class Favorite(
     val addedAt: Instant,
 )
 
+/** What labels are compared by in a [LabelRating]. */
+@Serializable
+enum class RatingType {
+    OVERALL,
+    NET_WORTH,
+    TRADING_PROFIT,
+    ACTIVITY,
+}
+
+/**
+ * A label's place in one rating, as of the last calculation.
+ *
+ * @property type the rating
+ * @property labelId id of the rated label
+ * @property position place starting at 1; labels with equal values share it
+ * @property value points, whole US dollars or number of deals, depending on [type]
+ * @property positionChange places gained in the last 7 days, negative when the label fell; null for
+ *   a label younger than that
+ */
+@Serializable
+data class LabelRating(
+    val type: RatingType,
+    val labelId: String,
+    val position: Int,
+    val value: Long,
+    val positionChange: Int?,
+)
+
 /**
  * A refresh token that can still be exchanged. Only its hash is stored.
  *

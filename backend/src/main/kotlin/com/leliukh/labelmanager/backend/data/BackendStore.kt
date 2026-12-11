@@ -7,6 +7,8 @@ import com.leliukh.labelmanager.backend.domain.models.RefreshToken
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.models.Favorite
+import com.leliukh.labelmanager.backend.domain.models.LabelRating
+import com.leliukh.labelmanager.backend.domain.models.RatingType
 import com.leliukh.labelmanager.backend.domain.models.User
 import kotlin.time.Instant
 
@@ -68,6 +70,9 @@ interface StoreReader {
      */
     fun artistsOfLabel(labelId: String): List<Artist>
 
+    /** @return the artists of every label */
+    fun allArtists(): List<Artist>
+
     /**
      * @param listingId listing id
      * @return the open listing, or null
@@ -88,6 +93,12 @@ interface StoreReader {
      * @return the artist's deals in any order
      */
     fun dealsOfArtist(artistId: String): List<Deal>
+
+    /**
+     * @param since the earliest moment to include
+     * @return every deal signed at that moment or later, in any order
+     */
+    fun dealsSince(since: Instant): List<Deal>
 
     /**
      * @param labelId label id
@@ -113,6 +124,26 @@ interface StoreReader {
      * @return every label's favorite for this artist in any order
      */
     fun favoritesOfArtist(artistId: String): List<Favorite>
+
+    /**
+     * @param type the rating
+     * @param lastPosition the last position to include
+     * @return every label at that position or a better one in any order; more labels than
+     *   [lastPosition] when some share a position
+     */
+    fun topRatings(type: RatingType, lastPosition: Int): List<LabelRating>
+
+    /**
+     * @param labelId label id
+     * @return the label's place in every rating in any order; empty when it is not rated yet
+     */
+    fun ratingsOfLabel(labelId: String): List<LabelRating>
+
+    /** @return number of labels in every rating */
+    fun ratedLabelCount(): Int
+
+    /** @return the moment the ratings were calculated; null before the first calculation */
+    fun ratingsCalculatedAt(): Instant?
 
     /**
      * @param tokenHash hash of a refresh token
@@ -166,6 +197,14 @@ interface StoreWriter : StoreReader {
      * @param artistId the artist
      */
     fun deleteFavorite(labelId: String, artistId: String)
+
+    /**
+     * Replaces the ratings of every label with the results of a new calculation.
+     *
+     * @param ratings the place of every label in every rating
+     * @param calculatedAt the moment of the calculation
+     */
+    fun replaceRatings(ratings: List<LabelRating>, calculatedAt: Instant)
 
     /** @param token refresh token to store */
     fun saveRefreshToken(token: RefreshToken)
