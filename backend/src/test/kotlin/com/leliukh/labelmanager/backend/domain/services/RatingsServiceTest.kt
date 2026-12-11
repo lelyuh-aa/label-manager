@@ -84,7 +84,23 @@ class RatingsServiceTest {
         val ratings = fixture.ratings.ratings(callerLabelId = null)
 
         assertEquals(RatingType.entries.toSet(), ratings.ratings.keys)
-        assertTrue(ratings.ratings.values.all { it.top.size == 1 && it.own == null })
+        assertEquals(1, ratings.ratings.getValue(RatingType.OVERALL).top.size)
+        assertTrue(ratings.ratings.values.all { it.own == null })
+    }
+
+    @Test
+    fun `an idle label is not in the top of activity but keeps its own place`() = runTest {
+        val idle = fixture.register("idle").user.labelId
+        val seller = fixture.register("seller").user.labelId
+        val buyer = fixture.register("buyer").user.labelId
+        val artistId = fixture.anyArtistOf(seller)
+        val listing = fixture.market.createListing(seller, artistId, 1_000_000)
+        fixture.market.purchase(buyer, listing.listing.id)
+
+        val activity = fixture.ratings.ratings(idle).ratings.getValue(RatingType.ACTIVITY)
+
+        assertEquals(setOf(seller, buyer), activity.top.map { it.label.id }.toSet())
+        assertEquals(3, activity.own?.rating?.position)
     }
 
     @Test

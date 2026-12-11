@@ -210,6 +210,8 @@ enum class RatingType {
  * @property value points, whole US dollars or number of deals, depending on [type]
  * @property positionChange places gained in the last 7 days, negative when the label fell; null for
  *   a label younger than that
+ * @property isTopCandidate whether the top may show the label if its position is good enough; false
+ *   for a label without deals in a rating that is about them
  */
 @Serializable
 data class LabelRating(
@@ -218,6 +220,7 @@ data class LabelRating(
     val position: Int,
     val value: Long,
     val positionChange: Int?,
+    val isTopCandidate: Boolean,
 )
 
 /**

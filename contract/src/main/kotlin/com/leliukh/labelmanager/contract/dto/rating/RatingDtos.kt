@@ -11,8 +11,8 @@ import kotlin.time.Instant
  * The ratings are calculated on a schedule, not per request, so they may be older than the latest
  * deal; [calculatedAt] tells how old.
  *
- * Trading profit and activity cover the 7 days before [calculatedAt]. When a label sells an artist
- * within 30 days of buying them, neither deal counts for that label.
+ * Trading profit and activity cover the 7 days before [calculatedAt]. When an artist returns to a
+ * label that sold them less than 30 days ago, neither that sale nor the return counts for any label.
  *
  * @property calculatedAt moment the ratings were calculated
  * @property labelCount number of rated labels, the same in every rating
@@ -35,7 +35,8 @@ public data class RatingsDto(
  * One rating: its best labels and the caller's own.
  *
  * @property top every label in the first 10 positions, best first and by name within a shared
- * position; more than 10 labels when some share one
+ * position; more than 10 labels when some share one. Trading profit and activity leave out labels
+ * without a counted deal, so their top can be shorter or empty
  * @property own the caller's label, also when it is in [top]; null for a caller who is not signed
  * in
  */

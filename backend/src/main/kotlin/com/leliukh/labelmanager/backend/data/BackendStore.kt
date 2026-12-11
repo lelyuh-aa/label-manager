@@ -128,7 +128,7 @@ interface StoreReader {
     /**
      * @param type the rating
      * @param lastPosition the last position to include
-     * @return every label at that position or a better one in any order; more labels than
+     * @return every top candidate at that position or a better one in any order; more labels than
      *   [lastPosition] when some share a position
      */
     fun topRatings(type: RatingType, lastPosition: Int): List<LabelRating>

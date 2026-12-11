@@ -100,7 +100,11 @@ internal object ExposedAccess : StoreWriter {
 
     override fun topRatings(type: RatingType, lastPosition: Int): List<LabelRating> =
         RatingsTable.selectAll()
-            .where { (RatingsTable.type eq type.name) and (RatingsTable.position lessEq lastPosition) }
+            .where {
+                (RatingsTable.type eq type.name) and
+                    (RatingsTable.position lessEq lastPosition) and
+                    (RatingsTable.isTopCandidate eq true)
+            }
             .map { it.toRating() }
 
     override fun ratingsOfLabel(labelId: String): List<LabelRating> =
@@ -239,6 +243,7 @@ internal object ExposedAccess : StoreWriter {
             this[RatingsTable.position] = rating.position
             this[RatingsTable.value] = rating.value
             this[RatingsTable.positionChange] = rating.positionChange
+            this[RatingsTable.isTopCandidate] = rating.isTopCandidate
         }
         saveInstant(RATINGS_CALCULATED_AT, calculatedAt)
     }
@@ -339,6 +344,7 @@ internal object ExposedAccess : StoreWriter {
             position = this[RatingsTable.position],
             value = this[RatingsTable.value],
             positionChange = this[RatingsTable.positionChange],
+            isTopCandidate = this[RatingsTable.isTopCandidate],
         )
 
     private fun ResultRow.toActivity() =

@@ -67,40 +67,78 @@ class RatingRulesTest {
     }
 
     @Test
-    fun `an artist sold within 30 days of buying them counts for neither deal of that label`() {
-        val deals = resale(heldFor = 30.days - 1.hours)
+    fun `an artist who returns within 30 days counts for neither label`() {
+        val deals = chain("a", "b", "a", gap = 30.days - 1.hours)
 
-        val ratings = RatingRules.rate(labels("a", "b", "c"), deals, now)
+        val ratings = RatingRules.rate(labels("a", "b"), deals, now)
 
-        assertEquals(0L, ratings.profits().getValue("b"))
-        assertEquals(mapOf("a" to 0L, "b" to 0L, "c" to 1L), ratings.activity())
+        assertEquals(mapOf("a" to 0L, "b" to 0L), ratings.activity())
+        assertEquals(mapOf("a" to 0L, "b" to 0L), ratings.profits())
     }
 
     @Test
-    fun `an artist sold after 30 days counts`() {
-        val ratings = RatingRules.rate(labels("a", "b", "c"), resale(heldFor = 30.days), now)
-
-        assertEquals(500L, ratings.profits().getValue("b"))
-        assertEquals(1L, ratings.activity().getValue("b"))
-    }
-
-    @Test
-    fun `a quick resale keeps the deals of the other labels`() {
-        val deals = resale(heldFor = 2.days)
-
-        val activity = RatingRules.rate(labels("a", "b", "c"), deals, now).activity()
-
-        assertEquals(mapOf("a" to 1L, "b" to 0L, "c" to 1L), activity)
-    }
-
-    @Test
-    fun `a purchase counts until the artist is sold too early`() {
-        val purchase = resale(heldFor = 2.days).first()
+    fun `an artist who returns after 30 days counts`() {
+        val deals = chain("a", "b", "a", gap = 30.days)
 
         assertEquals(
-            1L,
-            RatingRules.rate(labels("a", "b", "c"), listOf(purchase), now).activity().getValue("b"),
+            mapOf("a" to 1L, "b" to 1L),
+            RatingRules.rate(labels("a", "b"), deals, now).activity(),
         )
+    }
+
+    @Test
+    fun `a quick resale to another label counts for everyone`() {
+        val deals = chain("a", "b", "c", gap = 1.hours)
+
+        assertEquals(
+            mapOf("a" to 1L, "b" to 2L, "c" to 1L),
+            RatingRules.rate(labels("a", "b", "c"), deals, now).activity(),
+        )
+    }
+
+    @Test
+    fun `a return through a third label ignores the first sale and the return only`() {
+        val deals = chain("a", "b", "c", "a", gap = 1.hours)
+
+        assertEquals(
+            mapOf("a" to 0L, "b" to 1L, "c" to 1L),
+            RatingRules.rate(labels("a", "b", "c"), deals, now).activity(),
+        )
+    }
+
+    @Test
+    fun `passing an artist back and forth earns nothing`() {
+        val deals = chain("a", "b", "a", "b", "a", "b", "a", gap = 1.hours)
+
+        val ratings = RatingRules.rate(labels("a", "b"), deals, now)
+
+        assertEquals(mapOf("a" to 0L, "b" to 0L), ratings.activity())
+        assertEquals(mapOf("a" to 0L, "b" to 0L), ratings.profits())
+    }
+
+    @Test
+    fun `a sale counts until the artist returns too early`() {
+        val sale = chain("a", "b", "a", gap = 1.days).first()
+
+        assertEquals(
+            mapOf("a" to 1L, "b" to 1L),
+            RatingRules.rate(labels("a", "b"), listOf(sale), now).activity(),
+        )
+    }
+
+    @Test
+    fun `labels without a counted deal are no top candidates of profit and activity`() {
+        val deals = listOf(deal("a", "b", age = 1.days, price = 10, valueBefore = 10, valueAfter = 11))
+
+        val ratings = RatingRules.rate(labels("a", "b", "idle"), deals, now)
+
+        assertEquals(0L, ratings.profits().getValue("a"))
+        listOf(RatingType.TRADING_PROFIT, RatingType.ACTIVITY).forEach { type ->
+            assertEquals(setOf("a", "b"), ratings.topCandidates(type))
+        }
+        listOf(RatingType.OVERALL, RatingType.NET_WORTH).forEach { type ->
+            assertEquals(setOf("a", "b", "idle"), ratings.topCandidates(type))
+        }
     }
 
     @Test
@@ -160,28 +198,20 @@ class RatingRulesTest {
         assertTrue(RatingRules.rate(emptyList(), emptyList(), now).isEmpty())
     }
 
-    /** Label b buys an artist from a and sells them to c one day ago; each sale raises the value. */
-    private fun resale(heldFor: Duration) =
-        listOf(
+    /** One artist moving from label to label, one deal per [gap]; the last one was an hour ago. */
+    private fun chain(vararg labelIds: String, gap: Duration): List<Deal> =
+        labelIds.toList().zipWithNext().mapIndexed { index, (from, to) ->
             deal(
-                "a",
-                "b",
-                age = heldFor + 1.days,
-                price = 1_000,
+                from,
+                to,
+                age = gap * (labelIds.size - 2 - index) + 1.hours,
+                price = 1_300,
                 valueBefore = 1_000,
-                valueAfter = 1_100,
-                artistId = "resold",
-            ),
-            deal(
-                "b",
-                "c",
-                age = 1.days,
-                price = 1_600,
-                valueBefore = 1_100,
-                valueAfter = 1_200,
-                artistId = "resold",
-            ),
-        )
+                valueAfter = 1_500,
+                artistId = "passed-on",
+                id = "deal-$index",
+            )
+        }
 
     private fun label(id: String, netWorth: Long, createdAt: Instant? = null) =
         RatedLabel(id, netWorth, createdAt)
@@ -196,9 +226,10 @@ class RatingRulesTest {
         valueBefore: Long,
         valueAfter: Long,
         artistId: String = "artist-$from-$to",
+        id: String = "$artistId-$from-$to",
     ) =
         Deal(
-            id = "$artistId-$from-$to",
+            id = id,
             artistId = artistId,
             artistName = "Lukas Brenner",
             fromLabelId = from,
@@ -217,6 +248,9 @@ class RatingRulesTest {
 
     private fun List<LabelRating>.activity(): Map<String, Long> =
         of(RatingType.ACTIVITY).mapValues { it.value.value }
+
+    private fun List<LabelRating>.topCandidates(type: RatingType): Set<String> =
+        of(type).values.filter { it.isTopCandidate }.map { it.labelId }.toSet()
 
     private fun LabelRating.placeAndChange(): Pair<Int, Int?> = position to positionChange
 }

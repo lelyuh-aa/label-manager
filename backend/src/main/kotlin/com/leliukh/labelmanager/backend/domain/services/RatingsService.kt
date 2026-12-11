@@ -41,8 +41,8 @@ class RatingsService(
      * so a new user finds their label at once.
      *
      * @param callerLabelId id of the caller's label; null for a caller who is not signed in
-     * @return every rating: the labels in the first [RatingRules.TOP_POSITIONS] positions, ordered
-     *   by name within a shared position, and the caller's label
+     * @return every rating: the top candidates in the first [RatingRules.TOP_POSITIONS] positions,
+     *   ordered by name within a shared position, and the caller's label
      */
     suspend fun ratings(callerLabelId: String?): RatingsView {
         recalculateWhen {

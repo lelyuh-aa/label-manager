@@ -132,7 +132,9 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
         state.favorites.values.filter { it.artistId == artistId }
 
     override fun topRatings(type: RatingType, lastPosition: Int): List<LabelRating> =
-        state.ratings.filter { it.type == type && it.position <= lastPosition }
+        state.ratings.filter {
+            it.type == type && it.position <= lastPosition && it.isTopCandidate
+        }
 
     override fun ratingsOfLabel(labelId: String): List<LabelRating> =
         state.ratings.filter { it.labelId == labelId }

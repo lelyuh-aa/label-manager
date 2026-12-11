@@ -145,6 +145,7 @@ class InMemoryBackendStoreTest {
                 ratings.filter { it.labelId == "label-1" }.toSet(),
                 ratingsOfLabel("label-1").toSet(),
             )
+            assertTrue(topRatings(RatingType.ACTIVITY, lastPosition = 1).isEmpty())
             assertTrue(ratingsOfLabel("label-old").isEmpty())
             assertEquals(3, ratedLabelCount())
             assertEquals(calculatedAt, ratingsCalculatedAt())
@@ -201,6 +202,7 @@ class InMemoryBackendStoreTest {
             rating(RatingType.OVERALL, "label-1", position = 2),
             rating(RatingType.OVERALL, "label-3", position = 1, positionChange = 3),
             rating(RatingType.NET_WORTH, "label-1", position = 1, positionChange = 0),
+            rating(RatingType.ACTIVITY, "label-1", position = 1, isTopCandidate = false),
         )
 
     private fun rating(
@@ -208,7 +210,8 @@ class InMemoryBackendStoreTest {
         labelId: String,
         position: Int,
         positionChange: Int? = null,
-    ) = LabelRating(type, labelId, position, value = 1_000L - position, positionChange)
+        isTopCandidate: Boolean = true,
+    ) = LabelRating(type, labelId, position, 1_000L - position, positionChange, isTopCandidate)
 
     private fun artist(id: String, labelId: String) =
         Artist(id, labelId, "Lukas", "Brenner", "DE", Genre.POP, LocalDate(1999, 3, 14), 1_000_000, 1)

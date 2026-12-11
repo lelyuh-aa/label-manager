@@ -145,6 +145,7 @@ class ExposedBackendStoreTest {
                 ratings.filter { it.labelId == "label-1" }.toSet(),
                 ratingsOfLabel("label-1").toSet(),
             )
+            assertTrue(topRatings(RatingType.ACTIVITY, lastPosition = 1).isEmpty())
             assertTrue(ratingsOfLabel("label-old").isEmpty())
             assertEquals(3, ratedLabelCount())
             assertEquals(now + 1.seconds, ratingsCalculatedAt())
@@ -270,6 +271,7 @@ class ExposedBackendStoreTest {
             rating(RatingType.OVERALL, "label-1", position = 2),
             rating(RatingType.OVERALL, "label-3", position = 1, positionChange = 3),
             rating(RatingType.NET_WORTH, "label-1", position = 1, positionChange = 0),
+            rating(RatingType.ACTIVITY, "label-1", position = 1, isTopCandidate = false),
         )
     private val token = RefreshToken("abc123", user.id, now)
 
@@ -278,5 +280,6 @@ class ExposedBackendStoreTest {
         labelId: String,
         position: Int,
         positionChange: Int? = null,
-    ) = LabelRating(type, labelId, position, value = 1_000L - position, positionChange)
+        isTopCandidate: Boolean = true,
+    ) = LabelRating(type, labelId, position, 1_000L - position, positionChange, isTopCandidate)
 }

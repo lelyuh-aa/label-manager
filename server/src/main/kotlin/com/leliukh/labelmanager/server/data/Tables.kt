@@ -89,6 +89,7 @@ internal object RatingsTable : Table("ratings") {
     val position = integer("position")
     val value = long("value")
     val positionChange = integer("position_change").nullable()
+    val isTopCandidate = bool("is_top_candidate")
     override val primaryKey = PrimaryKey(type, labelId)
 }
 
