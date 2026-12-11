@@ -34,6 +34,11 @@ fun ActivityEvent.toVO(): ActivityItemVO.Event = ActivityItemVO.Event(
 fun ActivityEvent.matches(filter: ActivityFilter): Boolean = when (filter) {
     ActivityFilter.All -> true
 
+    ActivityFilter.Favorites ->
+        type == ActivityType.FavoriteListed ||
+            type == ActivityType.FavoriteSold ||
+            type == ActivityType.FavoriteUnlisted
+
     ActivityFilter.Sales -> type == ActivityType.ArtistSold
 
     ActivityFilter.Purchases -> type == ActivityType.ArtistBought

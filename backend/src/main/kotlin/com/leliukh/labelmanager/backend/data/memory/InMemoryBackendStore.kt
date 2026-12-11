@@ -121,6 +121,9 @@ private class MemoryAccess(private val state: MemoryState) : StoreWriter {
     override fun favoritesOfLabel(labelId: String): List<Favorite> =
         state.favorites.values.filter { it.labelId == labelId }
 
+    override fun favoritesOfArtist(artistId: String): List<Favorite> =
+        state.favorites.values.filter { it.artistId == artistId }
+
     override fun findRefreshToken(tokenHash: String): RefreshToken? = state.refreshTokens[tokenHash]
 
     override fun simulatedUntil(): Instant? = state.simulatedUntil

@@ -21,7 +21,7 @@ class ActivityPagingSource(
     override suspend fun load(params: LoadParams<String>): LoadResult<String, ActivityEvent> =
         when (val result = api.getActivity(cursor = params.key, limit = params.loadSize)) {
             is ApiResult.Success -> LoadResult.Page(
-                data = result.data.items.map { it.toDomain() },
+                data = result.data.items.toDomain(),
                 prevKey = null,
                 nextKey = result.data.nextCursor,
             )

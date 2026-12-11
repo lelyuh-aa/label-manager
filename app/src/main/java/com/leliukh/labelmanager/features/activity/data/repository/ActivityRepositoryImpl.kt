@@ -34,7 +34,7 @@ class ActivityRepositoryImpl(
 
     override suspend fun latest(limit: Int): ApiResult<LatestActivity> =
         api.getActivity(cursor = null, limit = limit).map { page ->
-            LatestActivity(events = page.items.map { it.toDomain() }, unreadCount = page.unreadCount)
+            LatestActivity(events = page.items.toDomain(), unreadCount = page.unreadCount)
         }
 
     override suspend fun markAllRead(): ApiResult<Unit> = api.markAllRead()

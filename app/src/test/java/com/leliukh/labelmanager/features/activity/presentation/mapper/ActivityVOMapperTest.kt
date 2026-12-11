@@ -45,4 +45,29 @@ class ActivityVOMapperTest {
         assertTrue(testEvent("e1", ActivityType.ArtistUnlisted).matches(ActivityFilter.Listings))
         assertFalse(testEvent("e1", ActivityType.ArtistSold).matches(ActivityFilter.Listings))
     }
+
+    @Test
+    fun `the favorites chip shows every favorite event and nothing else`() {
+        val shown = ActivityType.entries.filter {
+            testEvent("e1", it).matches(ActivityFilter.Favorites)
+        }
+
+        assertEquals(
+            listOf(
+                ActivityType.FavoriteListed,
+                ActivityType.FavoriteSold,
+                ActivityType.FavoriteUnlisted,
+            ),
+            shown,
+        )
+    }
+
+    @Test
+    fun `favorite events stay out of the chips about the user's own label`() {
+        val own = listOf(ActivityFilter.Sales, ActivityFilter.Purchases, ActivityFilter.Listings)
+
+        assertTrue(own.none { testEvent("e1", ActivityType.FavoriteListed).matches(it) })
+        assertTrue(own.none { testEvent("e1", ActivityType.FavoriteSold).matches(it) })
+        assertTrue(own.none { testEvent("e1", ActivityType.FavoriteUnlisted).matches(it) })
+    }
 }

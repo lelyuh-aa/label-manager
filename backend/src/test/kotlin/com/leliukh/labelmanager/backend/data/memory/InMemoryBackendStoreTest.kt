@@ -85,6 +85,11 @@ class InMemoryBackendStoreTest {
                 favorite("label-2", "artist-1", at = "2026-10-25T11:30:00Z"),
                 findFavorite("label-2", "artist-1"),
             )
+            assertEquals(
+                setOf("label-1", "label-2"),
+                favoritesOfArtist("artist-1").map { it.labelId }.toSet(),
+            )
+            assertTrue(favoritesOfArtist("artist-2").isEmpty())
         }
     }
 

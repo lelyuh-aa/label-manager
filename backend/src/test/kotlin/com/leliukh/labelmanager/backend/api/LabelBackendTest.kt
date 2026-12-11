@@ -325,6 +325,40 @@ class LabelBackendTest {
     }
 
     @Test
+    fun `events of a favorite over the API`() = runTest {
+        val seller = api.register("seller")
+        val watcher = api.register("watcher")
+        val artist =
+            api.send("GET", ApiRoutes.LABEL, seller.accessToken)
+                .decode(LabelDto.serializer())
+                .artists
+                .first()
+        api.send("PUT", ApiRoutes.favorite(artist.id), watcher.accessToken)
+        val body =
+            api.json(
+                CreateListingRequestDto.serializer(),
+                CreateListingRequestDto(artist.id, 1_500_000),
+            )
+        val listing =
+            api.send("POST", ApiRoutes.LISTINGS, seller.accessToken, body = body)
+                .decode(ListingDto.serializer(), 201)
+        clock.advanceBy(1.minutes)
+        api.send("DELETE", ApiRoutes.listing(listing.id), seller.accessToken)
+
+        val activity =
+            api.send("GET", ApiRoutes.ACTIVITY, watcher.accessToken)
+                .decode(ActivityPageDto.serializer())
+
+        assertEquals(
+            listOf(ActivityTypeDto.FAVORITE_UNLISTED, ActivityTypeDto.FAVORITE_LISTED),
+            activity.items.map { it.type },
+        )
+        assertTrue(activity.items.all { it.counterparty?.id == seller.user.labelId })
+        assertEquals(1_500_000L, activity.items.last().amount)
+        assertEquals(2, activity.unreadCount)
+    }
+
+    @Test
     fun `favorite rules and parameters map to their codes`() = runTest {
         val owner = api.register("owner")
         val ownArtist =

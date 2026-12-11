@@ -342,12 +342,18 @@ private fun ActivityType.style(): EventStyle {
 
         ActivityType.ArtistUnlisted ->
             EventStyle(AppIcons.Close, ColorPair(colors.textSecondary, colors.fill))
+
+        ActivityType.FavoriteListed ->
+            EventStyle(AppIcons.StarFilled, ColorPair(colors.accentText, colors.accentSoft))
+
+        ActivityType.FavoriteSold, ActivityType.FavoriteUnlisted ->
+            EventStyle(AppIcons.Star, ColorPair(colors.textSecondary, colors.fill))
     }
 }
 
 @Composable
 private fun eventTitle(event: ActivityItemVO.Event): String = when (event.type) {
-    ActivityType.ArtistSold -> stringResource(
+    ActivityType.ArtistSold, ActivityType.FavoriteSold -> stringResource(
         R.string.activity_sold_title,
         event.counterpartyName.orEmpty(),
         event.artistName,
@@ -355,9 +361,10 @@ private fun eventTitle(event: ActivityItemVO.Event): String = when (event.type) 
 
     ActivityType.ArtistBought -> stringResource(R.string.activity_bought_title, event.artistName)
 
-    ActivityType.ArtistListed -> stringResource(R.string.activity_listed_title, event.artistName)
+    ActivityType.ArtistListed, ActivityType.FavoriteListed ->
+        stringResource(R.string.activity_listed_title, event.artistName)
 
-    ActivityType.ArtistUnlisted ->
+    ActivityType.ArtistUnlisted, ActivityType.FavoriteUnlisted ->
         stringResource(R.string.activity_unlisted_title, event.artistName)
 }
 
@@ -380,6 +387,19 @@ private fun eventSubtitle(event: ActivityItemVO.Event): String = when (event.typ
         stringResource(R.string.activity_listed_subtitle, formatMoney(event.amount ?: 0))
 
     ActivityType.ArtistUnlisted -> stringResource(R.string.activity_unlisted_subtitle)
+
+    ActivityType.FavoriteListed -> stringResource(
+        R.string.activity_favorite_listed_subtitle,
+        event.counterpartyName.orEmpty(),
+        formatMoney(event.amount ?: 0),
+    )
+
+    ActivityType.FavoriteSold -> stringResource(R.string.activity_favorite_sold_subtitle)
+
+    ActivityType.FavoriteUnlisted -> stringResource(
+        R.string.activity_favorite_unlisted_subtitle,
+        event.counterpartyName.orEmpty(),
+    )
 }
 
 private fun eventAmount(event: ActivityItemVO.Event): String? {
@@ -389,9 +409,10 @@ private fun eventAmount(event: ActivityItemVO.Event): String? {
 
         ActivityType.ArtistBought -> "−${formatMoney(amount)}"
 
-        ActivityType.ArtistListed -> formatMoneyCompact(amount)
+        ActivityType.ArtistListed, ActivityType.FavoriteListed, ActivityType.FavoriteSold ->
+            formatMoneyCompact(amount)
 
-        ActivityType.ArtistUnlisted -> null
+        ActivityType.ArtistUnlisted, ActivityType.FavoriteUnlisted -> null
     }
 }
 
@@ -437,6 +458,8 @@ private val ActivityFilter.labelRes: Int
     get() = when (this) {
         ActivityFilter.All -> R.string.activity_filter_all
 
+        ActivityFilter.Favorites -> R.string.activity_filter_favorites
+
         ActivityFilter.Sales -> R.string.activity_filter_sales
 
         ActivityFilter.Purchases -> R.string.activity_filter_purchases
@@ -458,6 +481,16 @@ private fun ActivityPreview() {
 @Composable
 private fun ActivityDarkPreview() {
     ActivityPreviewSurface(state = ActivityViewState(), items = previewItems, darkTheme = true)
+}
+
+@Preview(name = "Activity, favorites", widthDp = 412, heightDp = 917)
+@Composable
+private fun ActivityFavoritesPreview() {
+    ActivityPreviewSurface(
+        state = ActivityViewState(filter = ActivityFilter.Favorites, unreadCount = 1),
+        items = previewFavoriteItems,
+        darkTheme = false,
+    )
 }
 
 @Preview(name = "Activity, empty", widthDp = 412, heightDp = 917)
@@ -514,6 +547,14 @@ private val previewItems = listOf(
     previewEvent("4", ActivityType.ArtistBought, "Théo Marchand", "Garonne Records", 1_000_000, 1_000)
         .copy(valueAfter = 1_450_000, valueRise = "45%"),
     previewEvent("5", ActivityType.ArtistUnlisted, "Matteo Ricci", null, null, 1_400),
+)
+
+private val previewFavoriteItems = listOf(
+    ActivityItemVO.DayHeader(LocalDate(2026, 10, 25)),
+    previewEvent("6", ActivityType.FavoriteListed, "Aiko Tanaka", "Shibuya Wave", 1_850_000, 3)
+        .copy(isRead = false),
+    previewEvent("7", ActivityType.FavoriteSold, "Chidi Okafor", "Garonne Records", 1_450_000, 45),
+    previewEvent("8", ActivityType.FavoriteUnlisted, "Matteo Ricci", "Lagos Sound", null, 200),
 )
 
 private fun previewEvent(

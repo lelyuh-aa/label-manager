@@ -7,9 +7,17 @@ import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.artist.data.models.toDomain
 import com.leliukh.labelmanager.features.label.data.models.toDomain
 
-fun ActivityEventDto.toDomain(): ActivityEvent = ActivityEvent(
+/**
+ * @return the events this version of the app knows, in the same order; events of a newer kind are
+ *   left out
+ */
+fun List<ActivityEventDto>.toDomain(): List<ActivityEvent> = mapNotNull { event ->
+    event.type.toDomain()?.let(event::toDomain)
+}
+
+private fun ActivityEventDto.toDomain(type: ActivityType): ActivityEvent = ActivityEvent(
     id = id,
-    type = type.toDomain(),
+    type = type,
     occurredAt = occurredAt,
     artistId = artist.id,
     artistName = "${artist.firstName} ${artist.lastName}",
@@ -21,7 +29,7 @@ fun ActivityEventDto.toDomain(): ActivityEvent = ActivityEvent(
     isRead = isRead,
 )
 
-private fun ActivityTypeDto.toDomain(): ActivityType = when (this) {
+private fun ActivityTypeDto.toDomain(): ActivityType? = when (this) {
     ActivityTypeDto.ARTIST_BOUGHT -> ActivityType.ArtistBought
 
     ActivityTypeDto.ARTIST_SOLD -> ActivityType.ArtistSold
@@ -29,4 +37,12 @@ private fun ActivityTypeDto.toDomain(): ActivityType = when (this) {
     ActivityTypeDto.ARTIST_LISTED -> ActivityType.ArtistListed
 
     ActivityTypeDto.ARTIST_UNLISTED -> ActivityType.ArtistUnlisted
+
+    ActivityTypeDto.FAVORITE_LISTED -> ActivityType.FavoriteListed
+
+    ActivityTypeDto.FAVORITE_SOLD -> ActivityType.FavoriteSold
+
+    ActivityTypeDto.FAVORITE_UNLISTED -> ActivityType.FavoriteUnlisted
+
+    ActivityTypeDto.UNKNOWN -> null
 }

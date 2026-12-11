@@ -14,7 +14,8 @@ import kotlin.time.Instant
 
 /**
  * Carries out market operations inside a store transaction. Shared by user requests and the rival
- * labels simulation, so both follow exactly the same rules.
+ * labels simulation, so both follow exactly the same rules. Every operation is also recorded in the
+ * activity of the labels that have the artist in their favorites.
  *
  * @param idGenerator source of deal, listing and event ids
  */
@@ -34,14 +35,10 @@ class DealExecutor(
     fun StoreWriter.list(artist: Artist, askingPrice: Long, at: Instant): Listing {
         if (findListingOfArtist(artist.id) != null) throw DomainException.ArtistAlreadyListed()
         val listing = Listing(idGenerator.next(), artist.id, artist.labelId, askingPrice, at)
+        val seller = requireLabel(artist.labelId)
         saveListing(listing)
-        recordActivity(
-            requireLabel(artist.labelId),
-            ActivityType.ARTIST_LISTED,
-            artist,
-            at,
-            amount = askingPrice,
-        )
+        recordActivity(seller, ActivityType.ARTIST_LISTED, artist, at, amount = askingPrice)
+        recordFavoriteActivity(ActivityType.FAVORITE_LISTED, artist, at, seller, askingPrice)
         return listing
     }
 
@@ -54,13 +51,16 @@ class DealExecutor(
     fun StoreWriter.withdraw(listing: Listing, at: Instant) {
         deleteListing(listing.id)
         val artist = requireArtist(listing.artistId)
-        recordActivity(requireLabel(listing.sellerLabelId), ActivityType.ARTIST_UNLISTED, artist, at)
+        val seller = requireLabel(listing.sellerLabelId)
+        recordActivity(seller, ActivityType.ARTIST_UNLISTED, artist, at)
+        recordFavoriteActivity(ActivityType.FAVORITE_UNLISTED, artist, at, seller)
     }
 
     /**
      * Sells a listed artist to a buyer: the buyer pays the asking price to the seller, the artist
      * joins the buyer and gains 5 % of market value per chart hit (5–50 %), the listing closes.
-     * The artist leaves the buyer's favorites, since a label cannot favorite its own artist.
+     * The artist leaves the buyer's favorites, since a label cannot favorite its own artist, so the
+     * buyer's activity shows the purchase only.
      *
      * @param listing the listing to buy
      * @param buyerLabelId id of the buying label
@@ -98,7 +98,22 @@ class DealExecutor(
         deleteFavorite(buyer.id, artist.id)
         recordActivity(buyer, ActivityType.ARTIST_BOUGHT, artist, at, seller, deal)
         recordActivity(seller, ActivityType.ARTIST_SOLD, artist, at, buyer, deal)
+        recordFavoriteActivity(ActivityType.FAVORITE_SOLD, artist, at, buyer, deal.price)
         return deal
+    }
+
+    /** Tells every label that has the artist in its favorites what another label did. */
+    private fun StoreWriter.recordFavoriteActivity(
+        type: ActivityType,
+        artist: Artist,
+        at: Instant,
+        counterparty: Label,
+        amount: Long? = null,
+    ) {
+        favoritesOfArtist(artist.id).forEach { favorite ->
+            val watcher = requireLabel(favorite.labelId)
+            recordActivity(watcher, type, artist, at, counterparty, amount = amount)
+        }
     }
 
     private fun StoreWriter.recordActivity(

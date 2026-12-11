@@ -6,7 +6,8 @@ import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
 import kotlinx.coroutines.flow.Flow
 
 /**
- * What happened to the user's label: deals and listings, newest first.
+ * What happened to the user's label and its favorites: deals and listings, newest first. Events
+ * of a kind this version of the app does not know are left out.
  */
 interface ActivityRepository {
 

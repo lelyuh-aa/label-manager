@@ -191,4 +191,10 @@ private fun ActivityType.toDto(): ActivityTypeDto =
         ActivityType.ARTIST_LISTED -> ActivityTypeDto.ARTIST_LISTED
 
         ActivityType.ARTIST_UNLISTED -> ActivityTypeDto.ARTIST_UNLISTED
+
+        ActivityType.FAVORITE_LISTED -> ActivityTypeDto.FAVORITE_LISTED
+
+        ActivityType.FAVORITE_SOLD -> ActivityTypeDto.FAVORITE_SOLD
+
+        ActivityType.FAVORITE_UNLISTED -> ActivityTypeDto.FAVORITE_UNLISTED
     }

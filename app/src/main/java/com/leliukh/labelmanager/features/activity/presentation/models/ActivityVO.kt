@@ -8,6 +8,7 @@ import kotlin.time.Instant
 /** Which events the feed shows. */
 enum class ActivityFilter {
     All,
+    Favorites,
     Sales,
     Purchases,
     Listings,
@@ -32,7 +33,7 @@ sealed interface ActivityItemVO {
      * @property artistId id of the artist involved
      * @property artistName the artist's name at that moment
      * @property genre the artist's genre
-     * @property counterpartyName the other label of a deal
+     * @property counterpartyName the other label of a deal, or the label a favorite is about
      * @property amount the deal price or the asking price
      * @property valueAfter market value after a deal
      * @property valueRise growth from a deal, e.g. "35%"
