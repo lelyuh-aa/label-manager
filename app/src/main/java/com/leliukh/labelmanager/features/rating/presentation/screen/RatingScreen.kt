@@ -143,11 +143,15 @@ private fun RatingContent(
             else -> Skeleton()
         }
     }
+
+    if (state.isRulesShown) {
+        RatingRulesSheet(onDismiss = { onAction(RatingViewAction.RulesDismissed) })
+    }
 }
 
 /**
- * The back button, the title and when the ratings were calculated. The time moves below the title
- * when both do not fit in one line.
+ * The back button, the title, when the ratings were calculated and a button that explains the
+ * rules. The time moves below the title when both do not fit in one line.
  */
 @Composable
 private fun Header(
@@ -190,6 +194,12 @@ private fun Header(
                 )
             }
         }
+
+        CircleIconButton(
+            icon = AppIcons.Info,
+            contentDescription = stringResource(R.string.rating_rules_title),
+            onClick = { onAction(RatingViewAction.RulesClicked) },
+        )
     }
 }
 

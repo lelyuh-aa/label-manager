@@ -4,6 +4,8 @@ import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.rating.domain.models.Rating
 import com.leliukh.labelmanager.features.rating.domain.models.RatingEntry
 import com.leliukh.labelmanager.features.rating.domain.repository.testRatings
+import com.leliukh.labelmanager.features.rating.presentation.models.BestRatingVO
+import com.leliukh.labelmanager.features.rating.presentation.models.RatingCardVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,6 +75,23 @@ class RatingVOMapperTest {
 
         assertTrue(rating.isEmpty)
         assertNull(rating.ownBelow)
+    }
+
+    @Test
+    fun `the card shows the overall place and the best other rating`() {
+        val ratings = testRatings()
+        val own = ratings.activity.own!!.copy(position = 4)
+
+        val card = ratings.copy(activity = ratings.activity.copy(own = own)).toRatingCardVO()
+
+        val best = BestRatingVO(RatingTab.Activity, position = 4)
+        assertEquals(RatingCardVO(14, labelCount = 25, positionChange = -1, best = best), card)
+    }
+
+    @Test
+    fun `the card has no best rating without deals and is missing when signed out`() {
+        assertNull(testRatings(ownDeals = 0).toRatingCardVO()!!.best)
+        assertNull(testRatings(ownDeals = null).toRatingCardVO())
     }
 
     /**

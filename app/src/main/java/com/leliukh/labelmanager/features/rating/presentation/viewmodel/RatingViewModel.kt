@@ -55,14 +55,17 @@ class RatingViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val loadState = MutableStateFlow(LoadState())
+    private val isRulesShown = MutableStateFlow(false)
     private val events = Channel<RatingViewEvent>(Channel.BUFFERED)
 
     val viewState: StateFlow<RatingViewState> = combine(
         loadState,
         savedStateHandle.getStateFlow(KEY_TAB, RatingTab.Overall),
         settingsRepository.settings.map { it.isBudgetHidden }.distinctUntilChanged(),
-        ::toViewState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RatingViewState())
+        isRulesShown,
+    ) { load, tab, isBudgetHidden, isRulesShown ->
+        toViewState(load, tab, isBudgetHidden).copy(isRulesShown = isRulesShown)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RatingViewState())
 
     val uiEventsFlow: Flow<RatingViewEvent> = events.receiveAsFlow()
 
@@ -80,6 +83,10 @@ class RatingViewModel @Inject constructor(
             RatingViewAction.PullToRefresh -> load()
 
             RatingViewAction.Retry -> load(minimumMs = MIN_RETRY_SKELETON_MS)
+
+            RatingViewAction.RulesClicked -> isRulesShown.value = true
+
+            RatingViewAction.RulesDismissed -> isRulesShown.value = false
 
             RatingViewAction.Back -> events.trySend(RatingViewEvent.Close)
         }
@@ -145,6 +152,7 @@ class RatingViewModel @Inject constructor(
  * @property tab the selected rating
  * @property calculatedAt moment the server calculated the ratings; null before the first load
  * @property rating the selected rating; null before the first load
+ * @property isRulesShown whether the explanation of the rules is open
  */
 data class RatingViewState(
     val isLoading: Boolean = true,
@@ -154,6 +162,7 @@ data class RatingViewState(
     val tab: RatingTab = RatingTab.Overall,
     val calculatedAt: Instant? = null,
     val rating: RatingVO? = null,
+    val isRulesShown: Boolean = false,
 )
 
 /** What the user does on the Rating screen. */
@@ -165,6 +174,10 @@ sealed interface RatingViewAction {
     data object PullToRefresh : RatingViewAction
 
     data object Retry : RatingViewAction
+
+    data object RulesClicked : RatingViewAction
+
+    data object RulesDismissed : RatingViewAction
 
     data object Back : RatingViewAction
 }

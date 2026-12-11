@@ -4,6 +4,8 @@ import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.features.rating.domain.models.Rating
 import com.leliukh.labelmanager.features.rating.domain.models.RatingEntry
 import com.leliukh.labelmanager.features.rating.domain.models.Ratings
+import com.leliukh.labelmanager.features.rating.presentation.models.BestRatingVO
+import com.leliukh.labelmanager.features.rating.presentation.models.RatingCardVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingEntryVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingVO
@@ -31,6 +33,26 @@ fun Ratings.toRatingVO(tab: RatingTab, isBudgetHidden: Boolean): RatingVO {
         ownBelow = rating.own
             ?.takeIf { top.isNotEmpty() && top.none { entry -> entry.isMine } }
             ?.toRatingEntryVO(isOwnMasked, isOwnIdle),
+    )
+}
+
+/**
+ * The user's overall place with the best of the other three ratings; the first of them when several
+ * are equally good.
+ *
+ * @return the card, or null when the user's label is not rated
+ */
+fun Ratings.toRatingCardVO(): RatingCardVO? {
+    val own = overall.own ?: return null
+    val best = RatingTab.entries
+        .filter { it != RatingTab.Overall }
+        .mapNotNull { tab -> ratingOf(tab).own?.let { BestRatingVO(tab, it.position) } }
+        .minByOrNull { it.position }
+    return RatingCardVO(
+        position = own.position,
+        labelCount = labelCount,
+        positionChange = own.positionChange,
+        best = best.takeIf { hasOwnDeals },
     )
 }
 

@@ -13,11 +13,14 @@ without any server, and switching it to the real server changes only the transpo
   <tr>
     <td><img src="docs/images/welcome.png" width="200" alt="Welcome screen"></td>
     <td><img src="docs/images/roster.png" width="200" alt="Roster"></td>
-    <td><img src="docs/images/artist.png" width="200" alt="Artist profile"></td>
-    <td><img src="docs/images/market.png" width="200" alt="Market"></td>
+    <td><img src="docs/images/rating.png" width="200" alt="Rating"></td>
   </tr>
   <tr>
+    <td><img src="docs/images/artist.png" width="200" alt="Artist profile"></td>
+    <td><img src="docs/images/market.png" width="200" alt="Market"></td>
     <td><img src="docs/images/deal-done.png" width="200" alt="Deal summary"></td>
+  </tr>
+  <tr>
     <td><img src="docs/images/activity.png" width="200" alt="Activity feed"></td>
     <td><img src="docs/images/roster-dark.png" width="200" alt="Roster in the dark theme"></td>
     <td><img src="docs/images/profile-dark.png" width="200" alt="Profile in the dark theme"></td>
@@ -35,6 +38,9 @@ The images are Compose previews rendered by the screenshot tests.
   up to 25. Rename the label, change its country, rename artists and change their nationality.
 - **Roster tab**: the label with its budget and value, artists grouped by genre, search that
   ignores case and accents. Cached in Room, so it opens instantly and offline.
+- **Rating**: your place among all labels, shown on the Roster tab, and the best labels on a podium
+  and in a list: overall, by net worth, by trading profit and by activity, with the places gained or
+  lost in 7 days. The rules are explained in the app.
 - **Market**: list an artist with an asking price, buy other labels' artists for theirs. Filter
   by price, genre, artist country and label country, search by artist or label name, sort by date
   or price. After every deal both budgets change and the artist's value grows by 5% per chart hit,

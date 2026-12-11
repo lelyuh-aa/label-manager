@@ -108,6 +108,18 @@ class RatingViewModelTest {
     }
 
     @Test
+    fun `the rules open and close`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(RatingViewAction.RulesClicked)
+        val opened = stateOf(viewModel)
+        viewModel.handleUiAction(RatingViewAction.RulesDismissed)
+
+        assertTrue(opened.isRulesShown)
+        assertFalse(stateOf(viewModel).isRulesShown)
+    }
+
+    @Test
     fun `back closes the screen`() = runTest {
         val viewModel = viewModel()
 

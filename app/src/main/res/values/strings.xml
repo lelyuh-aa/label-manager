@@ -334,4 +334,24 @@
         <item quantity="one">%d point</item>
         <item quantity="other">%d points</item>
     </plurals>
+    <string name="rating_rules_title">How the rating works</string>
+    <string name="rating_rules_overall_title">Overall, 0–100 points</string>
+    <string name="rating_rules_overall" formatted="false">Net worth 40%, trading profit 40%, activity 20%. The more labels you beat, the more points you get.</string>
+    <string name="rating_rules_net_worth">Your budget plus the market value of your roster.</string>
+    <string name="rating_rules_profit_title">Trading profit</string>
+    <string name="rating_rules_profit">What your deals of the last 7 days added to your net worth or took from it.</string>
+    <string name="rating_rules_activity">Your purchases and sales of the last 7 days.</string>
+    <string name="rating_rules_returns_title">Returned artists don’t count</string>
+    <string name="rating_rules_returns">If an artist goes back to a label that sold them less than 30 days ago, neither of the two deals counts in profit and activity.</string>
+    <string name="rating_rules_updates_title">Updated about every hour</string>
+    <string name="rating_rules_updates">The arrows compare a place with the one 7 days ago.</string>
+    <string name="rating_rules_close">Got it</string>
+    <string name="rating_card_position">#%1$d</string>
+    <string name="rating_card_best">Best: %1$s, #%2$d</string>
+    <string name="rating_card_idle">No deals this week. Trade to climb</string>
+    <string name="rating_card_hint">See how your label compares</string>
+    <plurals name="rating_card_label_count">
+        <item quantity="one">of %d label</item>
+        <item quantity="other">of %d labels</item>
+    </plurals>
 </resources>

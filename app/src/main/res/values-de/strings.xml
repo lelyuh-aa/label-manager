@@ -334,4 +334,24 @@
         <item quantity="one">%d Punkt</item>
         <item quantity="other">%d Punkte</item>
     </plurals>
+    <string name="rating_rules_title">So funktioniert die Rangliste</string>
+    <string name="rating_rules_overall_title">Gesamt, 0–100 Punkte</string>
+    <string name="rating_rules_overall" formatted="false">Vermögen 40 %, Handelsgewinn 40 %, Aktivität 20 %. Je mehr Labels du übertriffst, desto mehr Punkte bekommst du.</string>
+    <string name="rating_rules_net_worth">Dein Budget plus der Marktwert deines Rosters.</string>
+    <string name="rating_rules_profit_title">Handelsgewinn</string>
+    <string name="rating_rules_profit">Was deine Deals der letzten 7 Tage deinem Vermögen gebracht oder genommen haben.</string>
+    <string name="rating_rules_activity">Deine Käufe und Verkäufe der letzten 7 Tage.</string>
+    <string name="rating_rules_returns_title">Zurückgekehrte Künstler zählen nicht</string>
+    <string name="rating_rules_returns">Kehrt ein Künstler zu einem Label zurück, das ihn vor weniger als 30 Tagen verkauft hat, zählt keiner der beiden Deals für Gewinn und Aktivität.</string>
+    <string name="rating_rules_updates_title">Etwa stündlich aktualisiert</string>
+    <string name="rating_rules_updates">Die Pfeile vergleichen einen Platz mit dem vor 7 Tagen.</string>
+    <string name="rating_rules_close">Verstanden</string>
+    <string name="rating_card_position">#%1$d</string>
+    <string name="rating_card_best">Am besten: %1$s, #%2$d</string>
+    <string name="rating_card_idle">Keine Deals diese Woche. Handle und steig auf</string>
+    <string name="rating_card_hint">Sieh, wie dein Label abschneidet</string>
+    <plurals name="rating_card_label_count">
+        <item quantity="one">von %d Label</item>
+        <item quantity="other">von %d Labels</item>
+    </plurals>
 </resources>
