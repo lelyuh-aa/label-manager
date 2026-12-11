@@ -31,7 +31,11 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.pingPeriod
+import io.ktor.server.websocket.timeout
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -68,9 +72,13 @@ fun createBackend(config: ServerConfig): LabelBackend =
 
 private const val DOCS_PATH = "docs"
 private const val OPENAPI_RESOURCE = "openapi/documentation.yaml"
+private const val MAX_CLIENT_FRAME_BYTES = 1_024L
+private val PING_PERIOD = 30.seconds
+private val PING_TIMEOUT = 15.seconds
 
 /**
- * Serves the API: every request under `/api` goes to [backend]. Adds request logging, CORS for
+ * Serves the API: every request under `/api` goes to [backend], and a WebSocket tells signed-in
+ * clients about new activity. Connections whose client stopped answering pings are dropped. Adds request logging, CORS for
  * browser front ends, a JSON body for unexpected errors and the API documentation: Swagger UI at
  * `/docs` and the OpenAPI file at `/openapi.yaml`.
  *
@@ -88,6 +96,11 @@ fun Application.labelManagerModule(backend: LabelBackend, simulationInterval: Du
         allowMethod(HttpMethod.Patch)
         allowMethod(HttpMethod.Delete)
     }
+    install(WebSockets) {
+        pingPeriod = PING_PERIOD
+        timeout = PING_TIMEOUT
+        maxFrameSize = MAX_CLIENT_FRAME_BYTES
+    }
     install(StatusPages) {
         exception<Throwable> { call, cause ->
             call.application.log.error("Unhandled failure", cause)
@@ -99,6 +112,7 @@ fun Application.labelManagerModule(backend: LabelBackend, simulationInterval: Du
         }
     }
     routing {
+        liveActivity(backend)
         route("/api/{...}") { handle { call.respondApi(backend.handle(call.toApiRequest())) } }
         swaggerUI(path = DOCS_PATH, swaggerFile = OPENAPI_RESOURCE)
         get("/openapi.yaml") {
@@ -123,16 +137,22 @@ fun Application.labelManagerModule(backend: LabelBackend, simulationInterval: Du
     }
 }
 
+/** @return the request without its body, which a connection that is being upgraded does not have */
+internal fun ApplicationCall.toLiveRequest(): ApiRequest = toApiRequest(body = null)
+
 private suspend fun ApplicationCall.toApiRequest(): ApiRequest =
+    toApiRequest(body = receiveText().ifEmpty { null })
+
+private fun ApplicationCall.toApiRequest(body: String?): ApiRequest =
     ApiRequest(
         method = request.httpMethod.value,
         path = request.path(),
         query = request.queryParameters.entries().associate { it.key to it.value },
         headers = request.headers.entries().associate { it.key to it.value.joinToString(",") },
-        body = receiveText().ifEmpty { null },
+        body = body,
     )
 
-private suspend fun ApplicationCall.respondApi(response: ApiResponse) {
+internal suspend fun ApplicationCall.respondApi(response: ApiResponse) {
     val status = HttpStatusCode.fromValue(response.status)
     val body = response.body
     if (body == null) {
