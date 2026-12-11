@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 private const val KEY_THEME_MODE = "themeMode"
+private const val KEY_FAVORITE_ALERTS = "favoriteAlerts"
 private const val KEY_SALE_ALERTS = "saleAlerts"
 private const val KEY_BUDGET_HIDDEN = "budgetHidden"
 
@@ -39,6 +40,12 @@ class SettingsRepositoryImpl(
         withContext(Dispatchers.IO) { preferences.edit { putString(KEY_THEME_MODE, mode.name) } }
     }
 
+    override suspend fun setFavoriteAlertsEnabled(isEnabled: Boolean) {
+        withContext(Dispatchers.IO) {
+            preferences.edit { putBoolean(KEY_FAVORITE_ALERTS, isEnabled) }
+        }
+    }
+
     override suspend fun setSaleAlertsEnabled(isEnabled: Boolean) {
         withContext(Dispatchers.IO) { preferences.edit { putBoolean(KEY_SALE_ALERTS, isEnabled) } }
     }
@@ -51,6 +58,7 @@ class SettingsRepositoryImpl(
         themeMode = preferences.getString(KEY_THEME_MODE, null)
             ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
             ?: ThemeMode.System,
+        isFavoriteAlertsEnabled = preferences.getBoolean(KEY_FAVORITE_ALERTS, true),
         isSaleAlertsEnabled = preferences.getBoolean(KEY_SALE_ALERTS, true),
         isBudgetHidden = preferences.getBoolean(KEY_BUDGET_HIDDEN, false),
     )

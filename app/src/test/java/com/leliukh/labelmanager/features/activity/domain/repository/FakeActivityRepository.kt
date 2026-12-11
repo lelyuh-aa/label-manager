@@ -29,6 +29,9 @@ class FakeActivityRepository : ActivityRepository {
     /** Page whose loading fails, counted from 0; null when none does. */
     var failingPage: Int? = null
 
+    /** Answer to marking one event read; null marks it. */
+    var markReadFailure: ApiResult.Failure? = null
+
     override suspend fun page(cursor: String?, limit: Int): ApiResult<ActivityPage> {
         cursors += cursor
         val start = cursor?.toInt() ?: 0
@@ -48,6 +51,7 @@ class FakeActivityRepository : ActivityRepository {
     }
 
     override suspend fun markRead(eventId: String): ApiResult<Unit> {
+        markReadFailure?.let { return it }
         events = events.map { if (it.id == eventId) it.copy(isRead = true) else it }
         return ApiResult.Success(Unit)
     }

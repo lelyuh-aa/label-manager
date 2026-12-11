@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.activity.domain.interactor
 
+import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.activity.domain.repository.FakeActivityRepository
 import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
@@ -49,5 +50,21 @@ class ActivityInteractorTest {
 
         interactor.markAllRead()
         assertEquals(0, interactor.unreadCount.value)
+    }
+
+    @Test
+    fun `an event is marked read once, and unread again when the server was not told`() = runTest {
+        activity.events = listOf(testEvent("e1"), testEvent("e2"))
+        interactor.check()
+
+        interactor.markRead("e1")
+        interactor.markRead("e1")
+        assertEquals(1, interactor.unreadCount.value)
+        assertEquals(setOf("e1"), interactor.readIds.value)
+
+        activity.markReadFailure = ApiResult.Failure(ApiError.Network)
+        interactor.markRead("e2")
+        assertEquals(1, interactor.unreadCount.value)
+        assertEquals(setOf("e1"), interactor.readIds.value)
     }
 }

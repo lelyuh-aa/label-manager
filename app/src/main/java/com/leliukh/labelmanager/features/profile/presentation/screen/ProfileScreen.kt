@@ -124,20 +124,22 @@ private fun ProfileContent(
         )
 
         GroupedItem(position = GroupPosition.First) {
-            ListRow(
+            SwitchRow(
+                title = stringResource(R.string.profile_favorite_alerts),
+                hint = stringResource(R.string.profile_favorite_alerts_hint),
+                icon = AppIcons.Star,
+                isChecked = state.isFavoriteAlertsEnabled,
+                onToggle = { onAction(ProfileViewAction.FavoriteAlertsToggled(it)) },
+            )
+        }
+
+        GroupedItem(position = GroupPosition.Middle) {
+            SwitchRow(
                 title = stringResource(R.string.profile_sale_alerts),
-                subtitle = { RowSubtitle(stringResource(R.string.profile_sale_alerts_hint)) },
-                leading = { RowIcon(AppIcons.Bell) },
-                trailing = {
-                    Switch(
-                        checked = state.isSaleAlertsEnabled,
-                        onCheckedChange = { onAction(ProfileViewAction.SaleAlertsToggled(it)) },
-                        colors = SwitchDefaults.colors(
-                            checkedTrackColor = AppThemeWrapper.colors.accent,
-                            uncheckedTrackColor = AppThemeWrapper.colors.fill,
-                        ),
-                    )
-                },
+                hint = stringResource(R.string.profile_sale_alerts_hint),
+                icon = AppIcons.Bell,
+                isChecked = state.isSaleAlertsEnabled,
+                onToggle = { onAction(ProfileViewAction.SaleAlertsToggled(it)) },
             )
         }
 
@@ -344,6 +346,31 @@ private fun SignOutSheet(state: ProfileViewState, onAction: (ProfileViewAction) 
 }
 
 @Composable
+private fun SwitchRow(
+    title: String,
+    hint: String,
+    icon: ImageVector,
+    isChecked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    ListRow(
+        title = title,
+        subtitle = { RowSubtitle(hint) },
+        leading = { RowIcon(icon) },
+        trailing = {
+            Switch(
+                checked = isChecked,
+                onCheckedChange = onToggle,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = AppThemeWrapper.colors.accent,
+                    uncheckedTrackColor = AppThemeWrapper.colors.fill,
+                ),
+            )
+        },
+    )
+}
+
+@Composable
 private fun RowIcon(icon: ImageVector) {
     Box(
         modifier = Modifier
@@ -395,6 +422,15 @@ private fun ProfilePreview() {
 @Composable
 private fun ProfileDarkPreview() {
     ProfilePreviewSurface(state = previewState.copy(themeMode = ThemeMode.Dark), darkTheme = true)
+}
+
+@Preview(name = "Profile, favorite alerts only", widthDp = 412, heightDp = 917)
+@Composable
+private fun ProfileFavoriteAlertsOnlyPreview() {
+    ProfilePreviewSurface(
+        state = previewState.copy(isSaleAlertsEnabled = false),
+        darkTheme = false,
+    )
 }
 
 @Preview(name = "Profile, sign out", widthDp = 412, heightDp = 917)

@@ -265,6 +265,9 @@
     <string name="activity_empty_message">Hier erscheinen die Deals und Angebote deines Labels und Neuigkeiten zu deinen Favoriten. Biete einen Künstler an oder kaufe einen, um loszulegen.</string>
     <string name="activity_error_title">Aktivität konnte nicht geladen werden</string>
 
+    <string name="notification_channel_favorites">Favoriten</string>
+    <string name="notification_channel_favorites_description">Wenn einer deiner Favoriten angeboten, verkauft oder zurückgezogen wird</string>
+    <string name="notification_favorite_listed_text">Angeboten von %1$s · Preis %2$s</string>
     <string name="notification_channel_sales">Künstlerverkäufe</string>
     <string name="notification_channel_sales_description">Wenn ein konkurrierendes Label einen deiner Künstler kauft</string>
     <string name="notification_sale_title">%1$s hat %2$s gekauft</string>
@@ -274,6 +277,8 @@
     <string name="profile_signed_in">Angemeldet</string>
     <string name="profile_roster_value">%1$s Roster-Wert</string>
     <string name="profile_preferences">Einstellungen</string>
+    <string name="profile_favorite_alerts">Favoriten-Benachrichtigungen</string>
+    <string name="profile_favorite_alerts_hint">Eine Benachrichtigung, wenn ein Favorit angeboten, verkauft oder zurückgezogen wird</string>
     <string name="profile_sale_alerts">Verkaufsbenachrichtigungen</string>
     <string name="profile_sale_alerts_hint">Eine Benachrichtigung, wenn ein konkurrierendes Label deinen Künstler kauft</string>
     <string name="profile_appearance">Darstellung</string>

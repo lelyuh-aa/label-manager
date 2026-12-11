@@ -9,7 +9,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.leliukh.labelmanager.features.activity.data.worker.AlertsCheckWorker
 import com.leliukh.labelmanager.features.activity.domain.interactor.AlertsInteractor
-import com.leliukh.labelmanager.features.activity.presentation.notification.SaleNotifier
+import com.leliukh.labelmanager.features.activity.presentation.notification.SystemAlertNotifier
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ class LabelManagerApp : Application(), Configuration.Provider {
     lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
-    lateinit var saleNotifier: SaleNotifier
+    lateinit var alertNotifier: SystemAlertNotifier
 
     @Inject
     lateinit var favoritesInteractor: FavoritesInteractor
@@ -44,7 +44,7 @@ class LabelManagerApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        saleNotifier.createChannel()
+        alertNotifier.createChannels()
         AlertsCheckWorker.schedule(this)
         applicationScope.launch { favoritesInteractor.followSession() }
         applicationScope.launch { alertsInteractor.followSession() }

@@ -268,6 +268,9 @@
     <string name="activity_empty_message">Aquí aparecen los contratos y ofertas de tu sello y las novedades de tus favoritos. Pon un artista en el mercado o compra uno para empezar.</string>
     <string name="activity_error_title">No se pudo cargar la actividad</string>
 
+    <string name="notification_channel_favorites">Favoritos</string>
+    <string name="notification_channel_favorites_description">Cuando un artista de tus favoritos sale al mercado, se vende o se retira</string>
+    <string name="notification_favorite_listed_text">Oferta de %1$s · Precio %2$s</string>
     <string name="notification_channel_sales">Ventas de artistas</string>
     <string name="notification_channel_sales_description">Cuando un sello rival compra uno de tus artistas</string>
     <string name="notification_sale_title">%1$s compró a %2$s</string>
@@ -277,6 +280,8 @@
     <string name="profile_signed_in">Sesión iniciada</string>
     <string name="profile_roster_value">%1$s de valor del roster</string>
     <string name="profile_preferences">Preferencias</string>
+    <string name="profile_favorite_alerts">Avisos de favoritos</string>
+    <string name="profile_favorite_alerts_hint">Un aviso cuando un favorito sale al mercado, se vende o se retira</string>
     <string name="profile_sale_alerts">Avisos de ventas</string>
     <string name="profile_sale_alerts_hint">Un aviso cuando un sello rival compra a tu artista</string>
     <string name="profile_appearance">Apariencia</string>

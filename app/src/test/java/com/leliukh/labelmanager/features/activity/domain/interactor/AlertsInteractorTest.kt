@@ -145,6 +145,23 @@ class AlertsInteractorTest {
     }
 
     @Test
+    fun `turning favorite alerts off keeps sale alerts and drops the favorites for good`() =
+        runTest {
+            interactor.announceNew()
+            settings.setFavoriteAlertsEnabled(false)
+
+            happens(
+                testEvent("f-listed", ActivityType.FavoriteListed, at = "2026-10-26T10:01:00Z"),
+                testEvent("sold", ActivityType.ArtistSold, at = "2026-10-26T10:02:00Z"),
+            )
+            interactor.announceNew()
+            settings.setFavoriteAlertsEnabled(true)
+            interactor.announceNew()
+
+            assertEquals(listOf("sold"), announced)
+        }
+
+    @Test
     fun `events read in the app are not announced`() = runTest {
         interactor.announceNew()
 

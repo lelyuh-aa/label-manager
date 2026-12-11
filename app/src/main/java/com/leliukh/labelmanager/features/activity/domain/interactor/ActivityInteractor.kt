@@ -34,9 +34,13 @@ class ActivityInteractor @Inject constructor(
 ) {
 
     private val mutableUnreadCount = MutableStateFlow(0)
+    private val mutableReadIds = MutableStateFlow(emptySet<String>())
 
     /** Unread events as of the last check. */
     val unreadCount: StateFlow<Int> = mutableUnreadCount.asStateFlow()
+
+    /** Events marked read one by one, also those a loaded page still has as unread. */
+    val readIds: StateFlow<Set<String>> = mutableReadIds.asStateFlow()
 
     /** @return the events page by page */
     fun events(): Flow<PagingData<ActivityEvent>> = activityRepository.events()
@@ -83,13 +87,20 @@ class ActivityInteractor @Inject constructor(
     }
 
     /**
-     * Marks one unread event read and takes it off [unreadCount].
+     * Marks one unread event read and takes it off [unreadCount]. It is in [readIds] at once and
+     * leaves them again when the server could not be told.
      *
      * @param eventId the event
      */
     suspend fun markRead(eventId: String): ApiResult<Unit> {
+        if (eventId in mutableReadIds.value) return ApiResult.Success(Unit)
+        mutableReadIds.update { it + eventId }
         val result = activityRepository.markRead(eventId)
-        result.onSuccess { mutableUnreadCount.update { (it - 1).coerceAtLeast(0) } }
+        when (result) {
+            is ApiResult.Success -> mutableUnreadCount.update { (it - 1).coerceAtLeast(0) }
+
+            is ApiResult.Failure -> mutableReadIds.update { it - eventId }
+        }
         return result
     }
 

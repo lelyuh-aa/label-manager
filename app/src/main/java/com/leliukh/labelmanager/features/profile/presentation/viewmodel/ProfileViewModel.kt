@@ -60,6 +60,7 @@ class ProfileViewModel @Inject constructor(
             artistCount = label?.artists?.size ?: 0,
             rosterValue = label?.value ?: 0,
             themeMode = settings.themeMode,
+            isFavoriteAlertsEnabled = settings.isFavoriteAlertsEnabled,
             isSaleAlertsEnabled = settings.isSaleAlertsEnabled,
             isSignOutConfirmOpen = signOut.isConfirmOpen,
             isSigningOut = signOut.isRunning,
@@ -82,6 +83,10 @@ class ProfileViewModel @Inject constructor(
 
             is ProfileViewAction.ThemeChosen ->
                 viewModelScope.launch { settingsRepository.setThemeMode(action.mode) }
+
+            is ProfileViewAction.FavoriteAlertsToggled -> viewModelScope.launch {
+                settingsRepository.setFavoriteAlertsEnabled(action.isEnabled)
+            }
 
             is ProfileViewAction.SaleAlertsToggled ->
                 viewModelScope.launch { settingsRepository.setSaleAlertsEnabled(action.isEnabled) }
@@ -122,6 +127,7 @@ class ProfileViewModel @Inject constructor(
  * @property artistCount number of artists
  * @property rosterValue sum of the artists' values
  * @property themeMode the chosen palette
+ * @property isFavoriteAlertsEnabled whether news about favorites is announced
  * @property isSaleAlertsEnabled whether sales are announced
  * @property isSignOutConfirmOpen whether the sign-out confirmation is shown
  * @property isSigningOut whether signing out is in progress
@@ -134,6 +140,7 @@ data class ProfileViewState(
     val artistCount: Int = 0,
     val rosterValue: Long = 0,
     val themeMode: ThemeMode = ThemeMode.System,
+    val isFavoriteAlertsEnabled: Boolean = true,
     val isSaleAlertsEnabled: Boolean = true,
     val isSignOutConfirmOpen: Boolean = false,
     val isSigningOut: Boolean = false,
@@ -147,6 +154,9 @@ sealed interface ProfileViewAction {
 
     /** @property mode the chosen palette */
     data class ThemeChosen(val mode: ThemeMode) : ProfileViewAction
+
+    /** @property isEnabled the new state of the switch */
+    data class FavoriteAlertsToggled(val isEnabled: Boolean) : ProfileViewAction
 
     /** @property isEnabled the new state of the switch */
     data class SaleAlertsToggled(val isEnabled: Boolean) : ProfileViewAction

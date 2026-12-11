@@ -271,6 +271,9 @@
     <string name="activity_empty_message">Здесь появятся сделки и объявления вашего лейбла и новости об артистах из избранного. Выставьте артиста на рынок или купите кого-нибудь, чтобы начать.</string>
     <string name="activity_error_title">Не удалось загрузить события</string>
 
+    <string name="notification_channel_favorites">Избранное</string>
+    <string name="notification_channel_favorites_description">Когда артиста из избранного выставляют на рынок, покупают или снимают с рынка</string>
+    <string name="notification_favorite_listed_text">Выставил лейбл %1$s · Цена %2$s</string>
     <string name="notification_channel_sales">Продажи артистов</string>
     <string name="notification_channel_sales_description">Когда лейбл-конкурент покупает вашего артиста</string>
     <string name="notification_sale_title">%1$s купил %2$s</string>
@@ -280,6 +283,8 @@
     <string name="profile_signed_in">Вы вошли</string>
     <string name="profile_roster_value">Стоимость ростера %1$s</string>
     <string name="profile_preferences">Настройки</string>
+    <string name="profile_favorite_alerts">Уведомления об избранном</string>
+    <string name="profile_favorite_alerts_hint">Уведомление, когда артиста из избранного выставляют на рынок, покупают или снимают с рынка</string>
     <string name="profile_sale_alerts">Уведомления о продажах</string>
     <string name="profile_sale_alerts_hint">Уведомление, когда лейбл-конкурент покупает вашего артиста</string>
     <string name="profile_appearance">Оформление</string>

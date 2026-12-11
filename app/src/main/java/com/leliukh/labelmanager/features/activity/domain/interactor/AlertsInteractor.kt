@@ -104,7 +104,7 @@ class AlertsInteractor @Inject constructor(
      * @param events new events, newest first
      */
     private suspend fun announce(events: List<ActivityEvent>) {
-        val areSalesOn = settingsRepository.settings.first().isSaleAlertsEnabled
+        val settings = settingsRepository.settings.first()
         val favoriteStates = if (events.any { it.type.isAboutFavorite }) {
             favoritesInteractor.refresh()
             favoritesInteractor.favoriteStates().first()
@@ -115,9 +115,10 @@ class AlertsInteractor @Inject constructor(
             .filter { !it.isRead }
             .filter { event ->
                 when {
-                    event.type.isAboutFavorite -> favoriteStates[event.artistId] != false
+                    event.type.isAboutFavorite ->
+                        settings.isFavoriteAlertsEnabled && favoriteStates[event.artistId] != false
 
-                    event.type == ActivityType.ArtistSold -> areSalesOn
+                    event.type == ActivityType.ArtistSold -> settings.isSaleAlertsEnabled
 
                     else -> false
                 }

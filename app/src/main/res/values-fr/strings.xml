@@ -268,6 +268,9 @@
     <string name="activity_empty_message">Les contrats et annonces de votre label et les nouvelles de vos favoris apparaissent ici. Mettez un artiste sur le marché ou achetez-en un pour commencer.</string>
     <string name="activity_error_title">Impossible de charger l’activité</string>
 
+    <string name="notification_channel_favorites">Favoris</string>
+    <string name="notification_channel_favorites_description">Quand un artiste de vos favoris est mis en vente, vendu ou retiré du marché</string>
+    <string name="notification_favorite_listed_text">Annonce de %1$s · Prix %2$s</string>
     <string name="notification_channel_sales">Ventes d’artistes</string>
     <string name="notification_channel_sales_description">Quand un label rival achète l’un de vos artistes</string>
     <string name="notification_sale_title">%1$s a acheté %2$s</string>
@@ -277,6 +280,8 @@
     <string name="profile_signed_in">Connecté</string>
     <string name="profile_roster_value">%1$s de valeur du roster</string>
     <string name="profile_preferences">Préférences</string>
+    <string name="profile_favorite_alerts">Alertes de favoris</string>
+    <string name="profile_favorite_alerts_hint">Une notification quand un favori est mis en vente, vendu ou retiré du marché</string>
     <string name="profile_sale_alerts">Alertes de vente</string>
     <string name="profile_sale_alerts_hint">Une notification quand un label rival achète votre artiste</string>
     <string name="profile_appearance">Apparence</string>

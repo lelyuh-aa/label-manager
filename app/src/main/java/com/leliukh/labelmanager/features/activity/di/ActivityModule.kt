@@ -8,7 +8,7 @@ import com.leliukh.labelmanager.features.activity.data.storage.AlertRepositoryIm
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivityRepository
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertRepository
-import com.leliukh.labelmanager.features.activity.presentation.notification.SaleNotifier
+import com.leliukh.labelmanager.features.activity.presentation.notification.SystemAlertNotifier
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,7 +38,7 @@ object ActivityModule {
     }
 
     @Provides
-    fun provideAlertNotifier(saleNotifier: SaleNotifier): AlertNotifier = saleNotifier
+    fun provideAlertNotifier(notifier: SystemAlertNotifier): AlertNotifier = notifier
 
     @Provides
     @Singleton
