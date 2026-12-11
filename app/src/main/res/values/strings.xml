@@ -308,4 +308,30 @@
     <string name="favorites_rejected_add">%1$s couldn\'t be added to favorites.</string>
     <string name="favorites_rejected_remove">%1$s couldn\'t be removed from favorites.</string>
     <string name="common_ok">OK</string>
+
+    <!-- Rating -->
+    <string name="rating_title">Rating</string>
+    <string name="rating_overall">Overall</string>
+    <string name="rating_net_worth">Net worth</string>
+    <string name="rating_trading_profit">Profit</string>
+    <string name="rating_activity">Activity</string>
+    <string name="rating_updated">Updated %1$s</string>
+    <string name="rating_updated_now">Updated just now</string>
+    <string name="rating_you">You</string>
+    <string name="rating_new">New</string>
+    <string name="rating_unchanged">No change</string>
+    <string name="rating_idle">No deals this week</string>
+    <string name="rating_free_place">Free place</string>
+    <string name="rating_free_place_hint">Make a deal</string>
+    <string name="rating_empty_title">No deals this week</string>
+    <string name="rating_empty_message">Be the first! Buy or sell an artist to take first place.</string>
+    <string name="rating_error_title">Couldn’t load the rating</string>
+    <plurals name="rating_deals">
+        <item quantity="one">%d deal</item>
+        <item quantity="other">%d deals</item>
+    </plurals>
+    <plurals name="rating_points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
 </resources>

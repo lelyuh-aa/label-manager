@@ -308,4 +308,30 @@
     <string name="favorites_rejected_add">%1$s konnte nicht zu den Favoriten hinzugefügt werden.</string>
     <string name="favorites_rejected_remove">%1$s konnte nicht aus den Favoriten entfernt werden.</string>
     <string name="common_ok">OK</string>
+
+    <!-- Rating -->
+    <string name="rating_title">Rangliste</string>
+    <string name="rating_overall">Gesamt</string>
+    <string name="rating_net_worth">Vermögen</string>
+    <string name="rating_trading_profit">Gewinn</string>
+    <string name="rating_activity">Aktivität</string>
+    <string name="rating_updated">Aktualisiert %1$s</string>
+    <string name="rating_updated_now">Gerade aktualisiert</string>
+    <string name="rating_you">Du</string>
+    <string name="rating_new">Neu</string>
+    <string name="rating_unchanged">Unverändert</string>
+    <string name="rating_idle">Keine Deals diese Woche</string>
+    <string name="rating_free_place">Freier Platz</string>
+    <string name="rating_free_place_hint">Mach einen Deal</string>
+    <string name="rating_empty_title">Keine Deals diese Woche</string>
+    <string name="rating_empty_message">Sei der Erste! Kaufe oder verkaufe einen Künstler und hol dir Platz eins.</string>
+    <string name="rating_error_title">Die Rangliste konnte nicht geladen werden</string>
+    <plurals name="rating_deals">
+        <item quantity="one">%d Deal</item>
+        <item quantity="other">%d Deals</item>
+    </plurals>
+    <plurals name="rating_points">
+        <item quantity="one">%d Punkt</item>
+        <item quantity="other">%d Punkte</item>
+    </plurals>
 </resources>

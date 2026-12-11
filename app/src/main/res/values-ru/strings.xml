@@ -314,4 +314,34 @@
     <string name="favorites_rejected_add">Не удалось добавить %1$s в избранное.</string>
     <string name="favorites_rejected_remove">Не удалось убрать %1$s из избранного.</string>
     <string name="common_ok">ОК</string>
+
+    <!-- Rating -->
+    <string name="rating_title">Рейтинг</string>
+    <string name="rating_overall">Общий</string>
+    <string name="rating_net_worth">Капитал</string>
+    <string name="rating_trading_profit">Прибыль</string>
+    <string name="rating_activity">Активность</string>
+    <string name="rating_updated">Обновлено %1$s</string>
+    <string name="rating_updated_now">Обновлено только что</string>
+    <string name="rating_you">Вы</string>
+    <string name="rating_new">Новый</string>
+    <string name="rating_unchanged">Без изменений</string>
+    <string name="rating_idle">Нет сделок за неделю</string>
+    <string name="rating_free_place">Свободно</string>
+    <string name="rating_free_place_hint">Заключите сделку</string>
+    <string name="rating_empty_title">Нет сделок за неделю</string>
+    <string name="rating_empty_message">Станьте первым! Купите или продайте артиста, чтобы занять первое место.</string>
+    <string name="rating_error_title">Не удалось загрузить рейтинг</string>
+    <plurals name="rating_deals">
+        <item quantity="one">%d сделка</item>
+        <item quantity="few">%d сделки</item>
+        <item quantity="many">%d сделок</item>
+        <item quantity="other">%d сделки</item>
+    </plurals>
+    <plurals name="rating_points">
+        <item quantity="one">%d балл</item>
+        <item quantity="few">%d балла</item>
+        <item quantity="many">%d баллов</item>
+        <item quantity="other">%d балла</item>
+    </plurals>
 </resources>

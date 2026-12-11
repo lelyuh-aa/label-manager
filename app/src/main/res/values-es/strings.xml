@@ -311,4 +311,32 @@
     <string name="favorites_rejected_add">No se pudo añadir a %1$s a favoritos.</string>
     <string name="favorites_rejected_remove">No se pudo quitar a %1$s de favoritos.</string>
     <string name="common_ok">OK</string>
+
+    <!-- Rating -->
+    <string name="rating_title">Clasificación</string>
+    <string name="rating_overall">General</string>
+    <string name="rating_net_worth">Patrimonio</string>
+    <string name="rating_trading_profit">Beneficio</string>
+    <string name="rating_activity">Actividad</string>
+    <string name="rating_updated">Actualizado %1$s</string>
+    <string name="rating_updated_now">Actualizado ahora mismo</string>
+    <string name="rating_you">Tú</string>
+    <string name="rating_new">Nuevo</string>
+    <string name="rating_unchanged">Sin cambios</string>
+    <string name="rating_idle">Sin contratos esta semana</string>
+    <string name="rating_free_place">Puesto libre</string>
+    <string name="rating_free_place_hint">Cierra un contrato</string>
+    <string name="rating_empty_title">Sin contratos esta semana</string>
+    <string name="rating_empty_message">¡Sé el primero! Compra o vende un artista para ocupar el primer puesto.</string>
+    <string name="rating_error_title">No se pudo cargar la clasificación</string>
+    <plurals name="rating_deals">
+        <item quantity="one">%d contrato</item>
+        <item quantity="other">%d contratos</item>
+        <item quantity="many">%d de contratos</item>
+    </plurals>
+    <plurals name="rating_points">
+        <item quantity="one">%d punto</item>
+        <item quantity="other">%d puntos</item>
+        <item quantity="many">%d de puntos</item>
+    </plurals>
 </resources>
