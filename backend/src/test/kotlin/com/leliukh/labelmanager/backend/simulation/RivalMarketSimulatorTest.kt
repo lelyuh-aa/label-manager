@@ -2,8 +2,11 @@ package com.leliukh.labelmanager.backend.simulation
 
 import com.leliukh.labelmanager.backend.SimulationConfig
 import com.leliukh.labelmanager.backend.domain.models.ActivityType
+import com.leliukh.labelmanager.backend.domain.models.Deal
+import com.leliukh.labelmanager.backend.domain.rules.RatingRules
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -181,6 +184,54 @@ class RivalMarketSimulatorTest {
         assertTrue(fixture.dealCount() - dealsBefore <= 5)
     }
 
+    /** Two rivals can only trade with each other, so every second deal of an artist is a return. */
+    @Test
+    fun `rivals buy an artist back only after 30 days`() = runTest {
+        val fixture = ServicesFixture()
+        val simulator =
+            fixture.simulator(SimulationConfig(rivalLabelCount = 2, historicalDeals = 0))
+        simulator.catchUp()
+
+        repeat(45 * 8) {
+            fixture.clock.advanceBy(3.hours)
+            simulator.catchUp()
+        }
+
+        val returnTimes = fixture.returnTimes()
+        assertTrue(returnTimes.isNotEmpty())
+        assertTrue(returnTimes.all { it >= RatingRules.RETURN_WINDOW })
+    }
+
+    @Test
+    fun `a rival does not buy back artists it sold to a user`() = runTest {
+        val fixture = ServicesFixture()
+        val simulator =
+            fixture.simulator(
+                SimulationConfig(rivalLabelCount = 2, initialListings = 0, historicalDeals = 0)
+            )
+        simulator.catchUp()
+        val user = fixture.register("user").user.labelId
+        val (formerOwner, otherRival) =
+            fixture.store.read { allLabels().filter { !it.isUserOwned } }
+        val artistIds = fixture.store.read { artistsOfLabel(formerOwner.id).take(5).map { it.id } }
+        artistIds.forEach { artistId ->
+            val offer = fixture.market.createListing(formerOwner.id, artistId, 100_000)
+            fixture.market.purchase(user, offer.listing.id)
+            fixture.market.createListing(user, artistId, 100_000)
+        }
+
+        fixture.clock.advanceBy(3.hours)
+        simulator.catchUp()
+
+        val buyerIds =
+            fixture.store.read {
+                artistIds.flatMap(::dealsOfArtist).filter { it.fromLabelId == user }.map {
+                    it.toLabelId
+                }
+            }
+        assertEquals(List(5) { otherRival.id }, buyerIds)
+    }
+
     @Test
     fun `the same seed and clock give the same market`() = runTest {
         val first = ServicesFixture(seed = 3)
@@ -225,6 +276,18 @@ class RivalMarketSimulatorTest {
                 ),
             config = config,
         )
+
+    /** For every artist who came back to a label: the time since that label last sold them. */
+    private suspend fun ServicesFixture.returnTimes(): List<Duration> {
+        val deals: List<Deal> = store.read { allArtists().flatMap { dealsOfArtist(it.id) } }
+        return deals.mapNotNull { back ->
+            deals
+                .filter { it.artistId == back.artistId && it.fromLabelId == back.toLabelId }
+                .filter { it.signedAt < back.signedAt }
+                .maxOfOrNull { it.signedAt }
+                ?.let { back.signedAt - it }
+        }
+    }
 
     private suspend fun ServicesFixture.dealCount(): Int = store.read {
         allLabels().flatMap { artistsOfLabel(it.id) }.sumOf { dealsOfArtist(it.id).size }

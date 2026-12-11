@@ -142,7 +142,8 @@ A market with one user would be empty, so the backend runs rival labels.
 - **Every 2 simulated minutes** — a rival may list an artist at 95–160 % of its value; rivals may buy
   each other's listings; every user listing older than 4 minutes may catch a rival's interest. The
   chance falls as the asking price rises above the market value and is zero above twice the value.
-  Rivals never pay more than their budget.
+  Rivals never pay more than their budget and do not buy back an artist they sold less than 30 days
+  ago, so they cannot make the ratings ignore a user's deals by accident.
 - **Same rules** — every deal goes through `DealExecutor`, exactly like a user's purchase, so the
   user gets the money, the activity event and the value increase as in any other sale, and hears when
   a rival lists, sells or withdraws a favorite.
