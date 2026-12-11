@@ -146,6 +146,27 @@ class RivalMarketSimulatorTest {
         )
     }
 
+    /** With every artist on the market, all of them are withdrawn in the same tick. */
+    @Test
+    fun `an artist is never withdrawn and listed again in the same moment`() = runTest {
+        repeat(20) { seed ->
+            val fixture = ServicesFixture(seed)
+            val simulator = fixture.simulator(SimulationConfig(maxCatchUpTicks = 1))
+            simulator.catchUp()
+            fixture.store.write {
+                allLabels()
+                    .flatMap { artistsOfLabel(it.id) }
+                    .filter { findListingOfArtist(it.id) == null }
+                    .forEach { with(fixture.executor) { list(it, 1_000_000, fixture.clock.now) } }
+            }
+
+            fixture.clock.advanceBy(5.days)
+            simulator.catchUp()
+
+            assertTrue(fixture.store.read { allListings() }.isEmpty())
+        }
+    }
+
     @Test
     fun `a long pause replays a capped number of ticks`() = runTest {
         val fixture = ServicesFixture()

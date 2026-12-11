@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import com.leliukh.labelmanager.features.activity.data.api.ActivityApi
 import com.leliukh.labelmanager.features.activity.data.repository.ActivityRepositoryImpl
-import com.leliukh.labelmanager.features.activity.data.storage.SaleAlertRepositoryImpl
+import com.leliukh.labelmanager.features.activity.data.storage.AlertRepositoryImpl
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivityRepository
-import com.leliukh.labelmanager.features.activity.domain.repository.SaleAlertRepository
+import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
+import com.leliukh.labelmanager.features.activity.domain.repository.AlertRepository
+import com.leliukh.labelmanager.features.activity.presentation.notification.SaleNotifier
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,10 +32,13 @@ object ActivityModule {
 
     @Provides
     @Singleton
-    fun provideSaleAlertRepository(@ApplicationContext context: Context): SaleAlertRepository {
+    fun provideAlertRepository(@ApplicationContext context: Context): AlertRepository {
         val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        return SaleAlertRepositoryImpl(preferences)
+        return AlertRepositoryImpl(preferences)
     }
+
+    @Provides
+    fun provideAlertNotifier(saleNotifier: SaleNotifier): AlertNotifier = saleNotifier
 
     @Provides
     @Singleton

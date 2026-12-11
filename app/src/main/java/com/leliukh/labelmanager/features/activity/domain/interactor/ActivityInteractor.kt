@@ -1,14 +1,12 @@
 package com.leliukh.labelmanager.features.activity.domain.interactor
 
 import androidx.paging.PagingData
+import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.core.network.domain.ApiResult
-import com.leliukh.labelmanager.core.network.domain.map
 import com.leliukh.labelmanager.core.network.domain.onSuccess
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
-import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
+import com.leliukh.labelmanager.features.activity.domain.repository.ActivityPage
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivityRepository
-import com.leliukh.labelmanager.features.activity.domain.repository.LatestActivity
-import com.leliukh.labelmanager.features.activity.domain.repository.SaleAlertRepository
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,8 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
-
-private const val LATEST_LIMIT = 20
+import kotlin.time.Instant
 
 /**
  * The label's activity feed and its unread count.
@@ -29,13 +26,11 @@ private const val LATEST_LIMIT = 20
  *
  * @param activityRepository the activity endpoints
  * @param labelRepository the cached label
- * @param saleAlertRepository which sales were already announced
  */
 @Singleton
 class ActivityInteractor @Inject constructor(
     private val activityRepository: ActivityRepository,
     private val labelRepository: LabelRepository,
-    private val saleAlertRepository: SaleAlertRepository,
 ) {
 
     private val mutableUnreadCount = MutableStateFlow(0)
@@ -51,31 +46,40 @@ class ActivityInteractor @Inject constructor(
      *
      * @return the newest events
      */
-    suspend fun check(): ApiResult<LatestActivity> {
-        val result = activityRepository.latest(LATEST_LIMIT)
-        result.onSuccess { latest ->
-            if (latest.unreadCount > mutableUnreadCount.value) labelRepository.refreshLabel()
-            mutableUnreadCount.value = latest.unreadCount
-        }
-        return result
-    }
+    suspend fun check(): ApiResult<ActivityPage> = newestPage(ApiQuery.DEFAULT_LIMIT)
 
     /**
-     * Checks the feed for sales of the user's artists that were not announced yet. The first
-     * check after installing only remembers where the feed is, so old sales are not announced.
+     * Reads the feed back to a moment, however many pages that takes, and updates [unreadCount].
      *
-     * @return unread sales since the last check, oldest first
+     * @param since the moment, inclusive; null reads the newest page only
+     * @return the events since then, newest first; a failure when any page could not be loaded
      */
-    suspend fun newSales(): ApiResult<List<ActivityEvent>> {
-        val lastAlertedAt = saleAlertRepository.lastAlertedAt()
-        return check().map { latest ->
-            latest.events.firstOrNull()?.let { saleAlertRepository.setLastAlertedAt(it.occurredAt) }
-            if (lastAlertedAt == null) return@map emptyList()
-            latest.events
-                .filter { it.type == ActivityType.ArtistSold && !it.isRead }
-                .filter { it.occurredAt > lastAlertedAt }
-                .reversed()
+    suspend fun eventsSince(since: Instant?): ApiResult<List<ActivityEvent>> {
+        val events = mutableListOf<ActivityEvent>()
+        var result = newestPage(ApiQuery.MAX_LIMIT)
+        while (true) {
+            val page = when (result) {
+                is ApiResult.Success -> result.data
+
+                is ApiResult.Failure -> return result
+            }
+            events += page.events
+            val oldest = events.lastOrNull()
+            val isReached = since == null || (oldest != null && oldest.occurredAt < since)
+            val cursor = page.nextCursor
+            if (isReached || cursor == null) break
+            result = activityRepository.page(cursor, ApiQuery.MAX_LIMIT)
         }
+        return ApiResult.Success(events.filter { since == null || it.occurredAt >= since })
+    }
+
+    private suspend fun newestPage(limit: Int): ApiResult<ActivityPage> {
+        val result = activityRepository.page(cursor = null, limit = limit)
+        result.onSuccess { page ->
+            if (page.unreadCount > mutableUnreadCount.value) labelRepository.refreshLabel()
+            mutableUnreadCount.value = page.unreadCount
+        }
+        return result
     }
 
     /**

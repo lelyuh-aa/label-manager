@@ -1,0 +1,220 @@
+package com.leliukh.labelmanager.features.activity.domain.interactor
+
+import com.leliukh.labelmanager.core.network.domain.ApiResult
+import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
+import com.leliukh.labelmanager.core.session.domain.repository.testSession
+import com.leliukh.labelmanager.core.settings.domain.repository.FakeSettingsRepository
+import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
+import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
+import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
+import com.leliukh.labelmanager.features.activity.domain.repository.FakeActivityRepository
+import com.leliukh.labelmanager.features.activity.domain.repository.FakeAlertRepository
+import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
+import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
+import com.leliukh.labelmanager.features.favorites.domain.repository.failedRefresh
+import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
+import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class AlertsInteractorTest {
+
+    private val sessions = FakeSessionRepository(testSession())
+    private val settings = FakeSettingsRepository()
+    private val activity = FakeActivityRepository()
+    private val favorites = FakeFavoritesRepository()
+    private val alerts = FakeAlertRepository()
+    private val announced = mutableListOf<String>()
+    private val interactor = AlertsInteractor(
+        sessionRepository = sessions,
+        settingsRepository = settings,
+        activityInteractor = ActivityInteractor(activity, FakeLabelRepository()),
+        favoritesInteractor = favoritesInteractor(sessions, favorites),
+        alertRepository = alerts,
+        notifier = object : AlertNotifier {
+            override fun notify(event: ActivityEvent) {
+                announced += event.id
+            }
+        },
+    )
+
+    @Test
+    fun `the first check stays quiet about what is already in the feed`() = runTest {
+        happens(testEvent("e1"), testEvent("e2", ActivityType.FavoriteListed))
+
+        interactor.announceNew()
+        interactor.announceNew()
+
+        assertTrue(announced.isEmpty())
+    }
+
+    @Test
+    fun `the first event ever is announced`() = runTest {
+        interactor.announceNew()
+
+        happens(testEvent("e1", ActivityType.FavoriteListed))
+        interactor.announceNew()
+
+        assertEquals(listOf("e1"), announced)
+    }
+
+    @Test
+    fun `sales and every favorite event are announced once, oldest first`() = runTest {
+        interactor.announceNew()
+
+        happens(
+            testEvent("sold", ActivityType.ArtistSold, at = "2026-10-26T10:01:00Z"),
+            testEvent("own-1", ActivityType.ArtistListed, at = "2026-10-26T10:02:00Z"),
+            testEvent("own-2", ActivityType.ArtistBought, at = "2026-10-26T10:03:00Z"),
+            testEvent("f-listed", ActivityType.FavoriteListed, at = "2026-10-26T10:04:00Z"),
+            testEvent("f-sold", ActivityType.FavoriteSold, at = "2026-10-26T10:05:00Z"),
+            testEvent("f-unlisted", ActivityType.FavoriteUnlisted, at = "2026-10-26T10:06:00Z"),
+        )
+        interactor.announceNew()
+        interactor.announceNew()
+
+        assertEquals(listOf("sold", "f-listed", "f-sold", "f-unlisted"), announced)
+    }
+
+    @Test
+    fun `nothing is lost in a batch of several pages`() = runTest {
+        interactor.announceNew()
+        val start = Instant.parse("2026-10-26T10:00:00Z")
+        val batch = Array(130) {
+            testEvent("e$it", ActivityType.FavoriteListed, at = (start + it.seconds).toString())
+        }
+
+        happens(*batch)
+        interactor.announceNew()
+
+        assertEquals(List(130) { "e$it" }, announced)
+    }
+
+    @Test
+    fun `an interrupted reading announces nothing and the next check everything`() = runTest {
+        interactor.announceNew()
+        happens(*Array(60) { testEvent("e$it", ActivityType.FavoriteListed) })
+
+        activity.failingPage = 1
+        assertTrue(interactor.announceNew() is ApiResult.Failure)
+        assertTrue(announced.isEmpty())
+
+        activity.failingPage = null
+        interactor.announceNew()
+        assertEquals(60, announced.toSet().size)
+        assertEquals(60, announced.size)
+    }
+
+    @Test
+    fun `an event that reaches the feed late with the same or an earlier time is announced`() =
+        runTest {
+            interactor.announceNew()
+            happens(testEvent("e1", ActivityType.FavoriteListed, at = "2026-10-26T10:00:30Z"))
+            interactor.announceNew()
+
+            activity.events += listOf(
+                testEvent("same", ActivityType.FavoriteListed, at = "2026-10-26T10:00:30Z"),
+                testEvent("late", ActivityType.FavoriteListed, at = "2026-10-26T10:00:10Z"),
+            )
+            interactor.announceNew()
+
+            assertEquals(listOf("e1", "late", "same"), announced)
+        }
+
+    @Test
+    fun `turning sale alerts off keeps favorite alerts and drops the sales for good`() = runTest {
+        interactor.announceNew()
+        settings.setSaleAlertsEnabled(false)
+
+        happens(
+            testEvent("sold", ActivityType.ArtistSold, at = "2026-10-26T10:01:00Z"),
+            testEvent("f-listed", ActivityType.FavoriteListed, at = "2026-10-26T10:02:00Z"),
+        )
+        interactor.announceNew()
+        settings.setSaleAlertsEnabled(true)
+        interactor.announceNew()
+
+        assertEquals(listOf("f-listed"), announced)
+    }
+
+    @Test
+    fun `events read in the app are not announced`() = runTest {
+        interactor.announceNew()
+
+        happens(testEvent("e1", ActivityType.FavoriteListed, isRead = true))
+        interactor.announceNew()
+
+        assertTrue(announced.isEmpty())
+    }
+
+    @Test
+    fun `favorites are reloaded for news about them only, and a failure does not stop it`() =
+        runTest {
+            interactor.announceNew()
+            happens(testEvent("sold", ActivityType.ArtistSold, at = "2026-10-26T10:01:00Z"))
+            interactor.announceNew()
+            assertTrue(favorites.calls.isEmpty())
+
+            favorites.refreshResult = failedRefresh
+            happens(testEvent("f1", ActivityType.FavoriteListed, at = "2026-10-26T10:02:00Z"))
+            interactor.announceNew()
+
+            assertEquals(listOf("sync", "refresh"), favorites.calls)
+            assertEquals(listOf("sold", "f1"), announced)
+        }
+
+    @Test
+    fun `an artist whose star was removed on the device is not announced`() = runTest {
+        interactor.announceNew()
+        favorites.states.value = mapOf("artist-e1" to false, "artist-e2" to true)
+
+        happens(
+            testEvent("e1", ActivityType.FavoriteListed),
+            testEvent("e2", ActivityType.FavoriteListed),
+        )
+        interactor.announceNew()
+
+        assertEquals(listOf("e2"), announced)
+    }
+
+    @Test
+    fun `nothing is read while signed out`() = runTest {
+        sessions.clear()
+
+        assertTrue(interactor.announceNew() is ApiResult.Success)
+
+        assertTrue(activity.cursors.isEmpty())
+    }
+
+    @Test
+    fun `signing in sets the starting point, offline a little later, and signing out forgets it`() =
+        runTest {
+            activity.failingPage = 0
+            happens(testEvent("e1", ActivityType.FavoriteListed))
+            val job = launch { interactor.followSession() }
+            runCurrent()
+            assertTrue(alerts.checkpoints.isEmpty())
+
+            activity.failingPage = null
+            advanceTimeBy(31.seconds)
+            assertEquals(setOf("label-1"), alerts.checkpoints.keys)
+            assertTrue(announced.isEmpty())
+
+            sessions.clear()
+            runCurrent()
+            assertTrue(alerts.checkpoints.isEmpty())
+            job.cancel()
+        }
+
+    /** Adds events to the top of the feed, given oldest first. */
+    private fun happens(vararg events: ActivityEvent) {
+        activity.events = events.reversed() + activity.events
+    }
+}

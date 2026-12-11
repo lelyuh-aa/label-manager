@@ -1,10 +1,12 @@
 package com.leliukh.labelmanager.features.activity.domain.repository
 
 import androidx.paging.PagingData
+import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.activity.domain.interactor.ActivityInteractor
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
+import com.leliukh.labelmanager.features.activity.domain.models.AlertCheckpoint
 import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
@@ -21,9 +23,24 @@ class FakeActivityRepository : ActivityRepository {
 
     override fun events(): Flow<PagingData<ActivityEvent>> = flowOf(PagingData.from(events))
 
-    override suspend fun latest(limit: Int): ApiResult<LatestActivity> = ApiResult.Success(
-        LatestActivity(events = events.take(limit), unreadCount = events.count { !it.isRead }),
-    )
+    /** Cursors of the loaded pages. */
+    val cursors = mutableListOf<String?>()
+
+    /** Page whose loading fails, counted from 0; null when none does. */
+    var failingPage: Int? = null
+
+    override suspend fun page(cursor: String?, limit: Int): ApiResult<ActivityPage> {
+        cursors += cursor
+        val start = cursor?.toInt() ?: 0
+        if (start / limit == failingPage) return ApiResult.Failure(ApiError.Network)
+        return ApiResult.Success(
+            ActivityPage(
+                events = events.drop(start).take(limit),
+                nextCursor = (start + limit).takeIf { it < events.size }?.toString(),
+                unreadCount = events.count { !it.isRead },
+            ),
+        )
+    }
 
     override suspend fun markAllRead(): ApiResult<Unit> {
         events = events.map { it.copy(isRead = true) }
@@ -36,15 +53,19 @@ class FakeActivityRepository : ActivityRepository {
     }
 }
 
-/** [SaleAlertRepository] in memory. */
-class FakeSaleAlertRepository : SaleAlertRepository {
+/** [AlertRepository] in memory. */
+class FakeAlertRepository : AlertRepository {
 
-    var lastAlertedAt: Instant? = null
+    val checkpoints = mutableMapOf<String, AlertCheckpoint>()
 
-    override suspend fun lastAlertedAt(): Instant? = lastAlertedAt
+    override suspend fun checkpoint(labelId: String): AlertCheckpoint? = checkpoints[labelId]
 
-    override suspend fun setLastAlertedAt(instant: Instant) {
-        lastAlertedAt = instant
+    override suspend fun save(labelId: String, checkpoint: AlertCheckpoint) {
+        checkpoints[labelId] = checkpoint
+    }
+
+    override suspend fun clear() {
+        checkpoints.clear()
     }
 }
 
@@ -78,4 +99,4 @@ fun testEvent(
  * @return an [ActivityInteractor] over an empty feed
  */
 fun activityInteractor(labels: LabelRepository) =
-    ActivityInteractor(FakeActivityRepository(), labels, FakeSaleAlertRepository())
+    ActivityInteractor(FakeActivityRepository(), labels)

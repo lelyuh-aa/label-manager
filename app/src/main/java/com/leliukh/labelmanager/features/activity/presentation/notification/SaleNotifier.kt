@@ -13,6 +13,8 @@ import androidx.core.content.ContextCompat
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
+import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
+import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.entry.presentation.view.activity.MainActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -22,7 +24,8 @@ private const val CHANNEL_ID = "sales"
 
 /**
  * Posts a system notification when a rival label buys one of the user's artists. Tapping it
- * opens the app. Nothing is posted while notifications are off or not permitted.
+ * opens the app. Nothing is posted while notifications are off or not permitted, or for other
+ * events.
  *
  * @param context the application context
  * @param notificationManager posts the notifications and registers the channel
@@ -31,7 +34,7 @@ private const val CHANNEL_ID = "sales"
 class SaleNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
     private val notificationManager: NotificationManagerCompat,
-) {
+) : AlertNotifier {
 
     /** Registers the channel; safe to call on every start and a no-op below Android 8. */
     fun createChannel() {
@@ -45,10 +48,8 @@ class SaleNotifier @Inject constructor(
         notificationManager.createNotificationChannel(channel)
     }
 
-    /**
-     * @param sale a sale of one of the user's artists
-     */
-    fun notify(sale: ActivityEvent) {
+    override fun notify(event: ActivityEvent) {
+        if (event.type != ActivityType.ArtistSold) return
         if (!notificationManager.areNotificationsEnabled()) return
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -57,14 +58,14 @@ class SaleNotifier @Inject constructor(
         ) {
             return
         }
-        val price = formatMoney(sale.amount ?: 0)
+        val price = formatMoney(event.amount ?: 0)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(
                 context.getString(
                     R.string.notification_sale_title,
-                    sale.counterparty?.name.orEmpty(),
-                    sale.artistName,
+                    event.counterparty?.name.orEmpty(),
+                    event.artistName,
                 ),
             )
             .setContentText(context.getString(R.string.notification_sale_text, price))
@@ -72,7 +73,7 @@ class SaleNotifier @Inject constructor(
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .build()
-        notificationManager.notify(sale.id.hashCode(), notification)
+        notificationManager.notify(event.id.hashCode(), notification)
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
