@@ -265,6 +265,24 @@ paths:
               schema: { $ref: '#/components/schemas/ActivityPage' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /api/v1/activity/live:
+    get:
+      tags: [Activity]
+      summary: Hear about new activity at once (WebSocket)
+      description: |
+        Upgrades to a WebSocket. The server sends the text message `NEW_ACTIVITY` once when it starts
+        listening and again whenever the caller's feed gets new events. A message carries no data:
+        load `GET /api/v1/activity` to see what is new. Skip messages you do not know; what the
+        client sends is ignored.
+
+        The server closes the connection when the access token expires. Connect again with a new
+        token; the first message then covers anything missed in between.
+
+        The token is sent in the `Authorization` header, which browsers cannot set on a WebSocket,
+        and Swagger UI cannot try this endpoint.
+      responses:
+        '101': { description: Switched to the WebSocket protocol. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/activity/read:
     post:
       tags: [Activity]

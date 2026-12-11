@@ -25,6 +25,8 @@ public object ApiRoutes {
     public const val LISTING_PURCHASE: String = "$PREFIX/market/listings/{listingId}/purchase"
 
     public const val ACTIVITY: String = "$PREFIX/activity"
+    /** WebSocket that sends [LiveMessages]; every other path is plain HTTP. */
+    public const val ACTIVITY_LIVE: String = "$PREFIX/activity/live"
     public const val ACTIVITY_READ: String = "$PREFIX/activity/read"
     public const val ACTIVITY_EVENT_READ: String = "$PREFIX/activity/{eventId}/read"
 

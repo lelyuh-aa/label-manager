@@ -46,6 +46,18 @@ internal constructor(
     }
 
     /**
+     * Checks the bearer token of a live connection. The transport keeps the connection itself and
+     * forwards [newActivity] to it.
+     *
+     * @param request the HTTP request that wants to connect
+     * @return who may connect, or the error to answer with
+     */
+    suspend fun authorizeLive(request: ApiRequest): LiveAccess = runSuspendCatching<LiveAccess> {
+        LiveAccess.Granted(CallContext(request, emptyMap(), authenticator).claims())
+    }
+        .getOrElse { LiveAccess.Denied(it.toErrorResponse()) }
+
+    /**
      * @param request the HTTP request
      * @return the HTTP response
      */

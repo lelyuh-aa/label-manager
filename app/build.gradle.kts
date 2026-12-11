@@ -131,12 +131,16 @@ dependencies {
     "mockImplementation"(project(":backend"))
     "mockImplementation"(libs.ktor.client.mock)
     "remoteImplementation"(libs.ktor.client.okhttp)
+    "remoteImplementation"(libs.androidx.lifecycle.process)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.ktor.client.okhttp)
+    testImplementation(libs.ktor.server.netty)
+    testImplementation(libs.ktor.server.websockets)
     testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)

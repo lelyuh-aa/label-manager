@@ -44,14 +44,37 @@ import org.junit.Test
 class LabelBackendTest {
 
     private val clock = TestClock()
-    private val api =
-        TestApiClient(
-            LabelBackendFactory.create(
-                store = InMemoryBackendStore(snapshotFile = null),
-                clock = clock,
-                random = Random(5),
-                config = BackendConfig(passwordHashIterations = 1_000),
-            )
+    private val backend =
+        LabelBackendFactory.create(
+            store = InMemoryBackendStore(snapshotFile = null),
+            clock = clock,
+            random = Random(5),
+            config = BackendConfig(passwordHashIterations = 1_000),
+        )
+    private val api = TestApiClient(backend)
+
+    @Test
+    fun `a live connection needs a token that is still valid`() = runTest {
+        val auth = api.register("producer")
+
+        val granted = backend.authorizeLive(liveRequest(auth.accessToken))
+        clock.advanceBy(16.minutes)
+        val expired = backend.authorizeLive(liveRequest(auth.accessToken))
+
+        assertEquals(auth.user.labelId, (granted as LiveAccess.Granted).claims.labelId)
+        assertEquals(
+            ErrorCodeDto.UNAUTHORIZED,
+            (expired as LiveAccess.Denied).response.error(401).code,
+        )
+    }
+
+    private fun liveRequest(accessToken: String) =
+        ApiRequest(
+            method = "GET",
+            path = ApiRoutes.ACTIVITY_LIVE,
+            query = emptyMap(),
+            headers = mapOf("Authorization" to "Bearer $accessToken"),
+            body = null,
         )
 
     @Test

@@ -44,9 +44,13 @@ The images are Compose previews rendered by the screenshot tests.
   on the device at once and synced in the background. A Favorites tab appears when all five tab
   labels fit; on narrower screens, larger fonts or longer languages, Market opens it instead.
   Buying an artist removes it from your favorites, and Market can show favorites only.
-- **Activity**: deals and listings of your label, grouped by day, with an unread badge, and a system
-  notification when a rival label buys one of your artists.
-- **Profile**: light, dark or system theme, sale alerts, app language, sign out.
+- **Activity**: deals and listings of your label and news about your favorites, grouped by day and
+  filtered by kind, with an unread badge.
+- **Alerts**: a system notification when a rival label buys one of your artists, and when a favorite
+  is listed, sold or withdrawn; tapping a favorite's opens the artist. They arrive at once while the
+  app is open and within about 15 minutes when it is closed. Each kind has its own switch and
+  notification channel.
+- **Profile**: light, dark or system theme, favorite and sale alerts, app language, sign out.
 - English, Russian, German, Spanish and French; light and dark themes; TalkBack labels.
 
 ## Project structure
@@ -63,8 +67,8 @@ More on the API: [docs/backend.md](docs/backend.md) and the OpenAPI spec in
 
 ### The app
 
-- **Stack**: Kotlin, Jetpack Compose, Navigation 3, Hilt, Ktor client with kotlinx.serialization,
-  Room, Paging 3, DataStore with Tink encryption, WorkManager; min SDK 24.
+- **Stack**: Kotlin, Jetpack Compose, Navigation 3, Hilt, Ktor client (HTTP and WebSocket) with
+  kotlinx.serialization, Room, Paging 3, DataStore with Tink encryption, WorkManager; min SDK 24.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
   with Hilt modules in `di/`.
@@ -130,7 +134,7 @@ tests that keep the images of any differences as an artifact.
 ## What could come next
 
 - Add a release build and instrumented UI tests to CI.
-- Push notifications from the server instead of periodic checks.
+- Push notifications while the app is closed, instead of the check every 15 minutes.
 - Offline support for the market and the activity feed.
 
 ## License
