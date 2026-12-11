@@ -23,6 +23,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -54,6 +55,7 @@ data class ApiEndpoint(val baseUrl: String)
  *   exchanged once for a new pair, which is stored, and the request is retried. If the server
  *   rejects the refresh token the session is cleared, which signs the user out; a network
  *   failure during the refresh keeps the session.
+ * - WebSockets, which refresh an expired token like any request.
  * - `expectSuccess = false`: error statuses reach [apiRequest] as responses.
  *
  * @param engine transport; OkHttp for a real server, a MockEngine for the in-process backend
@@ -75,6 +77,8 @@ fun createApiClient(
         requestTimeoutMillis = REQUEST_TIMEOUT_MS
         connectTimeoutMillis = CONNECT_TIMEOUT_MS
     }
+
+    install(WebSockets)
 
     defaultRequest {
         url(endpoint.baseUrl)

@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.Flow
 fun interface ActivitySignals {
 
     /**
-     * @return a signal for every change of the signed-in label's feed, and one when listening
-     *   starts, as something may have happened before
+     * @return a signal for every change of the signed-in label's feed, and one whenever
+     *   listening starts, as something may have happened before
      */
     fun newEvents(): Flow<Unit>
 }
