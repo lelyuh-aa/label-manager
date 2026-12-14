@@ -14,9 +14,14 @@ import kotlin.time.Instant
  * @property artist the listed artist
  * @property seller the label selling the artist
  * @property askingPrice price a buyer pays, in whole US dollars
- * @property listedAt moment the artist was put on the market
+ * @property listedAt moment the artist was put on the market; a price change keeps it
  * @property isFavorite whether the artist is in the caller's favorites; always false for the
  * caller's own listings
+ * @property initialPrice asking price the listing started with; [askingPrice] when an older
+ * server leaves it out
+ * @property priceChangeCount how many times the seller changed the asking price
+ * @property priceChangedAt moment of the last price change; null while the price is the initial one
+ * @property priceChangeableAt earliest moment the seller may change the price again
  */
 @Serializable
 public data class ListingDto(
@@ -26,6 +31,36 @@ public data class ListingDto(
     val askingPrice: Long,
     val listedAt: Instant,
     val isFavorite: Boolean = false,
+    val initialPrice: Long = askingPrice,
+    val priceChangeCount: Int = 0,
+    val priceChangedAt: Instant? = null,
+    val priceChangeableAt: Instant = listedAt,
+)
+
+/**
+ * Body of a `PATCH` to [com.leliukh.labelmanager.contract.routes.ApiRoutes.LISTING]. Only the
+ * seller may change the price, and not again before
+ * [ListingDto.priceChangeableAt]; the listing keeps its [ListingDto.listedAt].
+ *
+ * @property askingPrice the new price a buyer will pay, in whole US dollars
+ */
+@Serializable
+public data class ChangeListingPriceRequestDto(
+    val askingPrice: Long,
+)
+
+/**
+ * Optional body of a `POST` to
+ * [com.leliukh.labelmanager.contract.routes.ApiRoutes.LISTING_PURCHASE].
+ *
+ * @property expectedPrice the asking price the buyer agreed to; when the listing's price differs,
+ * the purchase fails with
+ * [com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto.PRICE_CHANGED]. Null buys at whatever
+ * the price is.
+ */
+@Serializable
+public data class PurchaseRequestDto(
+    val expectedPrice: Long? = null,
 )
 
 /**

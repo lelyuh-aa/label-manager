@@ -173,6 +173,10 @@ internal object ExposedAccess : StoreWriter {
             it[sellerLabelId] = listing.sellerLabelId
             it[askingPrice] = listing.askingPrice
             it[listedAt] = listing.listedAt.toEpochMilliseconds()
+            it[initialPrice] = listing.initialPrice
+            it[priceChangeCount] = listing.priceChangeCount
+            it[priceChangedAt] = listing.priceChangedAt?.toEpochMilliseconds()
+            it[priceChangeableAt] = listing.priceChangeableAt.toEpochMilliseconds()
         }
     }
 
@@ -206,6 +210,7 @@ internal object ExposedAccess : StoreWriter {
             it[artistGenre] = event.artistGenre.name
             it[counterpartyLabelId] = event.counterpartyLabelId
             it[amount] = event.amount
+            it[previousAmount] = event.previousAmount
             it[valueBefore] = event.valueBefore
             it[valueAfter] = event.valueAfter
             it[isRead] = event.isRead
@@ -315,6 +320,12 @@ internal object ExposedAccess : StoreWriter {
             sellerLabelId = this[ListingsTable.sellerLabelId],
             askingPrice = this[ListingsTable.askingPrice],
             listedAt = Instant.fromEpochMilliseconds(this[ListingsTable.listedAt]),
+            initialPrice = this[ListingsTable.initialPrice],
+            priceChangeCount = this[ListingsTable.priceChangeCount],
+            priceChangedAt =
+                this[ListingsTable.priceChangedAt]?.let(Instant::fromEpochMilliseconds),
+            priceChangeableAt =
+                Instant.fromEpochMilliseconds(this[ListingsTable.priceChangeableAt]),
         )
 
     private fun ResultRow.toDeal() =
@@ -359,6 +370,7 @@ internal object ExposedAccess : StoreWriter {
             artistGenre = Genre.valueOf(this[ActivityTable.artistGenre]),
             counterpartyLabelId = this[ActivityTable.counterpartyLabelId],
             amount = this[ActivityTable.amount],
+            previousAmount = this[ActivityTable.previousAmount],
             valueBefore = this[ActivityTable.valueBefore],
             valueAfter = this[ActivityTable.valueAfter],
             isRead = this[ActivityTable.isRead],

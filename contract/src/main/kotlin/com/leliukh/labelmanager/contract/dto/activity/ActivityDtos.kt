@@ -23,9 +23,11 @@ public enum class ActivityTypeDto {
     ARTIST_SOLD,
     ARTIST_LISTED,
     ARTIST_UNLISTED,
+    ARTIST_REPRICED,
     FAVORITE_LISTED,
     FAVORITE_SOLD,
     FAVORITE_UNLISTED,
+    FAVORITE_REPRICED,
 
     /** A kind added to the API after this client was built; never sent by the server. */
     UNKNOWN,
@@ -58,8 +60,11 @@ internal object ActivityTypeDtoSerializer : KSerializer<ActivityTypeDto> {
  * @property occurredAt moment it happened
  * @property artist the artist involved
  * @property counterparty the other label: the other side of the caller's deal, the label that
- * bought a favorite, or the label that listed or withdrew one; null for the caller's own listings
- * @property amount money involved: the deal price or the asking price
+ * bought a favorite, or the label that listed, withdrew or repriced one; null for the caller's own
+ * listings
+ * @property amount money involved: the deal price or the asking price; the new asking price of a
+ * price change
+ * @property previousAmount the asking price before a price change; null for other events
  * @property valueBefore artist's market value before the caller's deal
  * @property valueAfter artist's market value after the caller's deal
  * @property isRead whether the event was marked read
@@ -72,6 +77,7 @@ public data class ActivityEventDto(
     val artist: ActivityArtistDto,
     val counterparty: LabelSummaryDto? = null,
     val amount: Long? = null,
+    val previousAmount: Long? = null,
     val valueBefore: Long? = null,
     val valueAfter: Long? = null,
     val isRead: Boolean,

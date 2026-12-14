@@ -169,6 +169,68 @@ class ExposedBackendStoreTest {
     }
 
     @Test
+    fun `a repriced listing and its event keep the price history`() = runTest {
+        val file = folder.root.resolve("test.db")
+        val repriced =
+            listing.copy(
+                askingPrice = 1_350_000,
+                priceChangeCount = 2,
+                priceChangedAt = now + 3.seconds,
+                priceChangeableAt = now + 603.seconds,
+            )
+        val repricedEvent =
+            event.copy(
+                id = "event-2",
+                type = ActivityType.FAVORITE_REPRICED,
+                amount = 1_350_000,
+                previousAmount = 1_500_000,
+                valueBefore = null,
+                valueAfter = null,
+            )
+        ExposedBackendStore.sqlite(file).write {
+            saveListing(repriced)
+            saveActivity(repricedEvent)
+        }
+
+        val reopened = ExposedBackendStore.sqlite(file)
+
+        assertEquals(1_500_000L, repriced.initialPrice)
+        assertEquals(repriced, reopened.read { findListing(listing.id) })
+        assertEquals(listOf(repricedEvent), reopened.read { activityOfLabel(label.id) })
+    }
+
+    @Test
+    fun `a database created before price changes existed gets the columns and keeps its rows`() =
+        runTest {
+            val file = folder.root.resolve("test.db")
+            ExposedBackendStore.sqlite(file).write { saveLabel(label) }
+            DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
+                connection.createStatement().use {
+                    it.execute("DROP TABLE listings")
+                    it.execute(
+                        "CREATE TABLE listings (id VARCHAR(36) PRIMARY KEY, " +
+                            "artist_id VARCHAR(36) NOT NULL UNIQUE, " +
+                            "seller_label_id VARCHAR(36) NOT NULL, " +
+                            "asking_price BIGINT NOT NULL, listed_at BIGINT NOT NULL)"
+                    )
+                    it.execute(
+                        "INSERT INTO listings VALUES " +
+                            "('listing-1', 'artist-1', 'label-1', 1500000, " +
+                            "${now.toEpochMilliseconds()})"
+                    )
+                    it.execute("ALTER TABLE activity_events DROP COLUMN previous_amount")
+                }
+            }
+
+            val store = ExposedBackendStore.sqlite(file)
+
+            assertEquals(listing, store.read { findListing(listing.id) })
+            store.write { saveActivity(event.copy(previousAmount = 1_000)) }
+            assertEquals(1_000L, store.read { activityOfLabel(label.id) }.single().previousAmount)
+            assertEquals(listing, ExposedBackendStore.sqlite(file).read { findListing(listing.id) })
+        }
+
+    @Test
     fun `deals since a moment include that moment, and artists of every label are listed`() =
         runTest {
             val store = ExposedBackendStore.sqlite(folder.root.resolve("test.db"))

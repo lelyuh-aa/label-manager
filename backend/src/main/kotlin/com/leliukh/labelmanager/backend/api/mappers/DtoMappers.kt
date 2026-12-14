@@ -102,7 +102,15 @@ internal fun ArtistView.toDto(today: LocalDate): ArtistDto =
         hits = artist.hits,
         listing =
             listing?.let {
-                ListingSummaryDto(id = it.id, askingPrice = it.askingPrice, listedAt = it.listedAt)
+                ListingSummaryDto(
+                    id = it.id,
+                    askingPrice = it.askingPrice,
+                    listedAt = it.listedAt,
+                    initialPrice = it.initialPrice,
+                    priceChangeCount = it.priceChangeCount,
+                    priceChangedAt = it.priceChangedAt,
+                    priceChangeableAt = it.priceChangeableAt,
+                )
             },
     )
 
@@ -145,6 +153,10 @@ internal fun ListingView.toDto(today: LocalDate): ListingDto =
         askingPrice = listing.askingPrice,
         listedAt = listing.listedAt,
         isFavorite = isFavorite,
+        initialPrice = listing.initialPrice,
+        priceChangeCount = listing.priceChangeCount,
+        priceChangedAt = listing.priceChangedAt,
+        priceChangeableAt = listing.priceChangeableAt,
     )
 
 internal fun Page<ListingView>.toDto(today: LocalDate): PageDto<ListingDto> =
@@ -177,6 +189,7 @@ internal fun ActivityView.toDto(): ActivityEventDto =
             ),
         counterparty = counterparty?.toSummaryDto(),
         amount = event.amount,
+        previousAmount = event.previousAmount,
         valueBefore = event.valueBefore,
         valueAfter = event.valueAfter,
         isRead = event.isRead,
@@ -220,9 +233,13 @@ private fun ActivityType.toDto(): ActivityTypeDto =
 
         ActivityType.ARTIST_UNLISTED -> ActivityTypeDto.ARTIST_UNLISTED
 
+        ActivityType.ARTIST_REPRICED -> ActivityTypeDto.ARTIST_REPRICED
+
         ActivityType.FAVORITE_LISTED -> ActivityTypeDto.FAVORITE_LISTED
 
         ActivityType.FAVORITE_SOLD -> ActivityTypeDto.FAVORITE_SOLD
 
         ActivityType.FAVORITE_UNLISTED -> ActivityTypeDto.FAVORITE_UNLISTED
+
+        ActivityType.FAVORITE_REPRICED -> ActivityTypeDto.FAVORITE_REPRICED
     }

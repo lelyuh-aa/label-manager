@@ -87,13 +87,18 @@ data class Artist(
 }
 
 /**
- * An open listing. A listing is deleted once the artist is sold or withdrawn.
+ * An open listing. A listing is deleted once the artist is sold or withdrawn. A price change keeps
+ * [listedAt], so the listing's age, which rival labels judge it by, goes on.
  *
  * @property id unique listing id
  * @property artistId id of the listed artist
  * @property sellerLabelId id of the label selling the artist
  * @property askingPrice price a buyer pays, in whole US dollars
  * @property listedAt moment the listing was created
+ * @property initialPrice asking price the listing was created with
+ * @property priceChangeCount how many times the seller changed the asking price
+ * @property priceChangedAt moment of the last price change; null while the price is the initial one
+ * @property priceChangeableAt earliest moment the seller may change the price again
  */
 @Serializable
 data class Listing(
@@ -102,6 +107,10 @@ data class Listing(
     val sellerLabelId: String,
     val askingPrice: Long,
     val listedAt: Instant,
+    val initialPrice: Long = askingPrice,
+    val priceChangeCount: Int = 0,
+    val priceChangedAt: Instant? = null,
+    val priceChangeableAt: Instant = listedAt,
 )
 
 /**
@@ -137,9 +146,11 @@ enum class ActivityType {
     ARTIST_SOLD,
     ARTIST_LISTED,
     ARTIST_UNLISTED,
+    ARTIST_REPRICED,
     FAVORITE_LISTED,
     FAVORITE_SOLD,
     FAVORITE_UNLISTED,
+    FAVORITE_REPRICED,
 }
 
 /**
@@ -154,8 +165,9 @@ enum class ActivityType {
  * @property artistLastName artist's last name at that moment
  * @property artistGenre artist's genre
  * @property counterpartyLabelId id of the other label: the other side of the label's own deal, the
- *   label that bought a favorite, or the label that listed or withdrew one
- * @property amount deal price or asking price
+ *   label that bought a favorite, or the label that listed, withdrew or repriced one
+ * @property amount deal price or asking price; the new asking price of a price change
+ * @property previousAmount asking price before a price change; null for other events
  * @property valueBefore market value before the label's own deal
  * @property valueAfter market value after the label's own deal
  * @property isRead whether the owner marked the event read
@@ -172,6 +184,7 @@ data class ActivityEvent(
     val artistGenre: Genre,
     val counterpartyLabelId: String? = null,
     val amount: Long? = null,
+    val previousAmount: Long? = null,
     val valueBefore: Long? = null,
     val valueAfter: Long? = null,
     val isRead: Boolean = false,

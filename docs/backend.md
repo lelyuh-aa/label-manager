@@ -59,13 +59,17 @@ Inside `:backend`:
 | Label value = sum of artist values | `LabelView.value` |
 | Owner edits label name and country, artist first name, last name and country | `LabelService`, `ArtistService` |
 | Owner lists an artist with an asking price; one open listing per artist; can withdraw | `MarketService`, `DealExecutor.list` |
+| Seller changes the asking price; the listing keeps its listing time and initial price and counts the changes; a price is fixed for 10 minutes after listing and after every change (`409 PRICE_CHANGE_TOO_SOON`); the same price again changes nothing | `MarketService.changePrice`, `DealExecutor.reprice`, `BackendConfig.priceChangeCooldown` |
 | Market filters: artist name, label name, artist country, label country, price range, genres, favorites only | `MarketService.listings` |
 | Buyer pays exactly the asking price; both budgets change; value grows by 5 % per hit, 5–50 % | `DealExecutor.purchase`, `GameRules.valueAfterDeal` |
+| A buyer may name the price they agreed to; when it is no longer the asking price the purchase fails with `409 PRICE_CHANGED` and changes nothing, checked in the same transaction as the purchase | `DealExecutor.purchase` |
 | Cannot buy own artist, cannot overspend, a sold listing is gone | `DealExecutor.purchase` |
 | Two simultaneous buyers: exactly one wins, the other gets `409 LISTING_NOT_AVAILABLE` | one store transaction per purchase |
+| A price change racing a purchase: either the price changes first and the purchase gets `409 PRICE_CHANGED`, or the purchase comes first and the price change gets `409 LISTING_NOT_AVAILABLE` | one store transaction per operation |
 | Favorites: other labels' artists only (`409 CANNOT_FAVORITE_OWN_ARTIST`); adding and removing are idempotent; newest first; no limit | `FavoritesService` |
 | A favorite follows the artist, listed or not; buying the artist removes it from the buyer's favorites | `FavoritesService`, `DealExecutor.purchase` |
-| Listing, selling or withdrawing an artist adds an activity event for every label that has it in its favorites; the buyer gets only the purchase event; adding an artist already on the market adds none | `DealExecutor` |
+| Listing, selling, withdrawing or repricing an artist adds an activity event for every label that has it in its favorites; the buyer gets only the purchase event; adding an artist already on the market adds none | `DealExecutor` |
+| A price change event carries the new price in `amount` and the old one in `previousAmount` | `DealExecutor.reprice` |
 
 Every failure has a machine-readable code (`ErrorCodeDto`) and a fixed HTTP status, documented in
 [`docs/api/openapi.yaml`](api/openapi.yaml).
@@ -82,7 +86,9 @@ so a new database costs one class.
   the first request.
 - **On the server** — `ExposedBackendStore`: SQLite through Exposed, one serializable transaction per
   call, WAL journal, writes queued in process because SQLite has a single writer. The file is
-  `server/data/label-manager.db` by default.
+  `server/data/label-manager.db` by default. Missing tables are created on start, and
+  `SchemaMigrations` adds the columns a newer server needs to the tables of an older file, with
+  the values the old rows get: a listing's initial price is its asking price.
 
 ## Live activity
 
@@ -139,14 +145,22 @@ A market with one user would be empty, so the backend runs rival labels.
 
 - **First start** — 24 rival labels are created with full rosters, 40 past deals between them
   (artists already have a history and grown values) and 30 open listings of various ages.
+  Listings older than a day already had their price cuts, so the market shows price changes at once.
 - **Every 2 simulated minutes** — a rival may list an artist at 95–160 % of its value; rivals may buy
   each other's listings; every user listing older than 2 minutes may catch a rival's interest. The
   chance falls as the asking price rises above the market value and is zero above twice the value.
   Rivals never pay more than their budget and do not buy back an artist they sold less than 30 days
   ago, so they cannot make the ratings ignore a user's deals by accident.
+- **Prices of rival listings** (`RivalPricing`) — a listing whose price has not changed for a day is
+  cut by 5–10 %, never below 90 % of the artist's value: on day 1, 2 and 3, before the rival
+  withdraws it after 3.5 days. A listing priced below the artist's value that is still unsold after
+  3 hours rises once, by 5–10 % and to at least the value, and only before its first cut. Prices
+  are rounded to $5,000. A due change happens with a 10 % chance per tick, so changes spread over
+  about an hour, and a listing is not sold in the tick its price changed. A price change keeps the
+  listing's age, so rivals judge a cut listing as soon as it is cut.
 - **Same rules** — every deal goes through `DealExecutor`, exactly like a user's purchase, so the
   user gets the money, the activity event and the value increase as in any other sale, and hears when
-  a rival lists, sells or withdraws a favorite.
+  a rival lists, reprices, sells or withdraws a favorite.
 - **Lazy replay** — time is replayed on every request (and on a 30-second timer on the server), at
   most 90 ticks at once; a longer pause skips the rest. With a seeded `Random` and a fixed clock the
   outcome is reproducible, which the tests rely on.
@@ -218,23 +232,29 @@ curl -s -X POST localhost:8080/api/v1/market/listings \
 curl -s "localhost:8080/api/v1/market/listings?genres=HIP_HOP&maxPrice=2000000&labelCountry=DE&sort=PRICE_ASCENDING" \
   -H "Authorization: Bearer $TOKEN"
 
-# 5. buy a listing
-curl -s -X POST localhost:8080/api/v1/market/listings/<listing id>/purchase \
-  -H "Authorization: Bearer $TOKEN"
+# 5. change the price of your listing, at most once in 10 minutes
+curl -s -X PATCH localhost:8080/api/v1/market/listings/<listing id> \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"askingPrice":1350000}'
 
-# 6. what happened to the label, including sales to rival labels
+# 6. buy a listing at the price you saw; 409 PRICE_CHANGED if the seller changed it since
+curl -s -X POST localhost:8080/api/v1/market/listings/<listing id>/purchase \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"expectedPrice":1350000}'
+
+# 7. what happened to the label, including sales to rival labels
 curl -s localhost:8080/api/v1/activity -H "Authorization: Bearer $TOKEN"
 
-# 7. keep an eye on another label's artist, then see the favorites and the ones on the market
+# 8. keep an eye on another label's artist, then see the favorites and the ones on the market
 curl -s -X PUT localhost:8080/api/v1/favorites/<artist id> -H "Authorization: Bearer $TOKEN"
 curl -s localhost:8080/api/v1/favorites -H "Authorization: Bearer $TOKEN"
 curl -s "localhost:8080/api/v1/market/listings?favoritesOnly=true" -H "Authorization: Bearer $TOKEN"
 
-# 8. the ratings of all labels; with a token also the place of your own
+# 9. the ratings of all labels; with a token also the place of your own
 curl -s localhost:8080/api/v1/ratings
 curl -s localhost:8080/api/v1/ratings -H "Authorization: Bearer $TOKEN"
 
-# 9. hear about new activity at once; needs a WebSocket client such as websocat
+# 10. hear about new activity at once; needs a WebSocket client such as websocat
 websocat -H "Authorization: Bearer $TOKEN" ws://localhost:8080/api/v1/activity/live
 ```
 
@@ -245,7 +265,9 @@ websocat -H "Authorization: Bearer $TOKEN" ws://localhost:8080/api/v1/activity/l
 ```
 
 - `:backend` — unit tests for every rule above: generation, hashing and tokens, the store, each
-  service, the purchase race, paging, the simulation, and end-to-end tests of every endpoint
+  service, the purchase race, races of a price change with purchases, withdrawals and other price
+  changes, paging, the simulation, and end-to-end tests of every endpoint
   through `LabelBackend.handle`.
-- `:server` — the SQLite store, and HTTP tests through Ktor's `testApplication`: a trade between two
-  users, the purchase race, error bodies, CORS, the docs, a restart and the live WebSocket.
+- `:server` — the SQLite store and its migration from an older file, and HTTP tests through Ktor's
+  `testApplication`: a trade between two users, the purchase race, a price change racing two
+  buyers, error bodies, CORS, the docs, a restart and the live WebSocket.

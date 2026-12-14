@@ -63,7 +63,7 @@ object LabelBackendFactory {
         val signalingStore = SignalingBackendStore(store)
         val idGenerator = IdGenerator(random)
         val labelGenerator = LabelGenerator(random, idGenerator)
-        val executor = DealExecutor(idGenerator)
+        val executor = DealExecutor(idGenerator, config.priceChangeCooldown)
         val auth =
             AuthService(
                 store = signalingStore,

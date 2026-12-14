@@ -43,6 +43,10 @@ internal object ListingsTable : Table("listings") {
     val sellerLabelId = varchar("seller_label_id", ID_LENGTH).index()
     val askingPrice = long("asking_price")
     val listedAt = long("listed_at")
+    val initialPrice = long("initial_price")
+    val priceChangeCount = integer("price_change_count")
+    val priceChangedAt = long("price_changed_at").nullable()
+    val priceChangeableAt = long("price_changeable_at")
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -70,6 +74,7 @@ internal object ActivityTable : Table("activity_events") {
     val artistGenre = varchar("artist_genre", CODE_LENGTH)
     val counterpartyLabelId = varchar("counterparty_label_id", ID_LENGTH).nullable()
     val amount = long("amount").nullable()
+    val previousAmount = long("previous_amount").nullable()
     val valueBefore = long("value_before").nullable()
     val valueAfter = long("value_after").nullable()
     val isRead = bool("is_read")

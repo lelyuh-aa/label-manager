@@ -41,6 +41,12 @@ public enum class ErrorCodeDto {
     /** 409: the caller tried to add their own artist to the favorites. */
     CANNOT_FAVORITE_OWN_ARTIST,
 
+    /** 409: the asking price is no longer the one the buyer expected; reload the listing. */
+    PRICE_CHANGED,
+
+    /** 409: the seller changed the price too recently; see the listing's `priceChangeableAt`. */
+    PRICE_CHANGE_TOO_SOON,
+
     /** 500: unexpected server failure. */
     INTERNAL,
 }
