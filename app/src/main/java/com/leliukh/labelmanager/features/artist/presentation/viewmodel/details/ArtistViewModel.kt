@@ -3,21 +3,17 @@ package com.leliukh.labelmanager.features.artist.presentation.viewmodel.details
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.leliukh.labelmanager.R
-import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.network.domain.onFailure
 import com.leliukh.labelmanager.core.network.domain.onSuccess
-import com.leliukh.labelmanager.core.network.domain.serverCode
 import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteractor
-import com.leliukh.labelmanager.features.market.presentation.mapper.toRoute
-import com.leliukh.labelmanager.features.market.presentation.models.BuyConfirmVO
-import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.artist.domain.interactor.ArtistInteractor
 import com.leliukh.labelmanager.features.artist.domain.models.ArtistDetails
 import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
+import com.leliukh.labelmanager.features.artist.presentation.mapper.toBuyOffer
 import com.leliukh.labelmanager.features.artist.presentation.mapper.toProfileVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfileVO
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
@@ -46,7 +42,7 @@ import kotlinx.coroutines.launch
  *
  * @param artistId id of the artist
  * @param artistInteractor source of the profile
- * @param marketInteractor buys and withdraws listings
+ * @param marketInteractor withdraws listings
  * @param labelInteractor the user's label, for the budget
  * @param favoritesInteractor the user's favorites
  */
@@ -83,14 +79,20 @@ class ArtistViewModel @AssistedInject constructor(
 
             ArtistViewAction.RemoveFromListClicked -> withdraw()
 
-            ArtistViewAction.BuyClicked -> openBuy()
+            ArtistViewAction.BuyClicked ->
+                mutableState.update { it.copy(buyOffer = it.profile?.toBuyOffer()) }
 
-            ArtistViewAction.ConfirmPurchase -> purchase()
+            is ArtistViewAction.DealDone -> {
+                mutableState.update { it.copy(buyOffer = null) }
+                events.trySend(ArtistViewEvent.OpenDealDone(action.route))
+            }
 
-            ArtistViewAction.DismissBuy -> mutableState.update { it.copy(buyConfirm = null) }
+            ArtistViewAction.ListingGone -> load()
+
+            ArtistViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
 
             ArtistViewAction.SellClicked -> {
-                mutableState.update { it.copy(buyConfirm = null) }
+                mutableState.update { it.copy(buyOffer = null) }
                 events.trySend(ArtistViewEvent.OpenSellArtist)
             }
 
@@ -151,52 +153,6 @@ class ArtistViewModel @AssistedInject constructor(
         }
     }
 
-    private fun openBuy() {
-        val state = mutableState.value
-        val profile = state.profile ?: return
-        val listing = profile.listing ?: return
-        val budget = state.budget ?: return
-        val marketListing = MarketListingVO(
-            listingId = listing.listingId,
-            artistId = profile.artistId,
-            fullName = "${profile.firstName} ${profile.lastName}",
-            initials = profile.initials,
-            genre = profile.genre,
-            flag = profile.flag,
-            countryName = profile.countryName,
-            age = profile.age,
-            sellerName = profile.labelName,
-            askingPrice = listing.askingPrice,
-            listedAt = listing.listedAt,
-            isMine = profile.isMine,
-            isFavorite = profile.isFavorite,
-        )
-        mutableState.update { it.copy(buyConfirm = BuyConfirmVO(marketListing, budget)) }
-    }
-
-    private fun purchase() {
-        val confirm = mutableState.value.buyConfirm ?: return
-        if (confirm.isBuying || !confirm.canAfford) return
-        mutableState.update { it.copy(buyConfirm = confirm.copy(isBuying = true, errorRes = null)) }
-        viewModelScope.launch {
-            when (val result = marketInteractor.purchase(confirm.listing.listingId)) {
-                is ApiResult.Success -> {
-                    mutableState.update { it.copy(buyConfirm = null) }
-                    events.trySend(ArtistViewEvent.OpenDealDone(result.data.toRoute()))
-                }
-
-                is ApiResult.Failure -> {
-                    val isGone = result.error.serverCode == ErrorCodeDto.LISTING_NOT_AVAILABLE
-                    val errorRes = if (isGone) R.string.market_buy_gone else result.error.messageRes
-                    mutableState.update {
-                        it.copy(buyConfirm = confirm.copy(isBuying = false, errorRes = errorRes))
-                    }
-                    if (isGone) load()
-                }
-            }
-        }
-    }
-
     /** Creates the view model for one artist. */
     @AssistedFactory
     interface Factory {
@@ -213,7 +169,7 @@ class ArtistViewModel @AssistedInject constructor(
  * @property budget the user's budget, for buying; null when unknown
  * @property isWorking whether a listing is being withdrawn
  * @property errorRes why the last action failed
- * @property buyConfirm the open buy confirmation; null while it is closed
+ * @property buyOffer the offer in the open buy sheet; null while it is closed
  */
 data class ArtistViewState(
     val isLoading: Boolean = true,
@@ -222,7 +178,7 @@ data class ArtistViewState(
     val budget: Long? = null,
     val isWorking: Boolean = false,
     @param:StringRes val errorRes: Int? = null,
-    val buyConfirm: BuyConfirmVO? = null,
+    val buyOffer: BuyOfferVO? = null,
 )
 
 /** What the user does on the artist profile. */
@@ -241,7 +197,11 @@ sealed interface ArtistViewAction {
 
     data object BuyClicked : ArtistViewAction
 
-    data object ConfirmPurchase : ArtistViewAction
+    /** @property route what the deal-done moment shows after the purchase */
+    data class DealDone(val route: DealDoneRoute) : ArtistViewAction
+
+    /** Another label bought the artist in the open buy sheet first. */
+    data object ListingGone : ArtistViewAction
 
     data object DismissBuy : ArtistViewAction
 

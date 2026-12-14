@@ -4,11 +4,10 @@ import androidx.paging.PagingData
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
-import com.leliukh.labelmanager.features.market.domain.models.Purchase
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The market: browsing, buying and selling.
+ * The market: browsing and selling. Buying is a deal, see `DealRepository`.
  */
 interface MarketRepository {
 
@@ -24,13 +23,6 @@ interface MarketRepository {
      * @return how many listings match, across all pages
      */
     suspend fun countListings(filter: ListingFilter): ApiResult<Int>
-
-    /**
-     * Buys another label's artist for the asking price.
-     *
-     * @param listingId the listing
-     */
-    suspend fun purchase(listingId: String): ApiResult<Purchase>
 
     /**
      * Puts one of the user's artists on the market.

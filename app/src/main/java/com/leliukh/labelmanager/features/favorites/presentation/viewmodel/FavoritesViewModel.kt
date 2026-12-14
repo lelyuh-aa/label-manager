@@ -6,22 +6,15 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
-import com.leliukh.labelmanager.R
-import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
-import com.leliukh.labelmanager.core.network.domain.ApiResult
-import com.leliukh.labelmanager.core.network.domain.serverCode
-import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import com.leliukh.labelmanager.features.favorites.domain.models.Favorite
 import com.leliukh.labelmanager.features.favorites.presentation.mapper.sectionBetween
 import com.leliukh.labelmanager.features.favorites.presentation.mapper.toItem
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteItemVO
-import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
-import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteractor
-import com.leliukh.labelmanager.features.market.presentation.mapper.toRoute
-import com.leliukh.labelmanager.features.market.presentation.models.BuyConfirmVO
+import com.leliukh.labelmanager.features.market.presentation.mapper.toBuyOffer
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.channels.Channel
@@ -29,7 +22,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -39,17 +31,13 @@ import javax.inject.Inject
 /**
  * The Favorites screen: the user's shortlist from the device, the artists for sale first, each
  * section most recently added first. It works offline; coming on screen and pulling down fetch
- * the server's list. A star tap removes the artist at once, and Buy works as in Market.
+ * the server's list. A star tap removes the artist at once, and Buy opens the buy sheet.
  *
  * @param favoritesInteractor the user's favorites
- * @param marketInteractor buys an artist
- * @param labelInteractor the user's label, for the budget
  */
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
     private val favoritesInteractor: FavoritesInteractor,
-    private val marketInteractor: MarketInteractor,
-    private val labelInteractor: LabelInteractor,
 ) : ViewModel() {
 
     /** Shown favorites by artist id, to remove one with the data the device keeps. */
@@ -74,14 +62,6 @@ class FavoritesViewModel @Inject constructor(
         }
         .cachedIn(viewModelScope)
 
-    init {
-        viewModelScope.launch {
-            labelInteractor.observeLabel().filterNotNull().collect { cached ->
-                mutableState.update { it.copy(budget = cached.label.budget) }
-            }
-        }
-    }
-
     /**
      * @param action what the user did
      */
@@ -96,14 +76,21 @@ class FavoritesViewModel @Inject constructor(
 
             is FavoritesViewAction.FavoriteRemoved -> remove(action.artistId)
 
-            is FavoritesViewAction.BuyClicked -> openBuy(action.listing)
+            is FavoritesViewAction.BuyClicked ->
+                mutableState.update { it.copy(buyOffer = action.listing.toBuyOffer()) }
 
-            FavoritesViewAction.ConfirmPurchase -> purchase()
+            is FavoritesViewAction.DealDone -> {
+                mutableState.update { it.copy(buyOffer = null) }
+                events.trySend(FavoritesViewEvent.OpenDealDone(action.route))
+            }
 
-            FavoritesViewAction.DismissBuy -> mutableState.update { it.copy(buyConfirm = null) }
+            FavoritesViewAction.ListingGone ->
+                viewModelScope.launch { favoritesInteractor.refresh() }
+
+            FavoritesViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
 
             FavoritesViewAction.SellClicked -> {
-                mutableState.update { it.copy(buyConfirm = null) }
+                mutableState.update { it.copy(buyOffer = null) }
                 events.trySend(FavoritesViewEvent.OpenSellArtist)
             }
         }
@@ -126,47 +113,15 @@ class FavoritesViewModel @Inject constructor(
         }
     }
 
-    private fun openBuy(listing: MarketListingVO) {
-        val budget = mutableState.value.budget ?: return
-        mutableState.update {
-            it.copy(buyConfirm = BuyConfirmVO(listing = listing, budget = budget))
-        }
-    }
-
-    private fun purchase() {
-        val confirm = mutableState.value.buyConfirm ?: return
-        if (confirm.isBuying || !confirm.canAfford) return
-        mutableState.update { it.copy(buyConfirm = confirm.copy(isBuying = true, errorRes = null)) }
-        viewModelScope.launch {
-            when (val result = marketInteractor.purchase(confirm.listing.listingId)) {
-                is ApiResult.Success -> {
-                    mutableState.update { it.copy(buyConfirm = null) }
-                    events.trySend(FavoritesViewEvent.OpenDealDone(result.data.toRoute()))
-                }
-
-                is ApiResult.Failure -> {
-                    val isGone = result.error.serverCode == ErrorCodeDto.LISTING_NOT_AVAILABLE
-                    // The stored listing is stale: fetch the server's list to show it as it is.
-                    if (isGone) favoritesInteractor.refresh()
-                    val errorRes = if (isGone) R.string.market_buy_gone else result.error.messageRes
-                    mutableState.update {
-                        it.copy(buyConfirm = confirm.copy(isBuying = false, errorRes = errorRes))
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**
- * @property budget the user's budget; null until the label is loaded
  * @property isRefreshing whether a pull-to-refresh is running
- * @property buyConfirm the open buy confirmation; null while it is closed
+ * @property buyOffer the offer in the open buy sheet; null while it is closed
  */
 data class FavoritesViewState(
-    val budget: Long? = null,
     val isRefreshing: Boolean = false,
-    val buyConfirm: BuyConfirmVO? = null,
+    val buyOffer: BuyOfferVO? = null,
 )
 
 /** What the user does on the Favorites screen. */
@@ -187,7 +142,14 @@ sealed interface FavoritesViewAction {
     /** @property listing the listing to buy */
     data class BuyClicked(val listing: MarketListingVO) : FavoritesViewAction
 
-    data object ConfirmPurchase : FavoritesViewAction
+    /** @property route what the deal-done moment shows after the purchase */
+    data class DealDone(val route: DealDoneRoute) : FavoritesViewAction
+
+    /**
+     * Another label bought the artist in the open buy sheet first. The stored listing is stale,
+     * so the server's list is fetched to show it as it is.
+     */
+    data object ListingGone : FavoritesViewAction
 
     data object DismissBuy : FavoritesViewAction
 

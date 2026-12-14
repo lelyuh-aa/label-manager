@@ -10,24 +10,20 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
-import com.leliukh.labelmanager.R
-import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
 import com.leliukh.labelmanager.core.network.domain.ApiResult
-import com.leliukh.labelmanager.core.network.domain.serverCode
 import com.leliukh.labelmanager.core.settings.domain.repository.SettingsRepository
-import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteractor
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.market.domain.models.ListingSort
 import com.leliukh.labelmanager.features.market.domain.models.SearchScope
 import com.leliukh.labelmanager.features.market.presentation.mapper.toChips
-import com.leliukh.labelmanager.features.market.presentation.mapper.toRoute
+import com.leliukh.labelmanager.features.market.presentation.mapper.toBuyOffer
 import com.leliukh.labelmanager.features.market.presentation.mapper.toVO
 import com.leliukh.labelmanager.features.market.presentation.mapper.without
-import com.leliukh.labelmanager.features.market.presentation.models.BuyConfirmVO
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.market.presentation.models.FilterChipVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -182,14 +178,21 @@ class MarketViewModel @Inject constructor(
             is MarketViewAction.ListingClicked ->
                 events.trySend(MarketViewEvent.OpenArtist(action.listing.artistId))
 
-            is MarketViewAction.BuyClicked -> openBuy(action.listing)
+            is MarketViewAction.BuyClicked ->
+                mutableState.update { it.copy(buyOffer = action.listing.toBuyOffer()) }
 
-            MarketViewAction.ConfirmPurchase -> purchase()
+            is MarketViewAction.DealDone -> {
+                mutableState.update { it.copy(buyOffer = null) }
+                events.trySend(MarketViewEvent.ListingsChanged)
+                events.trySend(MarketViewEvent.OpenDealDone(action.route))
+            }
 
-            MarketViewAction.DismissBuy -> mutableState.update { it.copy(buyConfirm = null) }
+            MarketViewAction.ListingGone -> events.trySend(MarketViewEvent.ListingsChanged)
+
+            MarketViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
 
             MarketViewAction.SellClicked -> {
-                mutableState.update { it.copy(buyConfirm = null) }
+                mutableState.update { it.copy(buyOffer = null) }
                 events.trySend(MarketViewEvent.OpenSellArtist)
             }
 
@@ -231,36 +234,6 @@ class MarketViewModel @Inject constructor(
         mutableState.update { it.copy(filter = draft, draft = null) }
     }
 
-    private fun openBuy(listing: MarketListingVO) {
-        val budget = mutableState.value.budget ?: return
-        mutableState.update {
-            it.copy(buyConfirm = BuyConfirmVO(listing = listing, budget = budget))
-        }
-    }
-
-    private fun purchase() {
-        val confirm = mutableState.value.buyConfirm ?: return
-        if (confirm.isBuying || !confirm.canAfford) return
-        mutableState.update { it.copy(buyConfirm = confirm.copy(isBuying = true, errorRes = null)) }
-        viewModelScope.launch {
-            when (val result = marketInteractor.purchase(confirm.listing.listingId)) {
-                is ApiResult.Success -> {
-                    mutableState.update { it.copy(buyConfirm = null) }
-                    events.trySend(MarketViewEvent.ListingsChanged)
-                    events.trySend(MarketViewEvent.OpenDealDone(result.data.toRoute()))
-                }
-
-                is ApiResult.Failure -> {
-                    val isGone = result.error.serverCode == ErrorCodeDto.LISTING_NOT_AVAILABLE
-                    if (isGone) events.trySend(MarketViewEvent.ListingsChanged)
-                    val errorRes = if (isGone) R.string.market_buy_gone else result.error.messageRes
-                    mutableState.update {
-                        it.copy(buyConfirm = confirm.copy(isBuying = false, errorRes = errorRes))
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -272,7 +245,7 @@ class MarketViewModel @Inject constructor(
  * @property totalCount how many listings match; null while counting or offline
  * @property draft filters being edited in the open filter sheet; null while it is closed
  * @property draftCount how many listings [draft] would match; null while counting
- * @property buyConfirm the open buy confirmation; null while it is closed
+ * @property buyOffer the offer in the open buy sheet; null while it is closed
  * @property favoritesCount how many favorites the user has, for the Favorites button
  */
 data class MarketViewState(
@@ -284,7 +257,7 @@ data class MarketViewState(
     val totalCount: Int? = null,
     val draft: ListingFilter? = null,
     val draftCount: Int? = null,
-    val buyConfirm: BuyConfirmVO? = null,
+    val buyOffer: BuyOfferVO? = null,
     val favoritesCount: Int = 0,
 ) {
 
@@ -333,7 +306,11 @@ sealed interface MarketViewAction {
     /** @property listing the listing to buy */
     data class BuyClicked(val listing: MarketListingVO) : MarketViewAction
 
-    data object ConfirmPurchase : MarketViewAction
+    /** @property route what the deal-done moment shows after the purchase */
+    data class DealDone(val route: DealDoneRoute) : MarketViewAction
+
+    /** Another label bought the artist in the open buy sheet first. */
+    data object ListingGone : MarketViewAction
 
     data object DismissBuy : MarketViewAction
 

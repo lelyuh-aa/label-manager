@@ -76,7 +76,8 @@ import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.market.domain.models.ListingSort
 import com.leliukh.labelmanager.features.market.domain.models.SearchScope
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.market.presentation.screen.components.MarketListingRow
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewAction
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewEvent
@@ -134,6 +135,16 @@ fun MarketScreen(
         bottomPadding = bottomPadding,
         onOpenFavorites = onOpenFavorites,
     )
+
+    state.buyOffer?.let { offer ->
+        BuySheet(
+            offer = offer,
+            onDealDone = { viewModel.handleUiAction(MarketViewAction.DealDone(it)) },
+            onListingGone = { viewModel.handleUiAction(MarketViewAction.ListingGone) },
+            onSell = { viewModel.handleUiAction(MarketViewAction.SellClicked) },
+            onDismiss = { viewModel.handleUiAction(MarketViewAction.DismissBuy) },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -235,15 +246,6 @@ private fun MarketContent(
             onReset = { onAction(MarketViewAction.ResetDraft) },
             onApply = { onAction(MarketViewAction.ApplyDraft) },
             onDismiss = { onAction(MarketViewAction.CloseFilters) },
-        )
-    }
-
-    state.buyConfirm?.let { confirm ->
-        BuyConfirmSheet(
-            confirm = confirm,
-            onConfirm = { onAction(MarketViewAction.ConfirmPurchase) },
-            onSell = { onAction(MarketViewAction.SellClicked) },
-            onDismiss = { onAction(MarketViewAction.DismissBuy) },
         )
     }
 }

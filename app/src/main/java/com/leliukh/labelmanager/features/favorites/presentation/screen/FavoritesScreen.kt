@@ -54,9 +54,9 @@ import com.leliukh.labelmanager.features.home.presentation.models.HomeTab
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.market.presentation.screen.components.MarketListingRow
-import com.leliukh.labelmanager.features.market.presentation.screen.market.BuyConfirmSheet
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -106,6 +106,16 @@ fun FavoritesScreen(
         bottomPadding = bottomPadding,
         onBack = onBack,
     )
+
+    state.buyOffer?.let { offer ->
+        BuySheet(
+            offer = offer,
+            onDealDone = { viewModel.handleUiAction(FavoritesViewAction.DealDone(it)) },
+            onListingGone = { viewModel.handleUiAction(FavoritesViewAction.ListingGone) },
+            onSell = { viewModel.handleUiAction(FavoritesViewAction.SellClicked) },
+            onDismiss = { viewModel.handleUiAction(FavoritesViewAction.DismissBuy) },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -228,15 +238,6 @@ private fun FavoritesContent(
             }
         }
     }
-
-    state.buyConfirm?.let { confirm ->
-        BuyConfirmSheet(
-            confirm = confirm,
-            onConfirm = { onAction(FavoritesViewAction.ConfirmPurchase) },
-            onSell = { onAction(FavoritesViewAction.SellClicked) },
-            onDismiss = { onAction(FavoritesViewAction.DismissBuy) },
-        )
-    }
 }
 
 private fun groupPosition(items: LazyPagingItems<FavoriteItemVO>, index: Int): GroupPosition {
@@ -295,7 +296,7 @@ private fun FavoritesPreviewSurface(items: List<FavoriteItemVO>, darkTheme: Bool
             initialTab = HomeTab.Favorites,
             tabContent = { _, bottomPadding ->
                 FavoritesContent(
-                    state = FavoritesViewState(budget = 3_000_000),
+                    state = FavoritesViewState(),
                     items = pagingItems,
                     onAction = {},
                     bottomPadding = bottomPadding,

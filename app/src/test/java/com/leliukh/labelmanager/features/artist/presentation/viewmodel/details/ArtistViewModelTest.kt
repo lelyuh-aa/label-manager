@@ -15,6 +15,9 @@ import com.leliukh.labelmanager.features.artist.domain.repository.FakeArtistRepo
 import com.leliukh.labelmanager.features.artist.domain.repository.testDetails
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
+import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
+import com.leliukh.labelmanager.features.label.domain.repository.testArtist
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,7 +46,6 @@ class ArtistViewModelTest {
             FakeMarketRepository(),
             labels,
             activityInteractor(labels),
-            favoritesInteractor,
         ),
         labelInteractor = LabelInteractor(sessions, labels),
         favoritesInteractor = favoritesInteractor,
@@ -114,4 +116,35 @@ class ArtistViewModelTest {
         assertFalse(viewModel.viewState.value.profile?.isFavorite == true)
         assertTrue(favorites.calls.isEmpty())
     }
+
+    @Test
+    fun `buy opens the sheet with the listed artist`() {
+        artists.details = ApiResult.Success(listedByGaronne())
+        viewModel.handleUiAction(ArtistViewAction.ScreenShown)
+
+        viewModel.handleUiAction(ArtistViewAction.BuyClicked)
+
+        val offer = viewModel.viewState.value.buyOffer
+        assertEquals("listing-1", offer?.listingId)
+        assertEquals("Garonne Records", offer?.sellerName)
+        assertEquals(900_000L, offer?.askingPrice)
+    }
+
+    @Test
+    fun `an artist sold to someone else reloads the profile`() {
+        artists.details = ApiResult.Success(listedByGaronne())
+        viewModel.handleUiAction(ArtistViewAction.ScreenShown)
+        viewModel.handleUiAction(ArtistViewAction.BuyClicked)
+
+        viewModel.handleUiAction(ArtistViewAction.ListingGone)
+
+        assertEquals(2, artists.loads)
+    }
+
+    private fun listedByGaronne() = testDetails().copy(
+        artist = testArtist(
+            listing = ArtistListing("listing-1", 900_000, Instant.parse("2026-10-25T11:48:00Z")),
+        ),
+        label = LabelSummary(id = "label-2", name = "Garonne Records", countryCode = "FR"),
+    )
 }

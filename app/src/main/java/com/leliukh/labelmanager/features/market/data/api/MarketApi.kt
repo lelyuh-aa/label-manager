@@ -3,7 +3,6 @@ package com.leliukh.labelmanager.features.market.data.api
 import com.leliukh.labelmanager.contract.dto.common.PageDto
 import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
-import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.contract.routes.ApiRoutes
 import com.leliukh.labelmanager.core.network.data.apiRequest
@@ -62,12 +61,6 @@ class MarketApi @Inject constructor(
      */
     suspend fun withdrawListing(listingId: String): ApiResult<Unit> =
         apiRequest { client.delete(listingPath(ApiRoutes.LISTING, listingId)) }
-
-    /**
-     * @param listingId id of another label's listing
-     */
-    suspend fun purchase(listingId: String): ApiResult<PurchaseResultDto> =
-        apiRequest { client.post(listingPath(ApiRoutes.LISTING_PURCHASE, listingId)) }
 
     private fun listingPath(route: String, listingId: String): String =
         route.replace("{${ApiRoutes.LISTING_ID}}", listingId)

@@ -1,0 +1,12 @@
+package com.leliukh.labelmanager.features.deal.data.models
+
+import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
+import com.leliukh.labelmanager.features.artist.data.models.toDomain
+import com.leliukh.labelmanager.features.deal.domain.models.Purchase
+import com.leliukh.labelmanager.features.label.data.models.toDomain
+
+fun PurchaseResultDto.toDomain(): Purchase = Purchase(
+    deal = deal.toDomain(),
+    artist = artist.toDomain(),
+    budget = budget,
+)

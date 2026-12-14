@@ -1,6 +1,5 @@
 package com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting
 
-import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import androidx.lifecycle.SavedStateHandle
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
@@ -103,7 +102,7 @@ class CreateListingViewModelTest {
 
     private fun viewModel(artistId: String) = CreateListingViewModel(
         artistId = artistId,
-        marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels), favoritesInteractor()),
+        marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels)),
         labelInteractor = LabelInteractor(sessions, labels),
         savedStateHandle = SavedStateHandle(),
     )

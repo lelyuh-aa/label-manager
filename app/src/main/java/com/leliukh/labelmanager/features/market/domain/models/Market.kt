@@ -1,7 +1,6 @@
 package com.leliukh.labelmanager.features.market.domain.models
 
 import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
-import com.leliukh.labelmanager.features.artist.domain.models.Deal
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import kotlin.time.Instant
@@ -63,17 +62,4 @@ data class ListingFilter(
     val labelCountry: String? = null,
     val favoritesOnly: Boolean = false,
     val sort: ListingSort = ListingSort.Newest,
-)
-
-/**
- * A completed purchase.
- *
- * @property deal the deal
- * @property artist the bought artist, now in the user's label, with the new market value
- * @property budget the user's budget after paying
- */
-data class Purchase(
-    val deal: Deal,
-    val artist: Artist,
-    val budget: Long,
 )

@@ -3,21 +3,16 @@ package com.leliukh.labelmanager.features.favorites.presentation.viewmodel
 import androidx.paging.testing.asSnapshot
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
-import com.leliukh.labelmanager.features.activity.domain.repository.activityInteractor
 import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
+import com.leliukh.labelmanager.features.deal.domain.repository.testPurchase
+import com.leliukh.labelmanager.features.deal.presentation.mapper.toRoute
 import com.leliukh.labelmanager.features.favorites.domain.models.Favorite
 import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
 import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.features.favorites.domain.repository.testAddedAt
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteItemVO
-import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
-import com.leliukh.labelmanager.features.label.domain.models.CachedLabel
-import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
-import com.leliukh.labelmanager.features.label.domain.repository.testLabel
-import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteractor
-import com.leliukh.labelmanager.features.market.domain.repository.FakeMarketRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -36,25 +31,12 @@ import org.junit.Test
 class FavoritesViewModelTest {
 
     private val sessions = FakeSessionRepository(testSession())
-    private val labels = FakeLabelRepository().apply {
-        cache.value = mapOf("label-1" to CachedLabel(testLabel(), testAddedAt))
-    }
     private val favorites = FakeFavoritesRepository()
     private val lagos = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG")
     private val listing = ArtistListing(id = "listing-1", askingPrice = 900_000, listedAt = testAddedAt)
     private val viewModel by lazy {
         val favoritesInteractor = favoritesInteractor(sessions, favorites)
-        FavoritesViewModel(
-            favoritesInteractor = favoritesInteractor,
-            marketInteractor = MarketInteractor(
-                sessions,
-                FakeMarketRepository(),
-                labels,
-                activityInteractor(labels),
-                favoritesInteractor,
-            ),
-            labelInteractor = LabelInteractor(sessions, labels),
-        )
+        FavoritesViewModel(favoritesInteractor = favoritesInteractor)
     }
 
     @Before
@@ -102,18 +84,25 @@ class FavoritesViewModelTest {
     }
 
     @Test
-    fun `buying a favorite opens the deal-done moment`() = runTest {
+    fun `buy opens the sheet and a done deal closes it for the deal-done moment`() = runTest {
         favorites.favoriteList = listOf(
             Favorite(testArtist(id = "a1", listing = listing), lagos, testAddedAt),
         )
         val row = viewModel.items.asSnapshot().filterIsInstance<FavoriteItemVO.OnMarket>().single()
 
         viewModel.handleUiAction(FavoritesViewAction.BuyClicked(row.listing))
-        assertTrue(viewModel.viewState.value.buyConfirm!!.canAfford)
+        assertEquals("listing-1", viewModel.viewState.value.buyOffer?.listingId)
 
-        viewModel.handleUiAction(FavoritesViewAction.ConfirmPurchase)
+        viewModel.handleUiAction(FavoritesViewAction.DealDone(testPurchase().toRoute()))
 
         assertTrue(viewModel.uiEventsFlow.first() is FavoritesViewEvent.OpenDealDone)
-        assertNull(viewModel.viewState.value.buyConfirm)
+        assertNull(viewModel.viewState.value.buyOffer)
+    }
+
+    @Test
+    fun `a favorite sold to someone else fetches the server's list`() = runTest {
+        viewModel.handleUiAction(FavoritesViewAction.ListingGone)
+
+        assertEquals(1, favorites.calls.count { it == "refresh" })
     }
 }

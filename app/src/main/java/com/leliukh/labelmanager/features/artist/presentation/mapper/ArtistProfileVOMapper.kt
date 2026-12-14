@@ -4,6 +4,7 @@ import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
 import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatPercentChange
 import com.leliukh.labelmanager.features.artist.domain.models.ArtistDetails
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.artist.presentation.models.HistoryEntryVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ListingVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfileVO
@@ -62,5 +63,19 @@ fun ArtistDetails.toProfileVO(): ArtistProfileVO {
             labelFlag = countryFlagEmoji(firstLabel.countryCode),
             value = STARTING_MARKET_VALUE,
         ),
+    )
+}
+
+/** The listed artist as the buy sheet shows it; null when the artist is not on the market. */
+fun ArtistProfileVO.toBuyOffer(): BuyOfferVO? = listing?.let {
+    BuyOfferVO(
+        listingId = it.listingId,
+        fullName = "$firstName $lastName",
+        initials = initials,
+        genre = genre,
+        flag = flag,
+        age = age,
+        sellerName = labelName,
+        askingPrice = it.askingPrice,
     )
 }

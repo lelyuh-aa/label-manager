@@ -60,8 +60,8 @@ import com.leliukh.labelmanager.core.formatting.presentation.formatNumericDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
-import com.leliukh.labelmanager.features.market.presentation.screen.market.BuyConfirmSheet
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.artist.presentation.models.HistoryEntryVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ListingVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfileVO
@@ -126,6 +126,16 @@ fun ArtistScreen(
     }
 
     ArtistContent(state = state, onAction = viewModel::handleUiAction)
+
+    state.buyOffer?.let { offer ->
+        BuySheet(
+            offer = offer,
+            onDealDone = { viewModel.handleUiAction(ArtistViewAction.DealDone(it)) },
+            onListingGone = { viewModel.handleUiAction(ArtistViewAction.ListingGone) },
+            onSell = { viewModel.handleUiAction(ArtistViewAction.SellClicked) },
+            onDismiss = { viewModel.handleUiAction(ArtistViewAction.DismissBuy) },
+        )
+    }
 }
 
 @Composable
@@ -174,15 +184,6 @@ private fun ArtistContent(
         state.profile?.let { profile ->
             Actions(state = state, profile = profile, onAction = onAction)
         }
-    }
-
-    state.buyConfirm?.let { confirm ->
-        BuyConfirmSheet(
-            confirm = confirm,
-            onConfirm = { onAction(ArtistViewAction.ConfirmPurchase) },
-            onSell = { onAction(ArtistViewAction.SellClicked) },
-            onDismiss = { onAction(ArtistViewAction.DismissBuy) },
-        )
     }
 }
 

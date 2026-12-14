@@ -63,27 +63,3 @@ sealed interface FilterChipVO {
     /** Only artists in the user's favorites. */
     data object FavoritesOnly : FilterChipVO
 }
-
-/**
- * The buy confirmation sheet.
- *
- * @property listing the listing to buy
- * @property budget the user's budget now
- * @property isBuying whether the purchase request is running
- * @property errorRes why the last attempt failed
- */
-data class BuyConfirmVO(
-    val listing: MarketListingVO,
-    val budget: Long,
-    val isBuying: Boolean = false,
-    val errorRes: Int? = null,
-) {
-
-    /** Budget left after paying; negative when the budget is short. */
-    val budgetAfter: Long
-        get() = budget - listing.askingPrice
-
-    /** Whether the budget covers the asking price. */
-    val canAfford: Boolean
-        get() = budgetAfter >= 0
-}

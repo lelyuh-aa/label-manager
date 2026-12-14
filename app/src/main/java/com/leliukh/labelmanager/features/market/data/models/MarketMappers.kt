@@ -2,13 +2,11 @@ package com.leliukh.labelmanager.features.market.data.models
 
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
 import com.leliukh.labelmanager.contract.dto.market.ListingSortDto
-import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.dto.artist.GenreDto
 import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.market.domain.models.ListingSort
-import com.leliukh.labelmanager.features.market.domain.models.Purchase
 import com.leliukh.labelmanager.features.market.domain.models.SearchScope
 import com.leliukh.labelmanager.features.artist.data.models.toDomain
 import com.leliukh.labelmanager.features.label.data.models.toDomain
@@ -25,12 +23,6 @@ fun ListingDto.toDomain(myLabelId: String?): Listing = Listing(
     listedAt = listedAt,
     isMine = seller.id == myLabelId,
     isFavorite = isFavorite,
-)
-
-fun PurchaseResultDto.toDomain(): Purchase = Purchase(
-    deal = deal.toDomain(),
-    artist = artist.toDomain(),
-    budget = budget,
 )
 
 /** The filter as query parameters of the listings endpoint; filters that are off are left out. */

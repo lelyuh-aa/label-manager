@@ -33,10 +33,10 @@ import com.leliukh.labelmanager.features.home.presentation.navigation.HomeRoute
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
 import com.leliukh.labelmanager.features.home.presentation.viewmodel.HomeViewModel
 import com.leliukh.labelmanager.features.market.presentation.navigation.CreateListingRoute
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.market.presentation.navigation.SelectArtistRoute
 import com.leliukh.labelmanager.features.market.presentation.screen.createlisting.CreateListingScreen
-import com.leliukh.labelmanager.features.market.presentation.screen.dealdone.DealDoneScreen
+import com.leliukh.labelmanager.features.deal.presentation.screen.dealdone.DealDoneScreen
 import com.leliukh.labelmanager.features.market.presentation.screen.market.MarketScreen
 import com.leliukh.labelmanager.features.market.presentation.screen.selectartist.SelectArtistScreen
 import com.leliukh.labelmanager.features.artist.presentation.navigation.EditArtistRoute

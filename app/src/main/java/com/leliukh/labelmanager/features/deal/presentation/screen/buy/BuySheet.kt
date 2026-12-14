@@ -1,4 +1,4 @@
-package com.leliukh.labelmanager.features.market.presentation.screen.market
+package com.leliukh.labelmanager.features.deal.presentation.screen.buy
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,12 +12,19 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButtonStyle
@@ -28,30 +35,95 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.sheet
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
-import com.leliukh.labelmanager.features.market.presentation.models.BuyConfirmVO
+import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewAction
+import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewEvent
+import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewModel
+import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewState
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
 import kotlin.math.abs
 
 /**
- * Confirmation before buying: the artist, the budget now, the price and the budget after.
- * When the budget is short the sheet says by how much and offers to sell an artist instead.
+ * Confirmation before buying another label's artist, with its own [BuyViewModel].
  *
- * @param confirm what to show
+ * The view model is scoped to this sheet: it survives a rotation and is cleared when the sheet
+ * leaves the screen, so the next opening, or another offer, starts clean. A screen shows the
+ * sheet while an offer is open and closes it on [onDismiss], [onSell] or [onDealDone].
+ *
+ * @param offer what is being bought
+ * @param onDealDone called after the purchase with what the deal-done moment shows
+ * @param onListingGone called when another label bought the artist first; the sheet stays open
+ * @param onSell opens the sell flow, when the budget is short
+ * @param onDismiss closes the sheet
+ */
+@Composable
+fun BuySheet(
+    offer: BuyOfferVO,
+    onDealDone: (DealDoneRoute) -> Unit,
+    onListingGone: () -> Unit,
+    onSell: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    key(offer.listingId) {
+        BuySheetHost(offer, onDealDone, onListingGone, onSell, onDismiss)
+    }
+}
+
+@Composable
+private fun BuySheetHost(
+    offer: BuyOfferVO,
+    onDealDone: (DealDoneRoute) -> Unit,
+    onListingGone: () -> Unit,
+    onSell: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+        val viewModel = hiltViewModel<BuyViewModel, BuyViewModel.Factory>(
+            creationCallback = { factory -> factory.create(offer) },
+        )
+        val state by viewModel.viewState.collectAsStateWithLifecycle()
+
+        CollectEvents(viewModel.uiEventsFlow) { event ->
+            when (event) {
+                is BuyViewEvent.DealDone -> onDealDone(event.route)
+
+                BuyViewEvent.ListingGone -> onListingGone()
+            }
+        }
+
+        BuySheetContent(
+            state = state,
+            onConfirm = { viewModel.handleUiAction(BuyViewAction.ConfirmPurchase) },
+            onSell = onSell,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+/**
+ * The artist, the budget now, the price and the budget after. When the budget is short the sheet
+ * says by how much and offers to sell an artist instead. Nothing shows until the budget is known.
+ *
+ * @param state what to show
  * @param onConfirm buys the artist
  * @param onSell opens the sell flow, when the budget is short
  * @param onDismiss closes the sheet
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BuyConfirmSheet(
-    confirm: BuyConfirmVO,
+private fun BuySheetContent(
+    state: BuyViewState,
     onConfirm: () -> Unit,
     onSell: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val listing = confirm.listing
+    val budget = state.budget ?: return
+    val budgetAfter = budget - state.offer.askingPrice
+    val offer = state.offer
     val colors = AppThemeWrapper.colors
 
     AppBottomSheet(onDismiss = onDismiss) {
@@ -61,23 +133,23 @@ fun BuyConfirmSheet(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ArtistAvatar(
-                initials = listing.initials,
-                badge = stringResource(listing.genre.shortLabelRes),
-                colors = listing.genre.colors,
+                initials = offer.initials,
+                badge = stringResource(offer.genre.shortLabelRes),
+                colors = offer.genre.colors,
                 size = 64.dp,
             )
 
             Text(
-                text = listing.fullName,
+                text = offer.fullName,
                 style = AppThemeWrapper.typography.title,
                 color = colors.textPrimary,
                 modifier = Modifier.padding(top = 6.dp),
             )
 
             Text(
-                text = "${listing.flag} ${stringResource(listing.genre.nameRes)} · " +
-                    pluralStringResource(R.plurals.artist_age, listing.age, listing.age) +
-                    " · ${listing.sellerName}",
+                text = "${offer.flag} ${stringResource(offer.genre.nameRes)} · " +
+                    pluralStringResource(R.plurals.artist_age, offer.age, offer.age) +
+                    " · ${offer.sellerName}",
                 style = AppThemeWrapper.typography.subhead,
                 color = colors.textSecondary,
             )
@@ -92,33 +164,33 @@ fun BuyConfirmSheet(
         ) {
             AmountRow(
                 label = stringResource(R.string.market_buy_budget),
-                amount = formatMoney(confirm.budget),
+                amount = formatMoney(budget),
             )
 
             AmountRow(
                 label = stringResource(R.string.market_buy_price),
-                amount = "−${formatMoney(listing.askingPrice)}",
+                amount = "−${formatMoney(offer.askingPrice)}",
             )
 
             HorizontalDivider(thickness = 1.dp, color = colors.separator)
 
             AmountRow(
                 label = stringResource(
-                    if (confirm.canAfford) {
+                    if (state.canAfford) {
                         R.string.market_buy_after
                     } else {
                         R.string.market_buy_short_label
                     },
                 ),
-                amount = formatMoney(abs(confirm.budgetAfter)),
-                color = if (confirm.canAfford) colors.textPrimary else colors.negative,
+                amount = formatMoney(abs(budgetAfter)),
+                color = if (state.canAfford) colors.textPrimary else colors.negative,
                 isBold = true,
             )
         }
 
-        if (confirm.errorRes != null) {
+        if (state.errorRes != null) {
             Banner(
-                message = stringResource(confirm.errorRes),
+                message = stringResource(state.errorRes),
                 tone = BannerTone.Error,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -130,17 +202,17 @@ fun BuyConfirmSheet(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = if (confirm.canAfford) AppIcons.TrendingUp else AppIcons.Info,
+                imageVector = if (state.canAfford) AppIcons.TrendingUp else AppIcons.Info,
                 contentDescription = null,
-                tint = if (confirm.canAfford) colors.positive else colors.negative,
+                tint = if (state.canAfford) colors.positive else colors.negative,
                 modifier = Modifier.size(18.dp),
             )
 
             Text(
-                text = if (confirm.canAfford) {
+                text = if (state.canAfford) {
                     stringResource(R.string.market_buy_note)
                 } else {
-                    stringResource(R.string.market_buy_short, formatMoney(abs(confirm.budgetAfter)))
+                    stringResource(R.string.market_buy_short, formatMoney(abs(budgetAfter)))
                 },
                 style = AppThemeWrapper.typography.subhead,
                 color = colors.textSecondary,
@@ -151,18 +223,18 @@ fun BuyConfirmSheet(
             modifier = Modifier.padding(top = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (confirm.canAfford) {
+            if (state.canAfford) {
                 AppButton(
                     text = stringResource(R.string.market_buy_confirm),
                     onClick = onConfirm,
-                    isLoading = confirm.isBuying,
+                    isLoading = state.isBuying,
                 )
 
                 AppButton(
                     text = stringResource(R.string.market_buy_cancel),
                     onClick = onDismiss,
                     style = AppButtonStyle.Secondary,
-                    enabled = !confirm.isBuying,
+                    enabled = !state.isBuying,
                 )
             } else {
                 AppButton(text = stringResource(R.string.market_sell_artist), onClick = onSell)

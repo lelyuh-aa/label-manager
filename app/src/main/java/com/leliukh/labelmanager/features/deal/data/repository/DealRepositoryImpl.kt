@@ -1,0 +1,21 @@
+package com.leliukh.labelmanager.features.deal.data.repository
+
+import com.leliukh.labelmanager.core.network.domain.ApiResult
+import com.leliukh.labelmanager.core.network.domain.map
+import com.leliukh.labelmanager.features.deal.data.api.DealApi
+import com.leliukh.labelmanager.features.deal.data.models.toDomain
+import com.leliukh.labelmanager.features.deal.domain.models.Purchase
+import com.leliukh.labelmanager.features.deal.domain.repository.DealRepository
+
+/**
+ * [DealRepository] over the API.
+ *
+ * @param api the deal endpoints
+ */
+class DealRepositoryImpl(
+    private val api: DealApi,
+) : DealRepository {
+
+    override suspend fun purchase(listingId: String): ApiResult<Purchase> =
+        api.purchase(listingId).map { it.toDomain() }
+}

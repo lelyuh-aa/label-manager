@@ -4,10 +4,6 @@ import androidx.paging.testing.asSnapshot
 import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
 import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import androidx.lifecycle.SavedStateHandle
-import com.leliukh.labelmanager.R
-import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
-import com.leliukh.labelmanager.core.network.domain.ApiError
-import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.core.settings.domain.repository.FakeSettingsRepository
@@ -16,7 +12,10 @@ import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteract
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.market.domain.repository.FakeMarketRepository
 import com.leliukh.labelmanager.features.market.domain.repository.testListing
+import com.leliukh.labelmanager.features.market.presentation.mapper.toBuyOffer
 import com.leliukh.labelmanager.features.market.presentation.mapper.toVO
+import com.leliukh.labelmanager.features.deal.domain.repository.testPurchase
+import com.leliukh.labelmanager.features.deal.presentation.mapper.toRoute
 import com.leliukh.labelmanager.features.market.presentation.models.FilterChipVO
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.models.CachedLabel
@@ -25,6 +24,7 @@ import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelReposi
 import com.leliukh.labelmanager.features.label.domain.repository.testLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -57,7 +57,6 @@ class MarketViewModelTest {
                 market,
                 labels,
                 activityInteractor(labels),
-                favoritesInteractor,
             ),
             labelInteractor = LabelInteractor(sessions, labels),
             settingsRepository = FakeSettingsRepository(),
@@ -108,38 +107,43 @@ class MarketViewModelTest {
     }
 
     @Test
-    fun `a confirmed purchase refreshes the list and opens the deal-done moment`() = runTest {
+    fun `buy opens the sheet with the listing`() {
         viewModel.handleUiAction(MarketViewAction.BuyClicked(testListing().toVO()))
-        assertTrue(viewModel.viewState.value.buyConfirm!!.canAfford)
 
-        viewModel.handleUiAction(MarketViewAction.ConfirmPurchase)
-
-        val events = viewModel.uiEventsFlow.take(2).toList()
-        assertEquals(MarketViewEvent.ListingsChanged, events[0])
-        assertEquals(1_350_000L, (events[1] as MarketViewEvent.OpenDealDone).route.valueAfter)
-        assertNull(viewModel.viewState.value.buyConfirm)
+        assertEquals(testListing().toVO().toBuyOffer(), viewModel.viewState.value.buyOffer)
     }
 
     @Test
-    fun `a listing over the budget cannot be bought`() = runTest {
-        val listing = testListing(askingPrice = 9_000_000).toVO()
-        viewModel.handleUiAction(MarketViewAction.BuyClicked(listing))
+    fun `a done deal closes the sheet, refreshes the list and opens the deal-done moment`() =
+        runTest {
+            viewModel.handleUiAction(MarketViewAction.BuyClicked(testListing().toVO()))
 
-        val confirm = viewModel.viewState.value.buyConfirm!!
-        assertFalse(confirm.canAfford)
-        assertEquals(3_000_000L - 9_000_000L, confirm.budgetAfter)
+            viewModel.handleUiAction(MarketViewAction.DealDone(testPurchase().toRoute()))
+
+            val events = viewModel.uiEventsFlow.take(2).toList()
+            assertEquals(MarketViewEvent.ListingsChanged, events[0])
+            assertEquals(1_350_000L, (events[1] as MarketViewEvent.OpenDealDone).route.valueAfter)
+            assertNull(viewModel.viewState.value.buyOffer)
+        }
+
+    @Test
+    fun `a listing sold to someone else refreshes the list and keeps the sheet`() = runTest {
+        viewModel.handleUiAction(MarketViewAction.BuyClicked(testListing().toVO()))
+
+        viewModel.handleUiAction(MarketViewAction.ListingGone)
+
+        assertEquals(MarketViewEvent.ListingsChanged, viewModel.uiEventsFlow.first())
+        assertEquals("listing-1", viewModel.viewState.value.buyOffer?.listingId)
     }
 
     @Test
-    fun `a listing sold to someone else explains what happened`() = runTest {
-        market.purchaseResult = ApiResult.Failure(
-            ApiError.Server(ErrorCodeDto.LISTING_NOT_AVAILABLE, "Sold", 409),
-        )
+    fun `selling instead closes the sheet`() = runTest {
         viewModel.handleUiAction(MarketViewAction.BuyClicked(testListing().toVO()))
 
-        viewModel.handleUiAction(MarketViewAction.ConfirmPurchase)
+        viewModel.handleUiAction(MarketViewAction.SellClicked)
 
-        assertEquals(R.string.market_buy_gone, viewModel.viewState.value.buyConfirm?.errorRes)
+        assertEquals(MarketViewEvent.OpenSellArtist, viewModel.uiEventsFlow.first())
+        assertNull(viewModel.viewState.value.buyOffer)
     }
 
     @Test
