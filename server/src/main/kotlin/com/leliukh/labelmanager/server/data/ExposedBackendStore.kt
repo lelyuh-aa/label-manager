@@ -21,14 +21,18 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
  * throwing block rolls everything back. Writes are additionally serialised in process, because
  * SQLite allows one writer at a time and a queue is cheaper than retrying busy errors.
  *
- * @param database the database to use; its schema is created when missing
+ * @param database the database to use; its schema is created when missing and brought up to date
+ *   by [SchemaMigrations] when an older server wrote it
  */
 class ExposedBackendStore(private val database: Database) : BackendStore {
 
     private val writeMutex = Mutex()
 
     init {
-        transaction(database) { SchemaUtils.create(*allTables) }
+        transaction(database) {
+            SchemaUtils.create(*allTables)
+            with(SchemaMigrations) { migrate() }
+        }
     }
 
     override suspend fun <T> read(block: StoreReader.() -> T): T =

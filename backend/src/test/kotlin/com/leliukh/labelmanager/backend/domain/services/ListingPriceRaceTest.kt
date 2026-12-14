@@ -134,7 +134,9 @@ class ListingPriceRaceTest {
             val results =
                 raceAll(
                     List(6) { index ->
-                        suspend { fixture.market.changePrice(seller, listing.id, NEW_PRICE + index) }
+                        suspend {
+                            fixture.market.changePrice(seller, listing.id, NEW_PRICE + index)
+                        }
                     }
                 )
 

@@ -6,7 +6,10 @@ import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.Genre
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.LabelRating
+import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.domain.models.RatingType
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -115,6 +118,53 @@ class InMemoryBackendStoreTest {
         assertTrue(store.read { favoritesOfLabel("label-1") }.isEmpty())
         assertEquals(0, store.read { ratedLabelCount() })
         assertNull(store.read { ratingsCalculatedAt() })
+    }
+
+    @Test
+    fun `a listing written before price changes existed keeps its price as the initial one`() =
+        runTest {
+            val file =
+                folder.newFile("store.json").apply {
+                    writeText(
+                        """{"version":1,"listings":[{"id":"listing-1","artistId":"artist-1",""" +
+                            """"sellerLabelId":"label-1","askingPrice":1500000,""" +
+                            """"listedAt":"2026-10-25T12:00:00Z"}]}"""
+                    )
+                }
+
+            val listing = InMemoryBackendStore(file, Dispatchers.Unconfined).read {
+                findListing("listing-1")
+            }
+
+            assertEquals(1_500_000L, listing?.initialPrice)
+            assertEquals(0, listing?.priceChangeCount)
+            assertNull(listing?.priceChangedAt)
+            assertEquals(listing?.listedAt, listing?.priceChangeableAt)
+        }
+
+    @Test
+    fun `a repriced listing survives a restart`() = runTest {
+        val file = folder.root.resolve("store.json")
+        val listedAt = Instant.parse("2026-10-25T12:00:00Z")
+        val listing =
+            Listing(
+                id = "listing-1",
+                artistId = "artist-1",
+                sellerLabelId = "label-1",
+                askingPrice = 1_350_000,
+                listedAt = listedAt,
+                initialPrice = 1_500_000,
+                priceChangeCount = 1,
+                priceChangedAt = listedAt + 1.hours,
+                priceChangeableAt = listedAt + 1.hours + 10.minutes,
+            )
+        InMemoryBackendStore(file, Dispatchers.Unconfined).write { saveListing(listing) }
+
+        val restored = InMemoryBackendStore(file, Dispatchers.Unconfined).read {
+            findListing(listing.id)
+        }
+
+        assertEquals(listing, restored)
     }
 
     @Test

@@ -227,6 +227,42 @@ paths:
   /api/v1/market/listings/{listingId}:
     parameters:
       - $ref: '#/components/parameters/ListingId'
+    get:
+      tags: [Market]
+      summary: One open listing
+      description: For a buyer whose purchase failed with `PRICE_CHANGED` to see the new price.
+      responses:
+        '200':
+          description: The listing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Market]
+      summary: Change the asking price of one of the caller's listings
+      description: |
+        The listing keeps `listedAt` and `initialPrice` and counts the change. A price stays fixed
+        for 10 minutes after listing and after every change; an earlier change gets
+        `409 PRICE_CHANGE_TOO_SOON`, see `priceChangeableAt`. Setting the current price again
+        changes nothing. The seller gets an `ARTIST_REPRICED` event, every label that has the
+        artist in its favorites a `FAVORITE_REPRICED` one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeListingPriceRequest' }
+      responses:
+        '200':
+          description: The listing with the new price.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
     delete:
       tags: [Market]
       summary: Withdraw one of the caller's listings
@@ -243,7 +279,14 @@ paths:
       summary: Buy a listed artist for the asking price
       description: |
         Atomic: of two simultaneous buyers exactly one gets the artist, the other receives
-        `409 LISTING_NOT_AVAILABLE`.
+        `409 LISTING_NOT_AVAILABLE`. With `expectedPrice` a purchase at a price that changed in the
+        meantime fails with `409 PRICE_CHANGED` and nothing happens; the buyer reloads the listing
+        and confirms the new price. Without a body the buyer pays the current price.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PurchaseRequest' }
       responses:
         '200':
           description: The deal, the artist with the new value and the caller's new budget.
@@ -252,6 +295,7 @@ paths:
               schema: { $ref: '#/components/schemas/PurchaseResult' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /api/v1/activity:
     get:
       tags: [Activity]
@@ -433,8 +477,8 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     Conflict:
       description: |
-        `ARTIST_ALREADY_LISTED`, `LISTING_NOT_AVAILABLE`, `CANNOT_BUY_OWN_ARTIST` or
-        `INSUFFICIENT_BUDGET`.
+        `ARTIST_ALREADY_LISTED`, `LISTING_NOT_AVAILABLE`, `CANNOT_BUY_OWN_ARTIST`,
+        `INSUFFICIENT_BUDGET`, `PRICE_CHANGED` or `PRICE_CHANGE_TOO_SOON`.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -469,6 +513,8 @@ components:
         - CANNOT_BUY_OWN_ARTIST
         - INSUFFICIENT_BUDGET
         - CANNOT_FAVORITE_OWN_ARTIST
+        - PRICE_CHANGED
+        - PRICE_CHANGE_TOO_SOON
         - INTERNAL
     Error:
       type: object
@@ -543,7 +589,25 @@ components:
       properties:
         id: { type: string }
         askingPrice: { $ref: '#/components/schemas/Money' }
-        listedAt: { type: string, format: date-time }
+        listedAt:
+          type: string
+          format: date-time
+          description: Moment of listing; a price change keeps it.
+        initialPrice:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: Asking price the listing started with; `askingPrice` when absent.
+        priceChangeCount:
+          type: integer
+          default: 0
+          description: How many times the seller changed the asking price.
+        priceChangedAt:
+          type: string
+          format: date-time
+          description: Moment of the last price change; absent while the price is the initial one.
+        priceChangeableAt:
+          type: string
+          format: date-time
+          description: Earliest moment the seller may change the price again; `listedAt` when absent.
     Artist:
       type: object
       required: [id, labelId, firstName, lastName, countryCode, genre, birthDate, age, marketValue, hits]
@@ -606,6 +670,21 @@ components:
           type: boolean
           default: false
           description: Whether the artist is in the caller's favorites; always false for own listings.
+        initialPrice:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: Asking price the listing started with; `askingPrice` when absent.
+        priceChangeCount:
+          type: integer
+          default: 0
+          description: How many times the seller changed the asking price.
+        priceChangedAt:
+          type: string
+          format: date-time
+          description: Moment of the last price change; absent while the price is the initial one.
+        priceChangeableAt:
+          type: string
+          format: date-time
+          description: Earliest moment the seller may change the price again; `listedAt` when absent.
     ListingPage:
       type: object
       required: [items, totalCount]
@@ -683,6 +762,17 @@ components:
       properties:
         artistId: { type: string }
         askingPrice: { allOf: [{ $ref: '#/components/schemas/Money' }], minimum: 1, maximum: 1000000000 }
+    ChangeListingPriceRequest:
+      type: object
+      required: [askingPrice]
+      properties:
+        askingPrice: { allOf: [{ $ref: '#/components/schemas/Money' }], minimum: 1, maximum: 1000000000 }
+    PurchaseRequest:
+      type: object
+      properties:
+        expectedPrice:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: The asking price the buyer agreed to; absent buys at the current price.
     PurchaseResult:
       type: object
       required: [deal, artist, budget]
@@ -701,9 +791,11 @@ components:
         - ARTIST_SOLD
         - ARTIST_LISTED
         - ARTIST_UNLISTED
+        - ARTIST_REPRICED
         - FAVORITE_LISTED
         - FAVORITE_SOLD
         - FAVORITE_UNLISTED
+        - FAVORITE_REPRICED
     ActivityArtist:
       type: object
       required: [id, firstName, lastName, genre]
@@ -723,10 +815,15 @@ components:
         counterparty:
           description: >-
             The other side of the caller's deal, the label that bought a favorite, or the label
-            that listed or withdrew one. Absent for the caller's own listings.
+            that listed, withdrew or repriced one. Absent for the caller's own listings.
           allOf:
             - $ref: '#/components/schemas/LabelSummary'
-        amount: { $ref: '#/components/schemas/Money' }
+        amount:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: Deal price or asking price; the new asking price of a price change.
+        previousAmount:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: Asking price before a price change; absent for other events.
         valueBefore: { $ref: '#/components/schemas/Money' }
         valueAfter: { $ref: '#/components/schemas/Money' }
         isRead: { type: boolean }

@@ -72,6 +72,14 @@ internal class CallContext(
                 mapOf("body" to "is missing or not valid JSON for this endpoint")
             )
 
+    /**
+     * @param deserializer how to read the body
+     * @return the decoded body, or null when the request has none
+     * @throws DomainException.ValidationFailed when the body is malformed
+     */
+    fun <T> optionalBody(deserializer: DeserializationStrategy<T>): T? =
+        if (request.body.isNullOrBlank()) null else body(deserializer)
+
     private companion object {
         const val BEARER_PREFIX = "Bearer "
     }

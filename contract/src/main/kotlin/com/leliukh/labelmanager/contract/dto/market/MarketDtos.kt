@@ -50,7 +50,8 @@ public data class ChangeListingPriceRequestDto(
 )
 
 /**
- * Optional body of a `POST` to [com.leliukh.labelmanager.contract.routes.ApiRoutes.LISTING_PURCHASE].
+ * Optional body of a `POST` to
+ * [com.leliukh.labelmanager.contract.routes.ApiRoutes.LISTING_PURCHASE].
  *
  * @property expectedPrice the asking price the buyer agreed to; when the listing's price differs,
  * the purchase fails with

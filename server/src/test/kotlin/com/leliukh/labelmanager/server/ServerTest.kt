@@ -7,8 +7,10 @@ import com.leliukh.labelmanager.contract.dto.auth.RegisterRequestDto
 import com.leliukh.labelmanager.contract.dto.common.PageDto
 import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
 import com.leliukh.labelmanager.contract.dto.error.ErrorDto
+import com.leliukh.labelmanager.contract.dto.market.ChangeListingPriceRequestDto
 import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
+import com.leliukh.labelmanager.contract.dto.market.PurchaseRequestDto
 import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
 import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
@@ -23,6 +25,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.options
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -34,6 +37,7 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.io.File
+import kotlin.time.Duration.Companion.ZERO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -126,6 +130,74 @@ class ServerTest {
     }
 
     @Test
+    fun `a price change racing two buyers on SQLite lets at most one deal through`() =
+        serverTest(
+            config = BackendConfig(passwordHashIterations = 1_000, priceChangeCooldown = ZERO),
+        ) {
+            val seller = register("seller")
+            val buyers = List(2) { register("buyer$it") }
+            val buyerStart = buyers.sumOf { client.label(it).budget }
+            val artists = client.label(seller).artists.take(RACE_ROUNDS)
+            var deals = 0
+
+            artists.forEach { artist ->
+                val listing =
+                    client
+                        .post(ApiRoutes.LISTINGS) {
+                            bearerAuth(seller.accessToken)
+                            json(
+                                CreateListingRequestDto(artist.id, 1_000),
+                                CreateListingRequestDto.serializer(),
+                            )
+                        }
+                        .decode(ListingDto.serializer(), HttpStatusCode.Created)
+
+                val (change, purchases) = coroutineScope {
+                    val change = async {
+                        client.patch(ApiRoutes.listing(listing.id)) {
+                            bearerAuth(seller.accessToken)
+                            json(
+                                ChangeListingPriceRequestDto(1_100),
+                                ChangeListingPriceRequestDto.serializer(),
+                            )
+                        }
+                    }
+                    val purchases =
+                        buyers.map { buyer ->
+                            async {
+                                client.post(ApiRoutes.listingPurchase(listing.id)) {
+                                    bearerAuth(buyer.accessToken)
+                                    json(
+                                        PurchaseRequestDto(1_000),
+                                        PurchaseRequestDto.serializer(),
+                                    )
+                                }
+                            }
+                        }
+                    change.await() to purchases.awaitAll()
+                }
+
+                val bought = purchases.count { it.status == HttpStatusCode.OK }
+                deals += bought
+                val expectedCode =
+                    if (change.status == HttpStatusCode.OK) {
+                        assertEquals(0, bought)
+                        ErrorCodeDto.PRICE_CHANGED
+                    } else {
+                        assertEquals(1, bought)
+                        assertEquals(ErrorCodeDto.LISTING_NOT_AVAILABLE, change.errorCode())
+                        ErrorCodeDto.LISTING_NOT_AVAILABLE
+                    }
+                purchases
+                    .filter { it.status != HttpStatusCode.OK }
+                    .forEach { assertEquals(expectedCode, it.errorCode()) }
+            }
+
+            assertEquals(buyerStart - deals * 1_000L, buyers.sumOf { client.label(it).budget })
+            assertEquals(16 - deals, client.label(seller).artists.size)
+        }
+
+    @Test
     fun `ratings are served to guests and signed-in users`() = serverTest {
         val auth = register("producer")
 
@@ -207,13 +279,11 @@ class ServerTest {
 
     private fun serverTest(
         file: File = folder.root.resolve("server.db"),
+        config: BackendConfig = BackendConfig(passwordHashIterations = 1_000),
         block: suspend ApplicationTestBuilder.() -> Unit,
     ) = testApplication {
         val backend =
-            LabelBackendFactory.create(
-                store = ExposedBackendStore.sqlite(file),
-                config = BackendConfig(passwordHashIterations = 1_000),
-            )
+            LabelBackendFactory.create(store = ExposedBackendStore.sqlite(file), config = config)
         application { labelManagerModule(backend, simulationInterval = null) }
         block()
     }
@@ -239,6 +309,9 @@ class ServerTest {
         setBody(ApiJson.encodeToString(serializer, value))
     }
 
+    private suspend fun HttpResponse.errorCode(): ErrorCodeDto =
+        decode(ErrorDto.serializer(), HttpStatusCode.Conflict).code
+
     private suspend fun <T> HttpResponse.decode(
         deserializer: DeserializationStrategy<T>,
         status: HttpStatusCode = HttpStatusCode.OK,
@@ -246,5 +319,9 @@ class ServerTest {
         val text = bodyAsText()
         assertEquals("Unexpected status, body: $text", status, this.status)
         return ApiJson.decodeFromString(deserializer, text)
+    }
+
+    private companion object {
+        const val RACE_ROUNDS = 6
     }
 }

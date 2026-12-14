@@ -27,9 +27,11 @@ import com.leliukh.labelmanager.contract.dto.auth.RegisterRequestDto
 import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.common.PageDto
 import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
+import com.leliukh.labelmanager.contract.dto.market.ChangeListingPriceRequestDto
 import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
 import com.leliukh.labelmanager.contract.dto.market.ListingSortDto
+import com.leliukh.labelmanager.contract.dto.market.PurchaseRequestDto
 import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDetailsDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
@@ -157,12 +159,26 @@ private fun RoutesBuilder.marketEndpoints(services: EndpointServices) {
         val listing = services.market.createListing(labelId, request.artistId, request.askingPrice)
         jsonResponse(ListingDto.serializer(), listing.toDto(services.today()), HttpStatus.CREATED)
     }
+    get(ApiRoutes.LISTING) {
+        val listing = services.market.listing(claims().labelId, path(ApiRoutes.LISTING_ID))
+        jsonResponse(ListingDto.serializer(), listing.toDto(services.today()))
+    }
+    patch(ApiRoutes.LISTING) {
+        val labelId = claims().labelId
+        val request = body(ChangeListingPriceRequestDto.serializer())
+        val listing =
+            services.market.changePrice(labelId, path(ApiRoutes.LISTING_ID), request.askingPrice)
+        jsonResponse(ListingDto.serializer(), listing.toDto(services.today()))
+    }
     delete(ApiRoutes.LISTING) {
         services.market.withdraw(claims().labelId, path(ApiRoutes.LISTING_ID))
         noContentResponse()
     }
     post(ApiRoutes.LISTING_PURCHASE) {
-        val result = services.market.purchase(claims().labelId, path(ApiRoutes.LISTING_ID))
+        val labelId = claims().labelId
+        val request = optionalBody(PurchaseRequestDto.serializer())
+        val result =
+            services.market.purchase(labelId, path(ApiRoutes.LISTING_ID), request?.expectedPrice)
         jsonResponse(PurchaseResultDto.serializer(), result.toDto(services.today()))
     }
 }
