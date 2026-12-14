@@ -76,13 +76,15 @@ import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.market.domain.models.ListingSort
 import com.leliukh.labelmanager.features.market.domain.models.SearchScope
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.market.presentation.screen.components.MarketListingRow
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewAction
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewEvent
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewModel
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewState
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -134,6 +136,16 @@ fun MarketScreen(
         bottomPadding = bottomPadding,
         onOpenFavorites = onOpenFavorites,
     )
+
+    state.buyOffer?.let { offer ->
+        BuySheet(
+            offer = offer,
+            onDealDone = { viewModel.handleUiAction(MarketViewAction.DealDone(it)) },
+            onListingChanged = { viewModel.handleUiAction(MarketViewAction.ListingChanged) },
+            onSell = { viewModel.handleUiAction(MarketViewAction.SellClicked) },
+            onDismiss = { viewModel.handleUiAction(MarketViewAction.DismissBuy) },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -235,15 +247,6 @@ private fun MarketContent(
             onReset = { onAction(MarketViewAction.ResetDraft) },
             onApply = { onAction(MarketViewAction.ApplyDraft) },
             onDismiss = { onAction(MarketViewAction.CloseFilters) },
-        )
-    }
-
-    state.buyConfirm?.let { confirm ->
-        BuyConfirmSheet(
-            confirm = confirm,
-            onConfirm = { onAction(MarketViewAction.ConfirmPurchase) },
-            onSell = { onAction(MarketViewAction.SellClicked) },
-            onDismiss = { onAction(MarketViewAction.DismissBuy) },
         )
     }
 }
@@ -679,10 +682,11 @@ private val previewState = MarketViewState(budget = 3_000_000, totalCount = 24)
 private val previewListings = listOf(
     previewListing("Chidi Okafor", Genre.HipHop, "🇳🇬", "Lagos Sound", 1_450_000, 12),
     previewListing("Luca Ferri", Genre.Electronic, "🇮🇹", "Tiber Dischi", 2_100_000, 45)
-        .copy(isFavorite = true),
+        .copy(isFavorite = true, priceHistory = previewPriceHistory("5%", true, 1)),
     previewListing("Jonas Vermeulen", Genre.Pop, "🇧🇪", "Rhein Valley Records", 1_600_000, 120)
         .copy(isMine = true),
-    previewListing("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180),
+    previewListing("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180)
+        .copy(priceHistory = previewPriceHistory("12%", false, 2)),
     previewListing("Erik Lund", Genre.HipHop, "🇸🇪", "Göta Musik", 1_250_000, 300),
     previewListing("Pierre Dubois", Genre.Electronic, "🇫🇷", "Garonne Records", 3_400_000, 600),
 )
@@ -708,6 +712,15 @@ private fun previewListing(
     listedAt = Instant.fromEpochMilliseconds(
         previewNow.toEpochMilliseconds() - minutesAgo * 60_000,
     ),
+    priceHistory = null,
     isMine = false,
     isFavorite = false,
 )
+
+private fun previewPriceHistory(percent: String, isIncrease: Boolean, count: Int) =
+    PriceHistoryVO(
+        initialPrice = 1_000_000,
+        percent = percent,
+        isIncrease = isIncrease,
+        changeCount = count,
+    )

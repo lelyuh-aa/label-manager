@@ -19,6 +19,7 @@ fun Favorite.toItem(): FavoriteItemVO {
                 seller = label,
                 askingPrice = listing.askingPrice,
                 listedAt = listing.listedAt,
+                priceChanges = listing.priceChanges,
                 isMine = false,
                 isFavorite = true,
             ).toVO(),

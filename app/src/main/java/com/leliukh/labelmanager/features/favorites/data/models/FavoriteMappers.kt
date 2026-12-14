@@ -9,6 +9,7 @@ import com.leliukh.labelmanager.features.favorites.domain.models.Favorite
 import com.leliukh.labelmanager.features.label.data.models.toDomain
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 
@@ -34,6 +35,10 @@ fun Favorite.toEntity(syncState: SyncState): FavoriteEntity = FavoriteEntity(
     listingId = artist.listing?.id,
     askingPrice = artist.listing?.askingPrice,
     listedAtMillis = artist.listing?.listedAt?.toEpochMilliseconds(),
+    initialPrice = artist.listing?.priceChanges?.initialPrice,
+    priceChangeCount = artist.listing?.priceChanges?.count,
+    priceChangedAtMillis = artist.listing?.priceChanges?.lastChangedAt?.toEpochMilliseconds(),
+    priceChangeableAtMillis = artist.listing?.priceChanges?.changeableAt?.toEpochMilliseconds(),
     labelId = label.id,
     labelName = label.name,
     labelCountryCode = label.countryCode,
@@ -66,5 +71,18 @@ private fun FavoriteEntity.toListing(): ArtistListing? {
     val id = listingId ?: return null
     val price = askingPrice ?: return null
     val listedAt = listedAtMillis ?: return null
-    return ArtistListing(id = id, askingPrice = price, listedAt = Instant.fromEpochMilliseconds(listedAt))
+    val firstPrice = initialPrice ?: return null
+    val changeCount = priceChangeCount ?: return null
+    val changeableAt = priceChangeableAtMillis ?: return null
+    return ArtistListing(
+        id = id,
+        askingPrice = price,
+        listedAt = Instant.fromEpochMilliseconds(listedAt),
+        priceChanges = PriceChanges(
+            initialPrice = firstPrice,
+            count = changeCount,
+            lastChangedAt = priceChangedAtMillis?.let(Instant::fromEpochMilliseconds),
+            changeableAt = Instant.fromEpochMilliseconds(changeableAt),
+        ),
+    )
 }

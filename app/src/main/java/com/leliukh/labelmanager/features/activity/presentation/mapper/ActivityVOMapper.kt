@@ -17,6 +17,7 @@ fun ActivityEvent.toVO(): ActivityItemVO.Event = ActivityItemVO.Event(
     genre = genre,
     counterpartyName = counterparty?.name,
     amount = amount,
+    previousAmount = previousAmount,
     valueAfter = valueAfter,
     valueRise = if (valueBefore != null && valueAfter != null && valueAfter > valueBefore) {
         formatPercentChange(valueBefore, valueAfter)
@@ -40,8 +41,9 @@ fun ActivityEvent.matches(filter: ActivityFilter): Boolean = when (filter) {
 
     ActivityFilter.Purchases -> type == ActivityType.ArtistBought
 
-    ActivityFilter.Listings ->
-        type == ActivityType.ArtistListed || type == ActivityType.ArtistUnlisted
+    ActivityFilter.Listings -> type == ActivityType.ArtistListed ||
+        type == ActivityType.ArtistUnlisted ||
+        type == ActivityType.ArtistRepriced
 }
 
 /**

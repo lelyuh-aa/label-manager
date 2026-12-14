@@ -54,12 +54,16 @@ fun maskedMoney(): String = "$$MASK"
  *
  * @param before the earlier amount; zero yields `0%`
  * @param after the later amount
+ * @param minPercent the smallest percentage shown for two different amounts, so that a change
+ * too small to round to a whole percent does not read as no change
  */
-fun formatPercentChange(before: Long, after: Long): String {
+fun formatPercentChange(before: Long, after: Long, minPercent: Int = 0): String {
     if (before == 0L) return "0%"
     val percent = BigDecimal(abs(after - before) * 100)
         .divide(BigDecimal(before), 0, RoundingMode.HALF_UP)
-    return "$percent%"
+        .toInt()
+    val shown = if (after != before) maxOf(percent, minPercent) else percent
+    return "$shown%"
 }
 
 private fun scaled(value: Long, unit: Long): String =

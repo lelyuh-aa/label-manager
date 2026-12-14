@@ -1,6 +1,7 @@
 package com.leliukh.labelmanager.features.market.presentation.models
 
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import kotlin.time.Instant
 
 /**
@@ -17,6 +18,7 @@ import kotlin.time.Instant
  * @property sellerName name of the selling label
  * @property askingPrice price a buyer pays
  * @property listedAt moment of listing
+ * @property priceHistory how the price moved since listing; null while it was never changed
  * @property isMine whether the user is the seller
  * @property isFavorite whether the artist is in the user's favorites
  */
@@ -32,6 +34,7 @@ data class MarketListingVO(
     val sellerName: String,
     val askingPrice: Long,
     val listedAt: Instant,
+    val priceHistory: PriceHistoryVO?,
     val isMine: Boolean,
     val isFavorite: Boolean,
 )
@@ -62,28 +65,4 @@ sealed interface FilterChipVO {
 
     /** Only artists in the user's favorites. */
     data object FavoritesOnly : FilterChipVO
-}
-
-/**
- * The buy confirmation sheet.
- *
- * @property listing the listing to buy
- * @property budget the user's budget now
- * @property isBuying whether the purchase request is running
- * @property errorRes why the last attempt failed
- */
-data class BuyConfirmVO(
-    val listing: MarketListingVO,
-    val budget: Long,
-    val isBuying: Boolean = false,
-    val errorRes: Int? = null,
-) {
-
-    /** Budget left after paying; negative when the budget is short. */
-    val budgetAfter: Long
-        get() = budget - listing.askingPrice
-
-    /** Whether the budget covers the asking price. */
-    val canAfford: Boolean
-        get() = budgetAfter >= 0
 }

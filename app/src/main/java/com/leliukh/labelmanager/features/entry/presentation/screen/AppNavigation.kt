@@ -33,10 +33,10 @@ import com.leliukh.labelmanager.features.home.presentation.navigation.HomeRoute
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
 import com.leliukh.labelmanager.features.home.presentation.viewmodel.HomeViewModel
 import com.leliukh.labelmanager.features.market.presentation.navigation.CreateListingRoute
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.market.presentation.navigation.SelectArtistRoute
 import com.leliukh.labelmanager.features.market.presentation.screen.createlisting.CreateListingScreen
-import com.leliukh.labelmanager.features.market.presentation.screen.dealdone.DealDoneScreen
+import com.leliukh.labelmanager.features.deal.presentation.screen.dealdone.DealDoneScreen
 import com.leliukh.labelmanager.features.market.presentation.screen.market.MarketScreen
 import com.leliukh.labelmanager.features.market.presentation.screen.selectartist.SelectArtistScreen
 import com.leliukh.labelmanager.features.artist.presentation.navigation.EditArtistRoute
@@ -189,6 +189,9 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                     onBack = { backStack.removeLastOrNull() },
                     onEdit = { artistId -> backStack.add(EditArtistRoute(artistId)) },
                     onCreateListing = { artistId -> backStack.add(CreateListingRoute(artistId)) },
+                    onChangePrice = { artistId, listingId ->
+                        backStack.add(CreateListingRoute(artistId, listingId))
+                    },
                     onDealDone = { deal -> backStack.replaceTop(deal) },
                     onSellArtist = { backStack.add(SelectArtistRoute) },
                 )
@@ -211,9 +214,10 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
             entry<CreateListingRoute> { route ->
                 CreateListingScreen(
                     artistId = route.artistId,
-                    onClose = { isListed ->
+                    listingId = route.listingId,
+                    onClose = { isSaved ->
                         backStack.removeLastOrNull()
-                        if (isListed && backStack.lastOrNull() == SelectArtistRoute) {
+                        if (isSaved && backStack.lastOrNull() == SelectArtistRoute) {
                             backStack.removeLastOrNull()
                         }
                     },

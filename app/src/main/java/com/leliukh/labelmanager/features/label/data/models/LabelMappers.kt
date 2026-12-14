@@ -6,6 +6,7 @@ import com.leliukh.labelmanager.contract.dto.artist.GenreDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.domain.models.Label
 
@@ -45,4 +46,10 @@ private fun ListingSummaryDto.toDomain(): ArtistListing = ArtistListing(
     id = id,
     askingPrice = askingPrice,
     listedAt = listedAt,
+    priceChanges = PriceChanges(
+        initialPrice = initialPrice,
+        count = priceChangeCount,
+        lastChangedAt = priceChangedAt,
+        changeableAt = priceChangeableAt,
+    ),
 )

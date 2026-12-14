@@ -6,6 +6,7 @@ import com.leliukh.labelmanager.features.label.data.db.entity.LabelWithArtists
 import com.leliukh.labelmanager.features.label.domain.models.CachedLabel
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 import com.leliukh.labelmanager.features.label.domain.models.Label
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -39,6 +40,10 @@ fun Artist.toEntity(labelId: String): ArtistEntity = ArtistEntity(
     listingId = listing?.id,
     askingPrice = listing?.askingPrice,
     listedAtMillis = listing?.listedAt?.toEpochMilliseconds(),
+    initialPrice = listing?.priceChanges?.initialPrice,
+    priceChangeCount = listing?.priceChanges?.count,
+    priceChangedAtMillis = listing?.priceChanges?.lastChangedAt?.toEpochMilliseconds(),
+    priceChangeableAtMillis = listing?.priceChanges?.changeableAt?.toEpochMilliseconds(),
 )
 
 fun LabelWithArtists.toDomain(): CachedLabel = CachedLabel(
@@ -68,9 +73,18 @@ private fun ArtistEntity.toDomain(): Artist = Artist(
 
 private fun ArtistEntity.toListing(): ArtistListing? {
     if (listingId == null || askingPrice == null || listedAtMillis == null) return null
+    if (initialPrice == null || priceChangeCount == null || priceChangeableAtMillis == null) {
+        return null
+    }
     return ArtistListing(
         id = listingId,
         askingPrice = askingPrice,
         listedAt = Instant.fromEpochMilliseconds(listedAtMillis),
+        priceChanges = PriceChanges(
+            initialPrice = initialPrice,
+            count = priceChangeCount,
+            lastChangedAt = priceChangedAtMillis?.let(Instant::fromEpochMilliseconds),
+            changeableAt = Instant.fromEpochMilliseconds(priceChangeableAtMillis),
+        ),
     )
 }

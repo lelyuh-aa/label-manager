@@ -51,6 +51,9 @@ class SystemAlertNotifierTest {
         notifier.notify(listed)
         notifier.notify(testEvent("e2", ActivityType.FavoriteSold))
         notifier.notify(testEvent("e3", ActivityType.FavoriteUnlisted))
+        notifier.notify(
+            testEvent("e4", ActivityType.FavoriteRepriced).copy(previousAmount = 1_450_000),
+        )
 
         assertEquals("Jonas Vermeulen is on the market", posted("e1").title)
         assertTrue(posted("e1").text.startsWith("Listed by Lagos Sound · Asking "))
@@ -58,6 +61,8 @@ class SystemAlertNotifierTest {
         assertEquals("Your favorite has a new label", posted("e2").text)
         assertEquals("Jonas Vermeulen is off the market", posted("e3").title)
         assertEquals("Withdrawn by Lagos Sound", posted("e3").text)
+        assertEquals("New price for Jonas Vermeulen", posted("e4").title)
+        assertEquals("Lagos Sound: was $1,450,000 → now $1,600,000", posted("e4").text)
         assertEquals(listed.occurredAt.toEpochMilliseconds(), posted("e1").`when`)
         assertEquals(
             setOf("favorites"),
@@ -90,6 +95,7 @@ class SystemAlertNotifierTest {
         notifier.notify(testEvent("e1", ActivityType.ArtistBought))
         notifier.notify(testEvent("e2", ActivityType.ArtistListed))
         notifier.notify(testEvent("e3", ActivityType.ArtistUnlisted))
+        notifier.notify(testEvent("e4", ActivityType.ArtistRepriced))
 
         assertEquals(0, manager.activeNotifications.size)
     }

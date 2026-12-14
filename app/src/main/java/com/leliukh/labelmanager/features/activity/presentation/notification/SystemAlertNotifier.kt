@@ -118,9 +118,20 @@ class SystemAlertNotifier @Inject constructor(
                 text = context.getString(R.string.activity_favorite_unlisted_subtitle, labelName),
             )
 
+            ActivityType.FavoriteRepriced -> AlertContent(
+                title = context.getString(R.string.activity_repriced_title, event.artistName),
+                text = context.getString(
+                    R.string.activity_favorite_repriced_subtitle,
+                    labelName,
+                    formatMoney(event.previousAmount ?: 0),
+                    price,
+                ),
+            )
+
             ActivityType.ArtistBought,
             ActivityType.ArtistListed,
             ActivityType.ArtistUnlisted,
+            ActivityType.ArtistRepriced,
             -> null
         }
     }

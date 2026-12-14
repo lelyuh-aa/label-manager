@@ -4,12 +4,14 @@ import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
 import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatPercentChange
 import com.leliukh.labelmanager.features.artist.domain.models.ArtistDetails
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.artist.presentation.models.HistoryEntryVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ListingVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfileVO
 import com.leliukh.labelmanager.features.artist.presentation.models.PriceComparisonVO
 import com.leliukh.labelmanager.features.label.domain.models.STARTING_MARKET_VALUE
 import com.leliukh.labelmanager.features.label.presentation.mapper.initials
+import com.leliukh.labelmanager.features.label.presentation.mapper.toVO
 
 fun ArtistDetails.toProfileVO(): ArtistProfileVO {
     val lastDeal = deals.firstOrNull()
@@ -38,6 +40,8 @@ fun ArtistDetails.toProfileVO(): ArtistProfileVO {
                 listingId = listing.id,
                 askingPrice = listing.askingPrice,
                 listedAt = listing.listedAt,
+                priceHistory = listing.priceChanges.toVO(listing.askingPrice),
+                priceChangeableAt = listing.priceChanges.changeableAt,
                 priceVsValue = PriceComparisonVO(
                     percent = formatPercentChange(artist.marketValue, listing.askingPrice),
                     isAbove = listing.askingPrice > artist.marketValue,
@@ -62,5 +66,20 @@ fun ArtistDetails.toProfileVO(): ArtistProfileVO {
             labelFlag = countryFlagEmoji(firstLabel.countryCode),
             value = STARTING_MARKET_VALUE,
         ),
+    )
+}
+
+/** The listed artist as the buy sheet shows it; null when the artist is not on the market. */
+fun ArtistProfileVO.toBuyOffer(): BuyOfferVO? = listing?.let {
+    BuyOfferVO(
+        listingId = it.listingId,
+        fullName = "$firstName $lastName",
+        initials = initials,
+        genre = genre,
+        flag = flag,
+        age = age,
+        sellerName = labelName,
+        askingPrice = it.askingPrice,
+        priceHistory = it.priceHistory,
     )
 }

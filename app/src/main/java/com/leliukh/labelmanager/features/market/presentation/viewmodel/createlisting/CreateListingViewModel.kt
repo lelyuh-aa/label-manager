@@ -33,6 +33,8 @@ import kotlinx.datetime.LocalDate
 
 private const val KEY_PRICE = "price"
 private const val MAX_PRICE_DIGITS = 10
+private const val ARTIST_ID = "artistId"
+private const val LISTING_ID = "listingId"
 
 /** Markups offered as quick prices, in percent above the market value. */
 private val QUICK_MARKUPS = listOf(0, 10, 25, 50)
@@ -41,14 +43,20 @@ private val QUICK_MARKUPS = listOf(0, 10, 25, 50)
  * Sell an artist, step two: the asking price. Starts at the market value; quick prices add a
  * markup; the price is compared with the value as it is typed. Listing closes the sell flow.
  *
+ * With a [listingId] it changes the price of the artist's open listing instead: it starts at
+ * the current asking price, which cannot be saved again. The screen closes when the artist is
+ * not on the market with that listing any more.
+ *
  * @param artistId id of the artist
- * @param marketInteractor creates the listing
+ * @param listingId id of the listing whose price changes; null to list the artist
+ * @param marketInteractor creates the listing or changes its price
  * @param labelInteractor the cached roster the artist comes from
  * @param savedStateHandle keeps the typed price
  */
 @HiltViewModel(assistedFactory = CreateListingViewModel.Factory::class)
 class CreateListingViewModel @AssistedInject constructor(
-    @Assisted private val artistId: String,
+    @Assisted(ARTIST_ID) private val artistId: String,
+    @Assisted(LISTING_ID) private val listingId: String?,
     private val marketInteractor: MarketInteractor,
     private val labelInteractor: LabelInteractor,
     private val savedStateHandle: SavedStateHandle,
@@ -64,11 +72,12 @@ class CreateListingViewModel @AssistedInject constructor(
     init {
         viewModelScope.launch {
             val artist = labelInteractor.cachedLabel()?.label?.artists?.find { it.id == artistId }
-            if (artist == null || artist.listing != null) {
-                events.trySend(CreateListingViewEvent.Close(isListed = false))
+            if (artist == null || artist.listing?.id != listingId) {
+                events.trySend(CreateListingViewEvent.Close(isSaved = false))
                 return@launch
             }
-            val price = savedStateHandle[KEY_PRICE] ?: artist.marketValue
+            val currentPrice = artist.listing?.askingPrice
+            val price = savedStateHandle[KEY_PRICE] ?: currentPrice ?: artist.marketValue
             mutableState.value = CreateListingViewState(
                 isLoading = false,
                 fullName = "${artist.firstName} ${artist.lastName}",
@@ -79,6 +88,7 @@ class CreateListingViewModel @AssistedInject constructor(
                 age = artist.age,
                 birthDate = artist.birthDate,
                 marketValue = artist.marketValue,
+                currentPrice = currentPrice,
                 quickPrices = QUICK_MARKUPS.map { markup ->
                     QuickPriceVO(markup, artist.marketValue * (100 + markup) / 100)
                 },
@@ -101,7 +111,7 @@ class CreateListingViewModel @AssistedInject constructor(
             CreateListingViewAction.Submit -> submit()
 
             CreateListingViewAction.Cancel ->
-                events.trySend(CreateListingViewEvent.Close(isListed = false))
+                events.trySend(CreateListingViewEvent.Close(isSaved = false))
         }
     }
 
@@ -113,16 +123,26 @@ class CreateListingViewModel @AssistedInject constructor(
     private fun submit() {
         val state = mutableState.value
         val price = state.price ?: return
-        if (!state.isPriceValid || state.isSubmitting) return
+        if (!state.canSubmit || state.isSubmitting) return
         mutableState.update { it.copy(isSubmitting = true, errorRes = null) }
         viewModelScope.launch {
-            marketInteractor.createListing(artistId, price)
-                .onSuccess { events.trySend(CreateListingViewEvent.Close(isListed = true)) }
+            val result = if (listingId != null) {
+                marketInteractor.changePrice(listingId, price)
+            } else {
+                marketInteractor.createListing(artistId, price)
+            }
+            result
+                .onSuccess { events.trySend(CreateListingViewEvent.Close(isSaved = true)) }
                 .onFailure { error ->
-                    val errorRes = if (error.serverCode == ErrorCodeDto.ARTIST_ALREADY_LISTED) {
-                        R.string.create_listing_already_listed
-                    } else {
-                        error.messageRes
+                    val errorRes = when (error.serverCode) {
+                        ErrorCodeDto.ARTIST_ALREADY_LISTED -> R.string.create_listing_already_listed
+
+                        ErrorCodeDto.PRICE_CHANGE_TOO_SOON -> R.string.change_price_too_soon
+
+                        ErrorCodeDto.LISTING_NOT_AVAILABLE, ErrorCodeDto.NOT_FOUND ->
+                            R.string.change_price_gone
+
+                        else -> error.messageRes
                     }
                     mutableState.update { it.copy(isSubmitting = false, errorRes = errorRes) }
                 }
@@ -133,8 +153,14 @@ class CreateListingViewModel @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
 
-        /** @param artistId id of the artist */
-        fun create(artistId: String): CreateListingViewModel
+        /**
+         * @param artistId id of the artist
+         * @param listingId id of the listing whose price changes; null to list the artist
+         */
+        fun create(
+            @Assisted(ARTIST_ID) artistId: String,
+            @Assisted(LISTING_ID) listingId: String?,
+        ): CreateListingViewModel
     }
 }
 
@@ -148,6 +174,7 @@ class CreateListingViewModel @AssistedInject constructor(
  * @property age age in full years
  * @property birthDate date of birth
  * @property marketValue market value in whole US dollars
+ * @property currentPrice asking price of the listing whose price changes; null when listing
  * @property quickPrices prices offered with one tap
  * @property price the asking price; null while the field is empty
  * @property isPriceValid whether [price] is within the limits of the API
@@ -164,6 +191,7 @@ data class CreateListingViewState(
     val age: Int = 0,
     val birthDate: LocalDate = LocalDate(2000, 1, 1),
     val marketValue: Long = 0,
+    val currentPrice: Long? = null,
     val quickPrices: List<QuickPriceVO> = emptyList(),
     val price: Long? = null,
     val isPriceValid: Boolean = false,
@@ -174,6 +202,14 @@ data class CreateListingViewState(
     /** The price minus the market value; positive above the value. */
     val difference: Long
         get() = (price ?: 0) - marketValue
+
+    /** Whether the price of an open listing is being changed, not a new listing created. */
+    val isChangingPrice: Boolean
+        get() = currentPrice != null
+
+    /** Whether [price] can be saved: valid, and new when the price of a listing changes. */
+    val canSubmit: Boolean
+        get() = isPriceValid && price != currentPrice
 
     /**
      * @param price the new asking price
@@ -213,6 +249,6 @@ sealed interface CreateListingViewAction {
 /** One-off results of setting the asking price. */
 sealed interface CreateListingViewEvent {
 
-    /** @property isListed whether the artist was put on the market */
-    data class Close(val isListed: Boolean) : CreateListingViewEvent
+    /** @property isSaved whether the artist was put on the market or the new price saved */
+    data class Close(val isSaved: Boolean) : CreateListingViewEvent
 }

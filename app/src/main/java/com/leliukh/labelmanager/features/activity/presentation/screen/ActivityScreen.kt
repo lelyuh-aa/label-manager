@@ -28,8 +28,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -82,6 +86,9 @@ import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
 private const val SKELETON_ROWS = 5
+
+/** The arrow between the old and the new price in the texts of a price change. */
+private const val PRICE_ARROW = '→'
 
 /**
  * The Activity tab: what happened to the label, newest first, grouped by day, with filter
@@ -337,13 +344,13 @@ private fun ActivityType.style(): EventStyle {
         ActivityType.ArtistBought ->
             EventStyle(AppIcons.Swap, ColorPair(colors.accentText, colors.accentSoft))
 
-        ActivityType.ArtistListed ->
+        ActivityType.ArtistListed, ActivityType.ArtistRepriced ->
             EventStyle(AppIcons.Tag, ColorPair(colors.textSecondary, colors.fill))
 
         ActivityType.ArtistUnlisted ->
             EventStyle(AppIcons.Close, ColorPair(colors.textSecondary, colors.fill))
 
-        ActivityType.FavoriteListed ->
+        ActivityType.FavoriteListed, ActivityType.FavoriteRepriced ->
             EventStyle(AppIcons.StarFilled, ColorPair(colors.accentText, colors.accentSoft))
 
         ActivityType.FavoriteSold, ActivityType.FavoriteUnlisted ->
@@ -366,40 +373,104 @@ private fun eventTitle(event: ActivityItemVO.Event): String = when (event.type) 
 
     ActivityType.ArtistUnlisted, ActivityType.FavoriteUnlisted ->
         stringResource(R.string.activity_unlisted_title, event.artistName)
+
+    ActivityType.ArtistRepriced, ActivityType.FavoriteRepriced ->
+        stringResource(R.string.activity_repriced_title, event.artistName)
 }
 
+/**
+ * The subtitle of an event. A price change reads "Was $X → now $Y", with the arrow green when
+ * the price went up and red when it went down.
+ */
 @Composable
-private fun eventSubtitle(event: ActivityItemVO.Event): String = when (event.type) {
-    ActivityType.ArtistSold -> stringResource(R.string.activity_sold_subtitle)
+private fun eventSubtitle(event: ActivityItemVO.Event): AnnotatedString = when (event.type) {
+    ActivityType.ArtistSold -> AnnotatedString(stringResource(R.string.activity_sold_subtitle))
 
-    ActivityType.ArtistBought -> if (event.valueAfter != null && event.valueRise != null) {
+    ActivityType.ArtistBought -> AnnotatedString(
+        if (event.valueAfter != null && event.valueRise != null) {
+            stringResource(
+                R.string.activity_bought_subtitle,
+                event.counterpartyName.orEmpty(),
+                formatMoney(event.valueAfter),
+                event.valueRise,
+            )
+        } else {
+            stringResource(
+                R.string.activity_bought_subtitle_short,
+                event.counterpartyName.orEmpty(),
+            )
+        },
+    )
+
+    ActivityType.ArtistListed -> AnnotatedString(
+        stringResource(R.string.activity_listed_subtitle, formatMoney(event.amount ?: 0)),
+    )
+
+    ActivityType.ArtistUnlisted ->
+        AnnotatedString(stringResource(R.string.activity_unlisted_subtitle))
+
+    ActivityType.ArtistRepriced -> withColoredArrow(
+        text = stringResource(
+            R.string.activity_repriced_subtitle,
+            formatMoney(event.previousAmount ?: 0),
+            formatMoney(event.amount ?: 0),
+        ),
+        isIncrease = event.isPriceIncrease,
+    )
+
+    ActivityType.FavoriteListed -> AnnotatedString(
         stringResource(
-            R.string.activity_bought_subtitle,
+            R.string.activity_favorite_listed_subtitle,
             event.counterpartyName.orEmpty(),
-            formatMoney(event.valueAfter),
-            event.valueRise,
-        )
+            formatMoney(event.amount ?: 0),
+        ),
+    )
+
+    ActivityType.FavoriteSold ->
+        AnnotatedString(stringResource(R.string.activity_favorite_sold_subtitle))
+
+    ActivityType.FavoriteUnlisted -> AnnotatedString(
+        stringResource(
+            R.string.activity_favorite_unlisted_subtitle,
+            event.counterpartyName.orEmpty(),
+        ),
+    )
+
+    ActivityType.FavoriteRepriced -> withColoredArrow(
+        text = stringResource(
+            R.string.activity_favorite_repriced_subtitle,
+            event.counterpartyName.orEmpty(),
+            formatMoney(event.previousAmount ?: 0),
+            formatMoney(event.amount ?: 0),
+        ),
+        isIncrease = event.isPriceIncrease,
+    )
+}
+
+private val ActivityItemVO.Event.isPriceIncrease: Boolean
+    get() = (amount ?: 0) > (previousAmount ?: 0)
+
+/**
+ * @param text a price change with a [PRICE_ARROW] between the old and the new price
+ * @param isIncrease whether the price went up
+ * @return the text with the arrow green for a rise and red for a drop
+ */
+@Composable
+private fun withColoredArrow(text: String, isIncrease: Boolean): AnnotatedString {
+    val arrowColor = if (isIncrease) {
+        AppThemeWrapper.colors.positive
     } else {
-        stringResource(R.string.activity_bought_subtitle_short, event.counterpartyName.orEmpty())
+        AppThemeWrapper.colors.negative
     }
-
-    ActivityType.ArtistListed ->
-        stringResource(R.string.activity_listed_subtitle, formatMoney(event.amount ?: 0))
-
-    ActivityType.ArtistUnlisted -> stringResource(R.string.activity_unlisted_subtitle)
-
-    ActivityType.FavoriteListed -> stringResource(
-        R.string.activity_favorite_listed_subtitle,
-        event.counterpartyName.orEmpty(),
-        formatMoney(event.amount ?: 0),
-    )
-
-    ActivityType.FavoriteSold -> stringResource(R.string.activity_favorite_sold_subtitle)
-
-    ActivityType.FavoriteUnlisted -> stringResource(
-        R.string.activity_favorite_unlisted_subtitle,
-        event.counterpartyName.orEmpty(),
-    )
+    return buildAnnotatedString {
+        text.forEach { char ->
+            if (char == PRICE_ARROW) {
+                withStyle(SpanStyle(color = arrowColor)) { append(char) }
+            } else {
+                append(char)
+            }
+        }
+    }
 }
 
 private fun eventAmount(event: ActivityItemVO.Event): String? {
@@ -409,8 +480,12 @@ private fun eventAmount(event: ActivityItemVO.Event): String? {
 
         ActivityType.ArtistBought -> "−${formatMoney(amount)}"
 
-        ActivityType.ArtistListed, ActivityType.FavoriteListed, ActivityType.FavoriteSold ->
-            formatMoneyCompact(amount)
+        ActivityType.ArtistListed,
+        ActivityType.ArtistRepriced,
+        ActivityType.FavoriteListed,
+        ActivityType.FavoriteRepriced,
+        ActivityType.FavoriteSold,
+        -> formatMoneyCompact(amount)
 
         ActivityType.ArtistUnlisted, ActivityType.FavoriteUnlisted -> null
     }
@@ -542,6 +617,8 @@ private val previewItems = listOf(
         .copy(isRead = false),
     previewEvent("2", ActivityType.ArtistBought, "Chidi Okafor", "Lagos Sound", 1_450_000, 14)
         .copy(isRead = false, valueAfter = 1_350_000, valueRise = "35%"),
+    previewEvent("9", ActivityType.ArtistRepriced, "Niklas Weber", null, 1_450_000, 40)
+        .copy(previousAmount = 1_600_000),
     previewEvent("3", ActivityType.ArtistListed, "Niklas Weber", null, 1_600_000, 120),
     ActivityItemVO.DayHeader(LocalDate(2026, 10, 24)),
     previewEvent("4", ActivityType.ArtistBought, "Théo Marchand", "Garonne Records", 1_000_000, 1_000)
@@ -551,6 +628,8 @@ private val previewItems = listOf(
 
 private val previewFavoriteItems = listOf(
     ActivityItemVO.DayHeader(LocalDate(2026, 10, 25)),
+    previewEvent("10", ActivityType.FavoriteRepriced, "Luca Ferri", "Tiber Dischi", 2_200_000, 1)
+        .copy(isRead = false, previousAmount = 2_100_000),
     previewEvent("6", ActivityType.FavoriteListed, "Aiko Tanaka", "Shibuya Wave", 1_850_000, 3)
         .copy(isRead = false),
     previewEvent("7", ActivityType.FavoriteSold, "Chidi Okafor", "Garonne Records", 1_450_000, 45),
@@ -572,6 +651,7 @@ private fun previewEvent(
     genre = Genre.HipHop,
     counterpartyName = counterparty,
     amount = amount,
+    previousAmount = null,
     valueAfter = null,
     valueRise = null,
     occurredAt = Instant.fromEpochMilliseconds(

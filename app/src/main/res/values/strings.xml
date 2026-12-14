@@ -208,6 +208,13 @@
     <string name="market_buy_cancel">Cancel</string>
     <string name="market_buy_not_now">Not now</string>
     <string name="market_buy_gone">Someone was faster — this artist is no longer for sale.</string>
+    <string name="market_buy_price_changed">The seller changed the price from %1$s to %2$s. Check the budget and confirm again.</string>
+    <string name="market_buy_confirm_new_price">Confirm new price</string>
+    <string name="listing_price_from_initial">from %1$s</string>
+    <plurals name="listing_price_changes">
+        <item quantity="one">%d change</item>
+        <item quantity="other">%d changes</item>
+    </plurals>
 
     <string name="deal_done_welcome">Welcome to %1$s</string>
     <string name="deal_done_new_value">New market value</string>
@@ -232,9 +239,17 @@
     <string name="create_listing_submit_empty">List artist</string>
     <string name="create_listing_footer">You can remove the listing any time before it sells.</string>
     <string name="create_listing_already_listed">This artist is already on the market.</string>
+    <string name="change_price_title">Change price</string>
+    <string name="change_price_submit">Change price to %1$s</string>
+    <string name="change_price_submit_empty">Enter a new price</string>
+    <string name="change_price_footer">After a change the price stays fixed for a while.</string>
+    <string name="change_price_too_soon">The price was changed only recently. Try again a bit later.</string>
+    <string name="change_price_gone">This artist is no longer on the market.</string>
 
     <string name="artist_put_on_list">Put on the market</string>
     <string name="artist_remove_from_list">Remove from the market</string>
+    <string name="artist_change_price">Change price</string>
+    <string name="artist_change_price_at">You can change the price again at %1$s</string>
     <string name="artist_buy_for">Buy for %1$s</string>
     <string name="artist_budget_after">Budget after purchase · %1$s</string>
     <string name="artist_market_listing_title">Asking price · listed %1$s</string>
@@ -257,6 +272,9 @@
     <string name="activity_listed_title">%1$s is on the market</string>
     <string name="activity_listed_subtitle">Asking %1$s</string>
     <string name="activity_unlisted_title">%1$s is off the market</string>
+    <string name="activity_repriced_title">New price for %1$s</string>
+    <string name="activity_repriced_subtitle">Was %1$s → now %2$s</string>
+    <string name="activity_favorite_repriced_subtitle">%1$s: was %2$s → now %3$s</string>
     <string name="activity_unlisted_subtitle">Listing removed</string>
     <string name="activity_favorite_listed_subtitle">Listed by %1$s\nAsking %2$s</string>
     <string name="activity_favorite_sold_subtitle">Your favorite has a new label</string>

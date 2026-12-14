@@ -18,7 +18,6 @@ import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.favorites.data.api.FavoritesApi
 import com.leliukh.labelmanager.features.favorites.data.db.FavoritesDatabase
 import com.leliukh.labelmanager.features.favorites.domain.models.FavoriteRejection
-import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -44,6 +43,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import com.leliukh.labelmanager.features.label.domain.repository.testArtistListing
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -100,7 +101,7 @@ class FavoritesRepositoryImplTest {
 
     @Test
     fun `favorites for sale come first`() = runTest {
-        val listing = ArtistListing(id = "listing-1", askingPrice = 900_000, listedAt = now)
+        val listing = testArtistListing("listing-1", 900_000, now)
         repository.setFavorite(testArtist(id = "a1"), lagos, isFavorite = true)
         repository.setFavorite(testArtist(id = "a2", listing = listing), lagos, isFavorite = true)
 
@@ -108,6 +109,23 @@ class FavoritesRepositoryImplTest {
 
         assertEquals(listOf("a2", "a1"), shown.map { it.artist.id })
         assertEquals(listing, shown.first().artist.listing)
+    }
+
+    @Test
+    fun `a favorite keeps its listing's price history`() = runTest {
+        val listing = testArtistListing("listing-1", 900_000, now).let {
+            it.copy(
+                priceChanges = it.priceChanges.copy(
+                    initialPrice = 1_000_000,
+                    count = 1,
+                    lastChangedAt = now,
+                    changeableAt = now + 10.minutes,
+                ),
+            )
+        }
+        repository.setFavorite(testArtist(id = "a1", listing = listing), lagos, isFavorite = true)
+
+        assertEquals(listing, repository.favorites().asSnapshot().single().artist.listing)
     }
 
     @Test

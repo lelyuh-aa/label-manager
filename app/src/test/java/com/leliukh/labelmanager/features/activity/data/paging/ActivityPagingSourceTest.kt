@@ -26,6 +26,8 @@ class ActivityPagingSourceTest {
             event("e3", "SOMETHING_NEW"),
             event("e2", "FAVORITE_SOLD"),
             event("e1", "FAVORITE_UNLISTED"),
+            event("e0", "FAVORITE_REPRICED"),
+            event("e-1", "ARTIST_REPRICED"),
         )
 
         assertEquals(
@@ -33,6 +35,8 @@ class ActivityPagingSourceTest {
                 "e4" to ActivityType.FavoriteListed,
                 "e2" to ActivityType.FavoriteSold,
                 "e1" to ActivityType.FavoriteUnlisted,
+                "e0" to ActivityType.FavoriteRepriced,
+                "e-1" to ActivityType.ArtistRepriced,
             ),
             page.data.map { it.id to it.type },
         )

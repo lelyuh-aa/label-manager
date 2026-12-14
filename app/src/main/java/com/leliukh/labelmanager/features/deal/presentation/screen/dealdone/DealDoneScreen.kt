@@ -1,4 +1,4 @@
-package com.leliukh.labelmanager.features.market.presentation.screen.dealdone
+package com.leliukh.labelmanager.features.deal.presentation.screen.dealdone
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -51,7 +51,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWr
 import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.formatting.presentation.formatPercentChange
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes

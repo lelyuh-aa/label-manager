@@ -27,8 +27,10 @@ import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWr
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
+import com.leliukh.labelmanager.features.label.presentation.screen.components.PriceHistoryLabel
 import kotlin.time.Instant
 
 /** Shared by rows with a star before the price, so the stars line up in one column. */
@@ -36,7 +38,8 @@ internal val PriceColumnMinWidth = 88.dp
 
 /**
  * A listing in the market list: the artist with the selling label, age and listing time, the
- * asking price and Buy with a favorite star, or a "Yours" mark on the user's own listings.
+ * asking price with how it moved since listing, and Buy with a favorite star, or a "Yours" mark
+ * on the user's own listings.
  *
  * @param listing the listing
  * @param position where the row sits in its group
@@ -98,6 +101,8 @@ fun MarketListingRow(
                     ) {
                         MoneyText(amount = listing.askingPrice)
 
+                        listing.priceHistory?.let { PriceHistoryLabel(history = it) }
+
                         if (listing.isMine) {
                             StatusBadge(
                                 text = stringResource(R.string.market_yours),
@@ -135,6 +140,13 @@ private fun MarketListingRowPreview() {
                     listingId = "3",
                     fullName = "Lena Fischer",
                     isFavorite = true,
+                    askingPrice = 1_350_000,
+                    priceHistory = PriceHistoryVO(
+                        initialPrice = 1_450_000,
+                        percent = "7%",
+                        isIncrease = false,
+                        changeCount = 2,
+                    ),
                 ),
                 position = GroupPosition.Middle,
                 now = Instant.parse("2026-10-25T12:00:00Z"),
@@ -148,6 +160,13 @@ private fun MarketListingRowPreview() {
                     listingId = "2",
                     fullName = "Jonas Vermeulen",
                     isMine = true,
+                    askingPrice = 1_520_000,
+                    priceHistory = PriceHistoryVO(
+                        initialPrice = 1_450_000,
+                        percent = "5%",
+                        isIncrease = true,
+                        changeCount = 1,
+                    ),
                 ),
                 position = GroupPosition.Last,
                 now = Instant.parse("2026-10-25T12:00:00Z"),
@@ -171,6 +190,7 @@ private val previewListing = MarketListingVO(
     sellerName = "Lagos Sound",
     askingPrice = 1_450_000,
     listedAt = Instant.parse("2026-10-25T11:48:00Z"),
+    priceHistory = null,
     isMine = false,
     isFavorite = false,
 )

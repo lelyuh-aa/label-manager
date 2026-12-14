@@ -2,14 +2,14 @@ package com.leliukh.labelmanager.features.market.presentation.mapper
 
 import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
 import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
-import com.leliukh.labelmanager.features.market.domain.models.Purchase
 import com.leliukh.labelmanager.features.market.presentation.models.FilterChipVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.market.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.mapper.initials
+import com.leliukh.labelmanager.features.label.presentation.mapper.toVO
 
 fun Listing.toVO(): MarketListingVO = MarketListingVO(
     listingId = id,
@@ -23,23 +23,22 @@ fun Listing.toVO(): MarketListingVO = MarketListingVO(
     sellerName = seller.name,
     askingPrice = askingPrice,
     listedAt = listedAt,
+    priceHistory = priceChanges.toVO(askingPrice),
     isMine = isMine,
     isFavorite = isFavorite,
 )
 
-/** What the deal-done moment shows after this purchase. */
-fun Purchase.toRoute(): DealDoneRoute = DealDoneRoute(
-    artistId = artist.id,
-    fullName = "${artist.firstName} ${artist.lastName}",
-    initials = artist.initials,
-    genre = artist.genre,
-    countryCode = artist.countryCode,
-    age = artist.age,
-    labelName = deal.to.name,
-    price = deal.price,
-    valueBefore = deal.valueBefore,
-    valueAfter = deal.valueAfter,
-    budget = budget,
+/** This listing as the buy sheet shows it. */
+fun MarketListingVO.toBuyOffer(): BuyOfferVO = BuyOfferVO(
+    listingId = listingId,
+    fullName = fullName,
+    initials = initials,
+    genre = genre,
+    flag = flag,
+    age = age,
+    sellerName = sellerName,
+    askingPrice = askingPrice,
+    priceHistory = priceHistory,
 )
 
 /** The active filters as chips, in the order of the filter sheet. The search text is not one. */

@@ -34,7 +34,8 @@ sealed interface ActivityItemVO {
      * @property artistName the artist's name at that moment
      * @property genre the artist's genre
      * @property counterpartyName the other label of a deal, or the label a favorite is about
-     * @property amount the deal price or the asking price
+     * @property amount the deal price or the asking price; the new asking price of a price change
+     * @property previousAmount the asking price before a price change; null for other events
      * @property valueAfter market value after a deal
      * @property valueRise growth from a deal, e.g. "35%"
      * @property occurredAt moment it happened
@@ -48,6 +49,7 @@ sealed interface ActivityItemVO {
         val genre: Genre,
         val counterpartyName: String?,
         val amount: Long?,
+        val previousAmount: Long?,
         val valueAfter: Long?,
         val valueRise: String?,
         val occurredAt: Instant,

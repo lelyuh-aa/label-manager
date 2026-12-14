@@ -7,10 +7,9 @@ import androidx.paging.testing.asPagingSourceFactory
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
-import com.leliukh.labelmanager.features.market.domain.models.Purchase
 import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
-import com.leliukh.labelmanager.features.artist.domain.repository.testDeal
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
+import com.leliukh.labelmanager.features.label.domain.repository.unchangedPrice
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
@@ -22,9 +21,14 @@ class FakeMarketRepository : MarketRepository {
     /** Listings every filter returns. */
     var listings: List<Listing> = listOf(testListing())
 
-    var purchaseResult: ApiResult<Purchase> = ApiResult.Success(testPurchase())
     var createResult: ApiResult<Unit> = ApiResult.Success(Unit)
     var withdrawResult: ApiResult<Unit> = ApiResult.Success(Unit)
+
+    /** Answer to every [changePrice]; null answers with [testListing] at the new price. */
+    var changePriceResult: ApiResult<Listing>? = null
+
+    /** Listing ids and prices passed to [changePrice]. */
+    val priceChanges = mutableListOf<Pair<String, Long>>()
 
     /** Filters passed to [countListings]. */
     val counted = mutableListOf<ListingFilter>()
@@ -41,15 +45,25 @@ class FakeMarketRepository : MarketRepository {
         return ApiResult.Success(listings.size)
     }
 
-    override suspend fun purchase(listingId: String): ApiResult<Purchase> = purchaseResult
-
     override suspend fun createListing(artistId: String, askingPrice: Long): ApiResult<Unit> {
         created += artistId to askingPrice
         return createResult
     }
 
+    override suspend fun changePrice(
+        listingId: String,
+        askingPrice: Long,
+        myLabelId: String?,
+    ): ApiResult<Listing> {
+        priceChanges += listingId to askingPrice
+        return changePriceResult ?: ApiResult.Success(testListing(listingId, askingPrice))
+    }
+
     override suspend fun withdrawListing(listingId: String): ApiResult<Unit> = withdrawResult
 }
+
+/** Moment of listing of [testListing]. */
+val testListedAt: Instant = Instant.parse("2026-10-25T11:48:00Z")
 
 /**
  * @param id listing id
@@ -60,23 +74,8 @@ fun testListing(id: String = "listing-1", askingPrice: Long = 1_450_000) = Listi
     artist = testArtist(id = "artist-9", firstName = "Chidi", lastName = "Okafor"),
     seller = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG"),
     askingPrice = askingPrice,
-    listedAt = Instant.parse("2026-10-25T11:48:00Z"),
+    listedAt = testListedAt,
+    priceChanges = unchangedPrice(askingPrice, testListedAt),
     isMine = false,
     isFavorite = false,
-)
-
-/** Chidi Okafor bought for $1.45M, value $1.18M → $1.6166M. */
-fun testPurchase() = Purchase(
-    deal = testDeal().copy(
-        price = 1_450_000,
-        valueBefore = 1_180_000,
-        valueAfter = 1_350_000,
-    ),
-    artist = testArtist(
-        id = "artist-9",
-        firstName = "Chidi",
-        lastName = "Okafor",
-        marketValue = 1_350_000,
-    ),
-    budget = 2_032_150,
 )

@@ -4,11 +4,10 @@ import androidx.paging.PagingData
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
-import com.leliukh.labelmanager.features.market.domain.models.Purchase
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The market: browsing, buying and selling.
+ * The market: browsing and selling. Buying is a deal, see `DealRepository`.
  */
 interface MarketRepository {
 
@@ -26,19 +25,27 @@ interface MarketRepository {
     suspend fun countListings(filter: ListingFilter): ApiResult<Int>
 
     /**
-     * Buys another label's artist for the asking price.
-     *
-     * @param listingId the listing
-     */
-    suspend fun purchase(listingId: String): ApiResult<Purchase>
-
-    /**
      * Puts one of the user's artists on the market.
      *
      * @param artistId the artist
      * @param askingPrice price a buyer will pay
      */
     suspend fun createListing(artistId: String, askingPrice: Long): ApiResult<Unit>
+
+    /**
+     * Changes the asking price of one of the user's listings. The listing keeps its moment of
+     * listing.
+     *
+     * @param listingId the listing
+     * @param askingPrice the new price a buyer will pay
+     * @param myLabelId id of the signed-in user's label, to mark the listing as own
+     * @return the listing with the new price and its price history
+     */
+    suspend fun changePrice(
+        listingId: String,
+        askingPrice: Long,
+        myLabelId: String?,
+    ): ApiResult<Listing>
 
     /**
      * Takes one of the user's artists off the market.

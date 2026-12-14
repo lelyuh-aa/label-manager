@@ -1,9 +1,9 @@
 package com.leliukh.labelmanager.features.market.data.api
 
 import com.leliukh.labelmanager.contract.dto.common.PageDto
+import com.leliukh.labelmanager.contract.dto.market.ChangeListingPriceRequestDto
 import com.leliukh.labelmanager.contract.dto.market.CreateListingRequestDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
-import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.contract.routes.ApiRoutes
 import com.leliukh.labelmanager.core.network.data.apiRequest
@@ -14,6 +14,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import javax.inject.Inject
@@ -61,14 +62,16 @@ class MarketApi @Inject constructor(
      * @param listingId id of one of the caller's listings
      */
     suspend fun withdrawListing(listingId: String): ApiResult<Unit> =
-        apiRequest { client.delete(listingPath(ApiRoutes.LISTING, listingId)) }
+        apiRequest { client.delete(ApiRoutes.listing(listingId)) }
 
     /**
-     * @param listingId id of another label's listing
+     * @param listingId id of one of the caller's listings
+     * @param askingPrice the new price a buyer will pay
      */
-    suspend fun purchase(listingId: String): ApiResult<PurchaseResultDto> =
-        apiRequest { client.post(listingPath(ApiRoutes.LISTING_PURCHASE, listingId)) }
-
-    private fun listingPath(route: String, listingId: String): String =
-        route.replace("{${ApiRoutes.LISTING_ID}}", listingId)
+    suspend fun changePrice(listingId: String, askingPrice: Long): ApiResult<ListingDto> =
+        apiRequest {
+            client.patch(ApiRoutes.listing(listingId)) {
+                setBody(ChangeListingPriceRequestDto(askingPrice))
+            }
+        }
 }

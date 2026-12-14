@@ -24,6 +24,7 @@ private fun ActivityEventDto.toDomain(type: ActivityType): ActivityEvent = Activ
     genre = artist.genre.toDomain(),
     counterparty = counterparty?.toDomain(),
     amount = amount,
+    previousAmount = previousAmount,
     valueBefore = valueBefore,
     valueAfter = valueAfter,
     isRead = isRead,
@@ -38,14 +39,15 @@ private fun ActivityTypeDto.toDomain(): ActivityType? = when (this) {
 
     ActivityTypeDto.ARTIST_UNLISTED -> ActivityType.ArtistUnlisted
 
+    ActivityTypeDto.ARTIST_REPRICED -> ActivityType.ArtistRepriced
+
     ActivityTypeDto.FAVORITE_LISTED -> ActivityType.FavoriteListed
 
     ActivityTypeDto.FAVORITE_SOLD -> ActivityType.FavoriteSold
 
     ActivityTypeDto.FAVORITE_UNLISTED -> ActivityType.FavoriteUnlisted
 
-    ActivityTypeDto.ARTIST_REPRICED,
-    ActivityTypeDto.FAVORITE_REPRICED,
-    ActivityTypeDto.UNKNOWN,
-    -> null
+    ActivityTypeDto.FAVORITE_REPRICED -> ActivityType.FavoriteRepriced
+
+    ActivityTypeDto.UNKNOWN -> null
 }
