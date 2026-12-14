@@ -1,5 +1,8 @@
 package com.leliukh.labelmanager.features.market.domain.interactor
 
+import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
+import com.leliukh.labelmanager.core.network.domain.ApiError
+import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.features.activity.domain.repository.activityInteractor
@@ -26,5 +29,25 @@ class MarketInteractorTest {
         interactor.withdrawListing("listing-1")
 
         assertEquals(2, labels.refreshes)
+    }
+
+    @Test
+    fun `a price change returns the new price and refreshes the cached roster`() = runTest {
+        val listing = interactor.changePrice("listing-1", 1_300_000)
+
+        assertEquals(listOf("listing-1" to 1_300_000L), market.priceChanges)
+        assertEquals(1_300_000L, (listing as ApiResult.Success).data.askingPrice)
+        assertEquals(1, labels.refreshes)
+    }
+
+    @Test
+    fun `a refused price change leaves the cache alone`() = runTest {
+        market.changePriceResult = ApiResult.Failure(
+            ApiError.Server(ErrorCodeDto.PRICE_CHANGE_TOO_SOON, "Too soon", 409),
+        )
+
+        interactor.changePrice("listing-1", 1_300_000)
+
+        assertEquals(0, labels.refreshes)
     }
 }

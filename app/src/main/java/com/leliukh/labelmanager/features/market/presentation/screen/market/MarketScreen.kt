@@ -140,7 +140,7 @@ fun MarketScreen(
         BuySheet(
             offer = offer,
             onDealDone = { viewModel.handleUiAction(MarketViewAction.DealDone(it)) },
-            onListingGone = { viewModel.handleUiAction(MarketViewAction.ListingGone) },
+            onListingChanged = { viewModel.handleUiAction(MarketViewAction.ListingChanged) },
             onSell = { viewModel.handleUiAction(MarketViewAction.SellClicked) },
             onDismiss = { viewModel.handleUiAction(MarketViewAction.DismissBuy) },
         )

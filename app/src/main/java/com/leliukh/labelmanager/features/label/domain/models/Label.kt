@@ -68,11 +68,29 @@ data class Artist(
  * @property id unique listing id
  * @property askingPrice price a buyer pays, in whole US dollars
  * @property listedAt moment of listing
+ * @property priceChanges how the asking price changed since the listing
  */
 data class ArtistListing(
     val id: String,
     val askingPrice: Long,
     val listedAt: Instant,
+    val priceChanges: PriceChanges,
+)
+
+/**
+ * How a listing's asking price changed since the artist was listed. A change does not move the
+ * moment of listing.
+ *
+ * @property initialPrice asking price at the moment of listing, in whole US dollars
+ * @property count how many times the seller changed the price
+ * @property lastChangedAt moment of the last change; null while the price is the initial one
+ * @property changeableAt earliest moment the seller may change the price again
+ */
+data class PriceChanges(
+    val initialPrice: Long,
+    val count: Int,
+    val lastChangedAt: Instant?,
+    val changeableAt: Instant,
 )
 
 /**

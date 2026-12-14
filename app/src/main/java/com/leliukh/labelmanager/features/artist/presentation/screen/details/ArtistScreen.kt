@@ -131,7 +131,7 @@ fun ArtistScreen(
         BuySheet(
             offer = offer,
             onDealDone = { viewModel.handleUiAction(ArtistViewAction.DealDone(it)) },
-            onListingGone = { viewModel.handleUiAction(ArtistViewAction.ListingGone) },
+            onListingChanged = { viewModel.handleUiAction(ArtistViewAction.ListingChanged) },
             onSell = { viewModel.handleUiAction(ArtistViewAction.SellClicked) },
             onDismiss = { viewModel.handleUiAction(ArtistViewAction.DismissBuy) },
         )

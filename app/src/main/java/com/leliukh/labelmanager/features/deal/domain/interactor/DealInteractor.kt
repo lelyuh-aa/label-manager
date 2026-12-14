@@ -3,6 +3,7 @@ package com.leliukh.labelmanager.features.deal.domain.interactor
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.network.domain.onSuccess
 import com.leliukh.labelmanager.features.activity.domain.interactor.ActivityInteractor
+import com.leliukh.labelmanager.features.deal.domain.models.ListingPrice
 import com.leliukh.labelmanager.features.deal.domain.models.Purchase
 import com.leliukh.labelmanager.features.deal.domain.repository.DealRepository
 import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
@@ -33,9 +34,17 @@ class DealInteractor @Inject constructor(
 
     /**
      * @param listingId another label's listing
+     * @return its asking price now
      */
-    suspend fun purchase(listingId: String): ApiResult<Purchase> =
-        dealRepository.purchase(listingId).onSuccess { purchase ->
+    suspend fun listingPrice(listingId: String): ApiResult<ListingPrice> =
+        dealRepository.listingPrice(listingId)
+
+    /**
+     * @param listingId another label's listing
+     * @param expectedPrice the asking price the buyer agreed to
+     */
+    suspend fun purchase(listingId: String, expectedPrice: Long): ApiResult<Purchase> =
+        dealRepository.purchase(listingId, expectedPrice).onSuccess { purchase ->
             favoritesInteractor.forget(purchase.artist.id)
             labelRepository.refreshLabel()
             activityInteractor.check()

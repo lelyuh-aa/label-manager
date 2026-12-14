@@ -33,6 +33,12 @@ enum class SyncState {
  * @property listingId id of the open listing; null when the artist is not for sale
  * @property askingPrice asking price of the open listing
  * @property listedAtMillis when the artist was listed, in epoch milliseconds
+ * @property initialPrice asking price at the moment of listing
+ * @property priceChangeCount how many times the seller changed the price
+ * @property priceChangedAtMillis when the price last changed, in epoch milliseconds; null while it
+ *   is the initial one
+ * @property priceChangeableAtMillis earliest moment the seller may change the price again, in
+ *   epoch milliseconds
  * @property labelId id of the label that owns the artist
  * @property labelName name of that label
  * @property labelCountryCode country of that label
@@ -53,6 +59,10 @@ data class FavoriteEntity(
     val listingId: String?,
     val askingPrice: Long?,
     val listedAtMillis: Long?,
+    val initialPrice: Long?,
+    val priceChangeCount: Int?,
+    val priceChangedAtMillis: Long?,
+    val priceChangeableAtMillis: Long?,
     val labelId: String,
     val labelName: String,
     val labelCountryCode: String,

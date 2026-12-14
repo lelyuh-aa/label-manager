@@ -33,6 +33,21 @@ interface MarketRepository {
     suspend fun createListing(artistId: String, askingPrice: Long): ApiResult<Unit>
 
     /**
+     * Changes the asking price of one of the user's listings. The listing keeps its moment of
+     * listing.
+     *
+     * @param listingId the listing
+     * @param askingPrice the new price a buyer will pay
+     * @param myLabelId id of the signed-in user's label, to mark the listing as own
+     * @return the listing with the new price and its price history
+     */
+    suspend fun changePrice(
+        listingId: String,
+        askingPrice: Long,
+        myLabelId: String?,
+    ): ApiResult<Listing>
+
+    /**
      * Takes one of the user's artists off the market.
      *
      * @param listingId the listing

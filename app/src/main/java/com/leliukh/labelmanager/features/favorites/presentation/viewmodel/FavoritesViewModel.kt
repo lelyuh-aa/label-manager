@@ -84,7 +84,7 @@ class FavoritesViewModel @Inject constructor(
                 events.trySend(FavoritesViewEvent.OpenDealDone(action.route))
             }
 
-            FavoritesViewAction.ListingGone ->
+            FavoritesViewAction.ListingChanged ->
                 viewModelScope.launch { favoritesInteractor.refresh() }
 
             FavoritesViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
@@ -146,10 +146,10 @@ sealed interface FavoritesViewAction {
     data class DealDone(val route: DealDoneRoute) : FavoritesViewAction
 
     /**
-     * Another label bought the artist in the open buy sheet first. The stored listing is stale,
-     * so the server's list is fetched to show it as it is.
+     * The listing in the open buy sheet changed: its price changed, or another label bought it.
+     * The stored listing is stale, so the server's list is fetched to show it as it is.
      */
-    data object ListingGone : FavoritesViewAction
+    data object ListingChanged : FavoritesViewAction
 
     data object DismissBuy : FavoritesViewAction
 

@@ -214,6 +214,8 @@
     <string name="market_buy_cancel">Отмена</string>
     <string name="market_buy_not_now">Не сейчас</string>
     <string name="market_buy_gone">Кто-то оказался быстрее — этот артист больше не продаётся.</string>
+    <string name="market_buy_price_changed">Продавец изменил цену с %1$s на %2$s. Проверьте бюджет и подтвердите ещё раз.</string>
+    <string name="market_buy_confirm_new_price">Подтвердить новую цену</string>
 
     <string name="deal_done_welcome">Добро пожаловать в %1$s</string>
     <string name="deal_done_new_value">Новая рыночная стоимость</string>

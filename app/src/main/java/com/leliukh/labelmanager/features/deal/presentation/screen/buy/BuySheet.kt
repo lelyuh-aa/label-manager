@@ -33,6 +33,8 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.feedb
 import com.leliukh.labelmanager.core.design_system.presentation.components.artist.ArtistAvatar
 import com.leliukh.labelmanager.core.design_system.presentation.components.sheet.AppBottomSheet
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
+import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
+import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
@@ -42,6 +44,7 @@ import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyView
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewEvent
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewModel
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewState
+import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
@@ -56,7 +59,8 @@ import kotlin.math.abs
  *
  * @param offer what is being bought
  * @param onDealDone called after the purchase with what the deal-done moment shows
- * @param onListingGone called when another label bought the artist first; the sheet stays open
+ * @param onListingChanged called when the listing changed under the sheet: its price changed or
+ *   another label bought it first; the sheet stays open
  * @param onSell opens the sell flow, when the budget is short
  * @param onDismiss closes the sheet
  */
@@ -64,12 +68,12 @@ import kotlin.math.abs
 fun BuySheet(
     offer: BuyOfferVO,
     onDealDone: (DealDoneRoute) -> Unit,
-    onListingGone: () -> Unit,
+    onListingChanged: () -> Unit,
     onSell: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     key(offer.listingId) {
-        BuySheetHost(offer, onDealDone, onListingGone, onSell, onDismiss)
+        BuySheetHost(offer, onDealDone, onListingChanged, onSell, onDismiss)
     }
 }
 
@@ -77,7 +81,7 @@ fun BuySheet(
 private fun BuySheetHost(
     offer: BuyOfferVO,
     onDealDone: (DealDoneRoute) -> Unit,
-    onListingGone: () -> Unit,
+    onListingChanged: () -> Unit,
     onSell: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -91,7 +95,7 @@ private fun BuySheetHost(
             when (event) {
                 is BuyViewEvent.DealDone -> onDealDone(event.route)
 
-                BuyViewEvent.ListingGone -> onListingGone()
+                BuyViewEvent.ListingChanged -> onListingChanged()
             }
         }
 
@@ -105,8 +109,7 @@ private fun BuySheetHost(
 }
 
 /**
- * The artist, the budget now, the price and the budget after. When the budget is short the sheet
- * says by how much and offers to sell an artist instead. Nothing shows until the budget is known.
+ * The sheet itself; nothing shows until the budget is known.
  *
  * @param state what to show
  * @param onConfirm buys the artist
@@ -122,11 +125,42 @@ private fun BuySheetContent(
     onDismiss: () -> Unit,
 ) {
     val budget = state.budget ?: return
+
+    AppBottomSheet(onDismiss = onDismiss) {
+        BuySheetBody(
+            state = state,
+            budget = budget,
+            onConfirm = onConfirm,
+            onSell = onSell,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+/**
+ * The artist, the budget now, the price and the budget after. When the budget is short the sheet
+ * says by how much and offers to sell an artist instead. After the seller changed the price it
+ * names the old and the new one, and the user confirms the new price.
+ *
+ * @param state what to show
+ * @param budget the user's budget now
+ * @param onConfirm buys the artist
+ * @param onSell opens the sell flow, when the budget is short
+ * @param onDismiss closes the sheet
+ */
+@Composable
+private fun BuySheetBody(
+    state: BuyViewState,
+    budget: Long,
+    onConfirm: () -> Unit,
+    onSell: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val budgetAfter = budget - state.offer.askingPrice
     val offer = state.offer
     val colors = AppThemeWrapper.colors
 
-    AppBottomSheet(onDismiss = onDismiss) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -188,6 +222,18 @@ private fun BuySheetContent(
             )
         }
 
+        if (state.previousPrice != null) {
+            Banner(
+                message = stringResource(
+                    R.string.market_buy_price_changed,
+                    formatMoney(state.previousPrice),
+                    formatMoney(offer.askingPrice),
+                ),
+                tone = BannerTone.Warning,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+
         if (state.errorRes != null) {
             Banner(
                 message = stringResource(state.errorRes),
@@ -225,7 +271,13 @@ private fun BuySheetContent(
         ) {
             if (state.canAfford) {
                 AppButton(
-                    text = stringResource(R.string.market_buy_confirm),
+                    text = stringResource(
+                        if (state.previousPrice != null) {
+                            R.string.market_buy_confirm_new_price
+                        } else {
+                            R.string.market_buy_confirm
+                        },
+                    ),
                     onClick = onConfirm,
                     isLoading = state.isBuying,
                 )
@@ -280,3 +332,65 @@ private fun AmountRow(
         )
     }
 }
+
+@ThemePreviews
+@Composable
+private fun BuySheetPreview() {
+    BuySheetPreviewSurface(BuyViewState(offer = previewOffer, budget = 3_000_000))
+}
+
+@ThemePreviews
+@Composable
+private fun BuySheetShortPreview() {
+    BuySheetPreviewSurface(BuyViewState(offer = previewOffer, budget = 900_000))
+}
+
+@ThemePreviews
+@Composable
+private fun BuySheetBuyingPreview() {
+    BuySheetPreviewSurface(BuyViewState(offer = previewOffer, budget = 3_000_000, isBuying = true))
+}
+
+@ThemePreviews
+@Composable
+private fun BuySheetPriceChangedPreview() {
+    BuySheetPreviewSurface(
+        BuyViewState(
+            offer = previewOffer.copy(askingPrice = 1_600_000),
+            budget = 3_000_000,
+            previousPrice = 1_450_000,
+        ),
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun BuySheetGonePreview() {
+    BuySheetPreviewSurface(
+        BuyViewState(offer = previewOffer, budget = 3_000_000, errorRes = R.string.market_buy_gone),
+    )
+}
+
+@Composable
+private fun BuySheetPreviewSurface(state: BuyViewState) {
+    PreviewSurface {
+        BuySheetBody(
+            state = state,
+            budget = checkNotNull(state.budget),
+            onConfirm = {},
+            onSell = {},
+            onDismiss = {},
+        )
+    }
+}
+
+private val previewOffer = BuyOfferVO(
+    listingId = "p1",
+    fullName = "Chidi Okafor",
+    initials = "CO",
+    genre = Genre.HipHop,
+    flag = "🇳🇬",
+    age = 24,
+    sellerName = "Lagos Sound",
+    askingPrice = 1_450_000,
+)

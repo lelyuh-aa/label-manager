@@ -19,10 +19,10 @@ import javax.inject.Singleton
 /**
  * The market as the signed-in user sees it.
  *
- * Own listings are marked from the session. A new listing or a withdrawal changes the user's
- * roster, so the cached label is refreshed and the Roster tab is up to date without a pull. Each
- * also adds an activity event, so the activity is checked at once and the badge does not wait for
- * the next poll. Buying is a deal, see `DealInteractor`.
+ * Own listings are marked from the session. A new listing, a price change or a withdrawal
+ * changes the user's roster, so the cached label is refreshed and the Roster tab is up to date
+ * without a pull. Each also adds an activity event, so the activity is checked at once and the
+ * badge does not wait for the next poll. Buying is a deal, see `DealInteractor`.
  *
  * @param sessionRepository source of the signed-in user's label id
  * @param marketRepository the market endpoints
@@ -58,6 +58,14 @@ class MarketInteractor @Inject constructor(
      */
     suspend fun createListing(artistId: String, askingPrice: Long): ApiResult<Unit> =
         marketRepository.createListing(artistId, askingPrice).refreshingLabel()
+
+    /**
+     * @param listingId one of the user's listings
+     * @param askingPrice the new price a buyer will pay
+     */
+    suspend fun changePrice(listingId: String, askingPrice: Long): ApiResult<Listing> =
+        marketRepository.changePrice(listingId, askingPrice, sessionRepository.current()?.labelId)
+            .refreshingLabel()
 
     /**
      * @param listingId one of the user's listings

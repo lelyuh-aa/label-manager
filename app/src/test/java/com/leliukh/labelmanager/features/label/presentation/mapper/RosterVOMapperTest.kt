@@ -1,12 +1,12 @@
 package com.leliukh.labelmanager.features.label.presentation.mapper
 
-import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.time.Instant
+import com.leliukh.labelmanager.features.label.domain.repository.testArtistListing
 
 class RosterVOMapperTest {
 
@@ -34,7 +34,7 @@ class RosterVOMapperTest {
             firstName = "Daan",
             lastName = "de Vries",
             marketValue = 1_300_000,
-            listing = ArtistListing("l1", 1_600_000, Instant.parse("2026-10-25T10:00:00Z")),
+            listing = testArtistListing("l1", 1_600_000, Instant.parse("2026-10-25T10:00:00Z")),
         ).toRosterArtistVO()
 
         assertEquals("DV", artist.initials)

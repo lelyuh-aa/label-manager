@@ -27,14 +27,14 @@ class DealInteractorTest {
 
     @Test
     fun `a purchase refreshes the cached roster`() = runTest {
-        interactor.purchase("listing-1")
+        interactor.purchase("listing-1", expectedPrice = 1_450_000)
 
         assertEquals(1, labels.refreshes)
     }
 
     @Test
     fun `a bought artist leaves the favorites`() = runTest {
-        interactor.purchase("listing-1")
+        interactor.purchase("listing-1", expectedPrice = 1_450_000)
 
         assertEquals(listOf("forget ${testPurchase().artist.id}"), favorites.calls)
     }
@@ -43,7 +43,7 @@ class DealInteractorTest {
     fun `a failed purchase leaves the cache and the favorites alone`() = runTest {
         deals.purchaseResult = ApiResult.Failure(ApiError.Network)
 
-        interactor.purchase("listing-1")
+        interactor.purchase("listing-1", expectedPrice = 1_450_000)
 
         assertEquals(0, labels.refreshes)
         assertTrue(favorites.calls.isEmpty())

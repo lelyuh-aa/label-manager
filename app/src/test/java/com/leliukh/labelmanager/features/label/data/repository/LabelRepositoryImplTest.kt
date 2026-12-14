@@ -3,6 +3,7 @@ package com.leliukh.labelmanager.features.label.data.repository
 import androidx.room.Room
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
 import com.leliukh.labelmanager.contract.dto.artist.GenreDto
+import com.leliukh.labelmanager.contract.dto.artist.ListingSummaryDto
 import com.leliukh.labelmanager.contract.dto.label.LabelDto
 import com.leliukh.labelmanager.contract.serialization.ApiJson
 import com.leliukh.labelmanager.core.network.data.ApiEndpoint
@@ -10,6 +11,8 @@ import com.leliukh.labelmanager.core.network.data.createApiClient
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.features.label.data.api.LabelApi
 import com.leliukh.labelmanager.features.label.data.db.LabelDatabase
+import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -27,6 +30,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.time.Duration.Companion.minutes
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -71,6 +75,45 @@ class LabelRepositoryImplTest {
         assertEquals(listOf("p1", "p2"), cached?.label?.artists?.map { it.id })
         assertEquals(LocalDate(2001, 5, 17), cached?.label?.artists?.first()?.birthDate)
         assertEquals(now, cached?.syncedAt)
+    }
+
+    @Test
+    fun `a listed artist keeps the listing's price history in the cache`() = runTest {
+        val listedAt = Instant.parse("2026-10-25T10:00:00Z")
+        val changedAt = Instant.parse("2026-10-25T14:00:00Z")
+        served = label(
+            artists = listOf(
+                artist("p1").copy(
+                    listing = ListingSummaryDto(
+                        id = "l1",
+                        askingPrice = 1_500_000,
+                        listedAt = listedAt,
+                        initialPrice = 1_600_000,
+                        priceChangeCount = 2,
+                        priceChangedAt = changedAt,
+                        priceChangeableAt = changedAt + 10.minutes,
+                    ),
+                ),
+            ),
+        )
+
+        repository.refreshLabel()
+
+        val listing = repository.observeLabel("label-1").first()?.label?.artists?.single()?.listing
+        assertEquals(
+            ArtistListing(
+                id = "l1",
+                askingPrice = 1_500_000,
+                listedAt = listedAt,
+                priceChanges = PriceChanges(
+                    initialPrice = 1_600_000,
+                    count = 2,
+                    lastChangedAt = changedAt,
+                    changeableAt = changedAt + 10.minutes,
+                ),
+            ),
+            listing,
+        )
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.features.activity.domain.repository.activityInteractor
 import com.leliukh.labelmanager.features.deal.domain.interactor.DealInteractor
 import com.leliukh.labelmanager.features.deal.domain.repository.FakeDealRepository
+import com.leliukh.labelmanager.features.deal.domain.repository.testListingPrice
 import com.leliukh.labelmanager.features.deal.domain.repository.testPurchase
 import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
@@ -88,14 +89,14 @@ class BuyViewModelTest {
     }
 
     @Test
-    fun `a confirmed purchase leads to the deal-done moment`() = runTest {
+    fun `a confirmed purchase is sent with the price the user saw`() = runTest {
         val viewModel = viewModel()
 
         viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
 
         val event = viewModel.uiEventsFlow.first() as BuyViewEvent.DealDone
         assertEquals(1_350_000L, event.route.valueAfter)
-        assertEquals(listOf("listing-1"), deals.purchased)
+        assertEquals(listOf("listing-1" to 1_450_000L), deals.purchased)
     }
 
     @Test
@@ -107,7 +108,7 @@ class BuyViewModelTest {
 
         viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
 
-        assertEquals(BuyViewEvent.ListingGone, viewModel.uiEventsFlow.first())
+        assertEquals(BuyViewEvent.ListingChanged, viewModel.uiEventsFlow.first())
         assertEquals(R.string.market_buy_gone, viewModel.viewState.value.errorRes)
         assertFalse(viewModel.viewState.value.isBuying)
     }
@@ -140,8 +141,142 @@ class BuyViewModelTest {
         gate.complete(Unit)
 
         assertTrue(viewModel.uiEventsFlow.first() is BuyViewEvent.DealDone)
-        assertEquals(listOf("listing-1"), deals.purchased)
+        assertEquals(listOf("listing-1" to 1_450_000L), deals.purchased)
     }
+
+    @Test
+    fun `a changed price is loaded again and shown next to the old one`() = runTest {
+        deals.purchaseResult = priceChanged()
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+
+        assertEquals(BuyViewEvent.ListingChanged, viewModel.uiEventsFlow.first())
+        val state = viewModel.viewState.value
+        assertEquals(1_600_000L, state.offer.askingPrice)
+        assertEquals(1_450_000L, state.previousPrice)
+        assertEquals(3_000_000L - 1_600_000L, state.budgetAfter)
+        assertFalse(state.isBuying)
+        assertNull(state.errorRes)
+        assertEquals(listOf("listing-1"), deals.reloaded)
+    }
+
+    @Test
+    fun `confirming again buys for the new price`() = runTest {
+        deals.purchaseResult = priceChanged()
+        val viewModel = viewModel()
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+        viewModel.uiEventsFlow.first()
+        deals.purchaseResult = ApiResult.Success(testPurchase())
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+
+        assertTrue(viewModel.uiEventsFlow.first() is BuyViewEvent.DealDone)
+        assertEquals(
+            listOf("listing-1" to 1_450_000L, "listing-1" to 1_600_000L),
+            deals.purchased,
+        )
+    }
+
+    @Test
+    fun `a price that changes again shows the change from the last price the user saw`() =
+        runTest {
+            deals.purchaseResult = priceChanged()
+            deals.listingPrices = listOf(
+                ApiResult.Success(testListingPrice(askingPrice = 1_600_000)),
+                ApiResult.Success(testListingPrice(askingPrice = 1_700_000)),
+            )
+            val viewModel = viewModel()
+
+            viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+            viewModel.uiEventsFlow.first()
+            viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+            viewModel.uiEventsFlow.first()
+
+            assertEquals(1_700_000L, viewModel.viewState.value.offer.askingPrice)
+            assertEquals(1_600_000L, viewModel.viewState.value.previousPrice)
+            assertEquals(
+                listOf("listing-1" to 1_450_000L, "listing-1" to 1_600_000L),
+                deals.purchased,
+            )
+        }
+
+    @Test
+    fun `a new price over the budget cannot be bought`() = runTest {
+        deals.purchaseResult = priceChanged()
+        deals.listingPrices = listOf(ApiResult.Success(testListingPrice(askingPrice = 3_200_000)))
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+
+        assertFalse(viewModel.viewState.value.canAfford)
+        assertEquals(-200_000L, viewModel.viewState.value.budgetAfter)
+        assertEquals(1, deals.purchased.size)
+    }
+
+    @Test
+    fun `a price changed back to the one the user saw shows no change`() = runTest {
+        deals.purchaseResult = priceChanged()
+        deals.listingPrices = listOf(ApiResult.Success(testListingPrice(askingPrice = 1_450_000)))
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+
+        assertNull(viewModel.viewState.value.previousPrice)
+        assertFalse(viewModel.viewState.value.isBuying)
+    }
+
+    @Test
+    fun `a failed reload keeps the old price and explains the failure`() = runTest {
+        deals.purchaseResult = priceChanged()
+        deals.listingPrices = listOf(ApiResult.Failure(ApiError.Network))
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+
+        val state = viewModel.viewState.value
+        assertEquals(1_450_000L, state.offer.askingPrice)
+        assertNull(state.previousPrice)
+        assertEquals(R.string.common_error_network, state.errorRes)
+        assertFalse(state.isBuying)
+    }
+
+    @Test
+    fun `a listing gone by the reload is reported as sold`() = runTest {
+        deals.purchaseResult = priceChanged()
+        deals.listingPrices = listOf(
+            ApiResult.Failure(ApiError.Server(ErrorCodeDto.NOT_FOUND, "No listing", 404)),
+        )
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+
+        assertEquals(BuyViewEvent.ListingChanged, viewModel.uiEventsFlow.first())
+        assertEquals(R.string.market_buy_gone, viewModel.viewState.value.errorRes)
+    }
+
+    @Test
+    fun `a second confirm while the price reloads does not buy`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        deals.purchaseResult = priceChanged()
+        deals.listingPriceGate = gate
+        val viewModel = viewModel()
+
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+        assertEquals(1, deals.reloaded.size)
+        assertTrue(viewModel.viewState.value.isBuying)
+        viewModel.handleUiAction(BuyViewAction.ConfirmPurchase)
+        gate.complete(Unit)
+        viewModel.uiEventsFlow.first()
+
+        assertEquals(1, deals.purchased.size)
+        assertEquals(1, deals.reloaded.size)
+    }
+
+    private fun priceChanged() = ApiResult.Failure(
+        ApiError.Server(ErrorCodeDto.PRICE_CHANGED, "Price changed", 409),
+    )
 
     private fun viewModel(offer: BuyOfferVO = offer()) = BuyViewModel(
         offer = offer,

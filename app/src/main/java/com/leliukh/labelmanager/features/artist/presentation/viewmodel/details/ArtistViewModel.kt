@@ -87,7 +87,7 @@ class ArtistViewModel @AssistedInject constructor(
                 events.trySend(ArtistViewEvent.OpenDealDone(action.route))
             }
 
-            ArtistViewAction.ListingGone -> load()
+            ArtistViewAction.ListingChanged -> load()
 
             ArtistViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
 
@@ -200,8 +200,8 @@ sealed interface ArtistViewAction {
     /** @property route what the deal-done moment shows after the purchase */
     data class DealDone(val route: DealDoneRoute) : ArtistViewAction
 
-    /** Another label bought the artist in the open buy sheet first. */
-    data object ListingGone : ArtistViewAction
+    /** The listing in the open buy sheet changed: its price changed, or another label bought it. */
+    data object ListingChanged : ArtistViewAction
 
     data object DismissBuy : ArtistViewAction
 

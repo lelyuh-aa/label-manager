@@ -111,7 +111,7 @@ fun FavoritesScreen(
         BuySheet(
             offer = offer,
             onDealDone = { viewModel.handleUiAction(FavoritesViewAction.DealDone(it)) },
-            onListingGone = { viewModel.handleUiAction(FavoritesViewAction.ListingGone) },
+            onListingChanged = { viewModel.handleUiAction(FavoritesViewAction.ListingChanged) },
             onSell = { viewModel.handleUiAction(FavoritesViewAction.SellClicked) },
             onDismiss = { viewModel.handleUiAction(FavoritesViewAction.DismissBuy) },
         )

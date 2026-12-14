@@ -11,7 +11,6 @@ import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavorit
 import com.leliukh.labelmanager.features.favorites.domain.repository.favoritesInteractor
 import com.leliukh.labelmanager.features.favorites.domain.repository.testAddedAt
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteItemVO
-import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.leliukh.labelmanager.features.label.domain.repository.testArtistListing
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FavoritesViewModelTest {
@@ -33,7 +33,7 @@ class FavoritesViewModelTest {
     private val sessions = FakeSessionRepository(testSession())
     private val favorites = FakeFavoritesRepository()
     private val lagos = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG")
-    private val listing = ArtistListing(id = "listing-1", askingPrice = 900_000, listedAt = testAddedAt)
+    private val listing = testArtistListing("listing-1", 900_000, testAddedAt)
     private val viewModel by lazy {
         val favoritesInteractor = favoritesInteractor(sessions, favorites)
         FavoritesViewModel(favoritesInteractor = favoritesInteractor)
@@ -101,7 +101,7 @@ class FavoritesViewModelTest {
 
     @Test
     fun `a favorite sold to someone else fetches the server's list`() = runTest {
-        viewModel.handleUiAction(FavoritesViewAction.ListingGone)
+        viewModel.handleUiAction(FavoritesViewAction.ListingChanged)
 
         assertEquals(1, favorites.calls.count { it == "refresh" })
     }

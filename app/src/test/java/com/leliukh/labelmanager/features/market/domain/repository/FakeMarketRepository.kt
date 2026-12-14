@@ -9,6 +9,7 @@ import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
+import com.leliukh.labelmanager.features.label.domain.repository.unchangedPrice
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
@@ -22,6 +23,12 @@ class FakeMarketRepository : MarketRepository {
 
     var createResult: ApiResult<Unit> = ApiResult.Success(Unit)
     var withdrawResult: ApiResult<Unit> = ApiResult.Success(Unit)
+
+    /** Answer to every [changePrice]; null answers with [testListing] at the new price. */
+    var changePriceResult: ApiResult<Listing>? = null
+
+    /** Listing ids and prices passed to [changePrice]. */
+    val priceChanges = mutableListOf<Pair<String, Long>>()
 
     /** Filters passed to [countListings]. */
     val counted = mutableListOf<ListingFilter>()
@@ -43,8 +50,20 @@ class FakeMarketRepository : MarketRepository {
         return createResult
     }
 
+    override suspend fun changePrice(
+        listingId: String,
+        askingPrice: Long,
+        myLabelId: String?,
+    ): ApiResult<Listing> {
+        priceChanges += listingId to askingPrice
+        return changePriceResult ?: ApiResult.Success(testListing(listingId, askingPrice))
+    }
+
     override suspend fun withdrawListing(listingId: String): ApiResult<Unit> = withdrawResult
 }
+
+/** Moment of listing of [testListing]. */
+val testListedAt: Instant = Instant.parse("2026-10-25T11:48:00Z")
 
 /**
  * @param id listing id
@@ -55,7 +74,8 @@ fun testListing(id: String = "listing-1", askingPrice: Long = 1_450_000) = Listi
     artist = testArtist(id = "artist-9", firstName = "Chidi", lastName = "Okafor"),
     seller = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG"),
     askingPrice = askingPrice,
-    listedAt = Instant.parse("2026-10-25T11:48:00Z"),
+    listedAt = testListedAt,
+    priceChanges = unchangedPrice(askingPrice, testListedAt),
     isMine = false,
     isFavorite = false,
 )

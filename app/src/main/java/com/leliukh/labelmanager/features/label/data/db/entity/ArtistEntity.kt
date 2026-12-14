@@ -22,6 +22,12 @@ import com.leliukh.labelmanager.features.label.domain.models.Genre
  * @property listingId id of the open listing; null when the artist is not for sale
  * @property askingPrice asking price of the open listing
  * @property listedAtMillis when the artist was listed, in epoch milliseconds
+ * @property initialPrice asking price at the moment of listing
+ * @property priceChangeCount how many times the seller changed the price
+ * @property priceChangedAtMillis when the price last changed, in epoch milliseconds; null while it
+ *   is the initial one
+ * @property priceChangeableAtMillis earliest moment the seller may change the price again, in
+ *   epoch milliseconds
  */
 @Entity(
     tableName = "artists",
@@ -49,4 +55,8 @@ data class ArtistEntity(
     val listingId: String?,
     val askingPrice: Long?,
     val listedAtMillis: Long?,
+    val initialPrice: Long?,
+    val priceChangeCount: Int?,
+    val priceChangedAtMillis: Long?,
+    val priceChangeableAtMillis: Long?,
 )

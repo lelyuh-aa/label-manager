@@ -3,6 +3,7 @@ package com.leliukh.labelmanager.features.market.domain.models
 import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 import kotlin.time.Instant
 
 /**
@@ -13,6 +14,7 @@ import kotlin.time.Instant
  * @property seller the label selling the artist
  * @property askingPrice price a buyer pays, in whole US dollars
  * @property listedAt moment of listing
+ * @property priceChanges how the asking price changed since the listing
  * @property isMine whether the user's own label is the seller
  * @property isFavorite whether the artist is in the user's favorites
  */
@@ -22,6 +24,7 @@ data class Listing(
     val seller: LabelSummary,
     val askingPrice: Long,
     val listedAt: Instant,
+    val priceChanges: PriceChanges,
     val isMine: Boolean,
     val isFavorite: Boolean,
 )

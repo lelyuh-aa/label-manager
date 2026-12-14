@@ -3,8 +3,10 @@ package com.leliukh.labelmanager.features.label.domain.repository
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 import com.leliukh.labelmanager.features.label.domain.models.Label
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /**
  * A new label of `label-1` with four artists of every genre.
@@ -51,4 +53,31 @@ fun testArtist(
     marketValue = marketValue,
     hits = 0,
     listing = listing,
+)
+
+/**
+ * A listing whose price never changed.
+ *
+ * @param askingPrice the asking price, also the initial one
+ * @param listedAt moment of listing, from which the price may change
+ */
+fun unchangedPrice(askingPrice: Long, listedAt: Instant) = PriceChanges(
+    initialPrice = askingPrice,
+    count = 0,
+    lastChangedAt = null,
+    changeableAt = listedAt,
+)
+
+/**
+ * An open listing whose price never changed.
+ *
+ * @param id listing id
+ * @param askingPrice the asking price, also the initial one
+ * @param listedAt moment of listing
+ */
+fun testArtistListing(id: String, askingPrice: Long, listedAt: Instant) = ArtistListing(
+    id = id,
+    askingPrice = askingPrice,
+    listedAt = listedAt,
+    priceChanges = unchangedPrice(askingPrice, listedAt),
 )

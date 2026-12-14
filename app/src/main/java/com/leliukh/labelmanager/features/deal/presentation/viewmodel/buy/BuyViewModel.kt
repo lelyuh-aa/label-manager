@@ -32,8 +32,13 @@ import kotlinx.coroutines.launch
  *
  * It lives as long as the sheet is open, so every opening starts clean. The budget follows the
  * cached label. A confirmation while a purchase is running, or with a budget that is short, is
- * ignored, so a double tap never buys twice. A listing that another label bought first keeps the
- * sheet open with an explanation and tells the screen underneath, which then reloads.
+ * ignored, so a double tap never buys twice.
+ *
+ * The purchase is sent with the price the user saw. When the seller changed it in the meantime,
+ * the server refuses, the listing is loaded again and the sheet shows the old and the new price
+ * with the budget after the new one; the user confirms again or cancels. A listing that another
+ * label bought first keeps the sheet open with an explanation. Either way the screen underneath
+ * is told, so it reloads what it shows.
  *
  * @param offer what is being bought
  * @param dealInteractor buys the artist
@@ -73,19 +78,52 @@ class BuyViewModel @AssistedInject constructor(
     private fun purchase() {
         val state = mutableState.value
         if (state.isBuying || !state.canAfford) return
+        val seen = state.offer
         mutableState.update { it.copy(isBuying = true, errorRes = null) }
         viewModelScope.launch {
-            when (val result = dealInteractor.purchase(state.offer.listingId)) {
+            when (val result = dealInteractor.purchase(seen.listingId, seen.askingPrice)) {
                 is ApiResult.Success -> events.send(BuyViewEvent.DealDone(result.data.toRoute()))
 
-                is ApiResult.Failure -> {
-                    val isGone = result.error.serverCode == ErrorCodeDto.LISTING_NOT_AVAILABLE
-                    val errorRes = if (isGone) R.string.market_buy_gone else result.error.messageRes
-                    mutableState.update { it.copy(isBuying = false, errorRes = errorRes) }
-                    if (isGone) events.send(BuyViewEvent.ListingGone)
+                is ApiResult.Failure -> when (result.error.serverCode) {
+                    ErrorCodeDto.PRICE_CHANGED -> reloadPrice(seen)
+
+                    ErrorCodeDto.LISTING_NOT_AVAILABLE -> listingGone()
+
+                    else -> fail(result.error.messageRes)
                 }
             }
         }
+    }
+
+    private suspend fun reloadPrice(seen: BuyOfferVO) {
+        when (val result = dealInteractor.listingPrice(seen.listingId)) {
+            is ApiResult.Success -> {
+                val newPrice = result.data.askingPrice
+                mutableState.update {
+                    it.copy(
+                        offer = it.offer.copy(askingPrice = newPrice),
+                        previousPrice = seen.askingPrice.takeIf { old -> old != newPrice },
+                        isBuying = false,
+                    )
+                }
+                events.send(BuyViewEvent.ListingChanged)
+            }
+
+            is ApiResult.Failure -> when (result.error.serverCode) {
+                ErrorCodeDto.NOT_FOUND, ErrorCodeDto.LISTING_NOT_AVAILABLE -> listingGone()
+
+                else -> fail(result.error.messageRes)
+            }
+        }
+    }
+
+    private suspend fun listingGone() {
+        fail(R.string.market_buy_gone)
+        events.send(BuyViewEvent.ListingChanged)
+    }
+
+    private fun fail(@StringRes errorRes: Int) {
+        mutableState.update { it.copy(isBuying = false, errorRes = errorRes) }
     }
 
     /** Creates the view model for one offer. */
@@ -98,14 +136,17 @@ class BuyViewModel @AssistedInject constructor(
 }
 
 /**
- * @property offer what is being bought
+ * @property offer what is being bought, with the asking price as last loaded
  * @property budget the user's budget now; null until the label is loaded
- * @property isBuying whether the purchase request is running
+ * @property previousPrice the price the user saw before the seller last changed it; null while
+ *   the price is the one the sheet opened with
+ * @property isBuying whether the purchase, or the reload after a price change, is running
  * @property errorRes why the last attempt failed
  */
 data class BuyViewState(
     val offer: BuyOfferVO,
     val budget: Long? = null,
+    val previousPrice: Long? = null,
     val isBuying: Boolean = false,
     @param:StringRes val errorRes: Int? = null,
 ) {
@@ -131,6 +172,6 @@ sealed interface BuyViewEvent {
     /** @property route what the deal-done moment shows */
     data class DealDone(val route: DealDoneRoute) : BuyViewEvent
 
-    /** Another label bought the artist first. */
-    data object ListingGone : BuyViewEvent
+    /** The listing changed under the sheet: its price changed, or another label bought it first. */
+    data object ListingChanged : BuyViewEvent
 }

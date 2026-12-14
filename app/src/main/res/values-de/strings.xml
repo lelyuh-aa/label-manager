@@ -208,6 +208,8 @@
     <string name="market_buy_cancel">Abbrechen</string>
     <string name="market_buy_not_now">Nicht jetzt</string>
     <string name="market_buy_gone">Jemand war schneller – dieser Künstler steht nicht mehr zum Verkauf.</string>
+    <string name="market_buy_price_changed">Der Verkäufer hat den Preis von %1$s auf %2$s geändert. Prüfe dein Budget und bestätige erneut.</string>
+    <string name="market_buy_confirm_new_price">Neuen Preis bestätigen</string>
 
     <string name="deal_done_welcome">Willkommen bei %1$s</string>
     <string name="deal_done_new_value">Neuer Marktwert</string>

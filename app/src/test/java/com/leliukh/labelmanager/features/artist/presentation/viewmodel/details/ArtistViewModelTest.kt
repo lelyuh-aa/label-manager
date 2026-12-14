@@ -15,7 +15,6 @@ import com.leliukh.labelmanager.features.artist.domain.repository.FakeArtistRepo
 import com.leliukh.labelmanager.features.artist.domain.repository.testDetails
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
-import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +28,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.leliukh.labelmanager.features.label.domain.repository.testArtistListing
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArtistViewModelTest {
@@ -136,14 +136,14 @@ class ArtistViewModelTest {
         viewModel.handleUiAction(ArtistViewAction.ScreenShown)
         viewModel.handleUiAction(ArtistViewAction.BuyClicked)
 
-        viewModel.handleUiAction(ArtistViewAction.ListingGone)
+        viewModel.handleUiAction(ArtistViewAction.ListingChanged)
 
         assertEquals(2, artists.loads)
     }
 
     private fun listedByGaronne() = testDetails().copy(
         artist = testArtist(
-            listing = ArtistListing("listing-1", 900_000, Instant.parse("2026-10-25T11:48:00Z")),
+            listing = testArtistListing("listing-1", 900_000, Instant.parse("2026-10-25T11:48:00Z")),
         ),
         label = LabelSummary(id = "label-2", name = "Garonne Records", countryCode = "FR"),
     )

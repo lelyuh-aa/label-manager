@@ -11,6 +11,7 @@ import com.leliukh.labelmanager.features.market.domain.models.SearchScope
 import com.leliukh.labelmanager.features.artist.data.models.toDomain
 import com.leliukh.labelmanager.features.label.data.models.toDomain
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.domain.models.PriceChanges
 
 /**
  * @param myLabelId id of the signed-in user's label, to mark own listings
@@ -21,6 +22,12 @@ fun ListingDto.toDomain(myLabelId: String?): Listing = Listing(
     seller = seller.toDomain(),
     askingPrice = askingPrice,
     listedAt = listedAt,
+    priceChanges = PriceChanges(
+        initialPrice = initialPrice,
+        count = priceChangeCount,
+        lastChangedAt = priceChangedAt,
+        changeableAt = priceChangeableAt,
+    ),
     isMine = seller.id == myLabelId,
     isFavorite = isFavorite,
 )

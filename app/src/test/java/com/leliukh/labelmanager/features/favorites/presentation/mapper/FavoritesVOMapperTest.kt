@@ -4,17 +4,17 @@ import com.leliukh.labelmanager.features.artist.domain.models.LabelSummary
 import com.leliukh.labelmanager.features.favorites.domain.models.Favorite
 import com.leliukh.labelmanager.features.favorites.domain.repository.testAddedAt
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteItemVO
-import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.leliukh.labelmanager.features.label.domain.repository.testArtistListing
 
 class FavoritesVOMapperTest {
 
     private val lagos = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG")
-    private val listing = ArtistListing(id = "listing-1", askingPrice = 900_000, listedAt = testAddedAt)
+    private val listing = testArtistListing("listing-1", 900_000, testAddedAt)
     private val forSale = Favorite(testArtist(id = "a1", listing = listing), lagos, testAddedAt).toItem()
     private val notForSale = Favorite(testArtist(id = "a2"), lagos, testAddedAt).toItem()
 

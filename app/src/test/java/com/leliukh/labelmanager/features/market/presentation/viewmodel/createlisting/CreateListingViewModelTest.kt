@@ -8,7 +8,6 @@ import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteract
 import com.leliukh.labelmanager.features.market.domain.repository.FakeMarketRepository
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.models.CachedLabel
-import com.leliukh.labelmanager.features.label.domain.models.ArtistListing
 import com.leliukh.labelmanager.features.label.domain.repository.FakeLabelRepository
 import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import com.leliukh.labelmanager.features.label.domain.repository.testLabel
@@ -25,6 +24,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Instant
+import com.leliukh.labelmanager.features.label.domain.repository.testArtistListing
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateListingViewModelTest {
@@ -36,7 +36,7 @@ class CreateListingViewModelTest {
             testArtist(id = "p1", marketValue = 1_380_000),
             testArtist(
                 id = "p2",
-                listing = ArtistListing("l1", 1_600_000, Instant.parse("2026-10-25T10:00:00Z")),
+                listing = testArtistListing("l1", 1_600_000, Instant.parse("2026-10-25T10:00:00Z")),
             ),
         )
         cache.value = mapOf("label-1" to CachedLabel(testLabel(artists), now))

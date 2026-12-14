@@ -187,7 +187,7 @@ class MarketViewModel @Inject constructor(
                 events.trySend(MarketViewEvent.OpenDealDone(action.route))
             }
 
-            MarketViewAction.ListingGone -> events.trySend(MarketViewEvent.ListingsChanged)
+            MarketViewAction.ListingChanged -> events.trySend(MarketViewEvent.ListingsChanged)
 
             MarketViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
 
@@ -309,8 +309,8 @@ sealed interface MarketViewAction {
     /** @property route what the deal-done moment shows after the purchase */
     data class DealDone(val route: DealDoneRoute) : MarketViewAction
 
-    /** Another label bought the artist in the open buy sheet first. */
-    data object ListingGone : MarketViewAction
+    /** The listing in the open buy sheet changed: its price changed, or another label bought it. */
+    data object ListingChanged : MarketViewAction
 
     data object DismissBuy : MarketViewAction
 

@@ -130,7 +130,7 @@ class MarketViewModelTest {
     fun `a listing sold to someone else refreshes the list and keeps the sheet`() = runTest {
         viewModel.handleUiAction(MarketViewAction.BuyClicked(testListing().toVO()))
 
-        viewModel.handleUiAction(MarketViewAction.ListingGone)
+        viewModel.handleUiAction(MarketViewAction.ListingChanged)
 
         assertEquals(MarketViewEvent.ListingsChanged, viewModel.uiEventsFlow.first())
         assertEquals("listing-1", viewModel.viewState.value.buyOffer?.listingId)

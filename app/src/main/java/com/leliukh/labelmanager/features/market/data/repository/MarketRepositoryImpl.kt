@@ -7,6 +7,7 @@ import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.network.domain.map
 import com.leliukh.labelmanager.features.market.data.api.MarketApi
+import com.leliukh.labelmanager.features.market.data.models.toDomain
 import com.leliukh.labelmanager.features.market.data.paging.ListingsPagingSource
 import com.leliukh.labelmanager.features.market.domain.models.Listing
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
@@ -37,6 +38,13 @@ class MarketRepositoryImpl(
 
     override suspend fun createListing(artistId: String, askingPrice: Long): ApiResult<Unit> =
         api.createListing(artistId, askingPrice).map { }
+
+    override suspend fun changePrice(
+        listingId: String,
+        askingPrice: Long,
+        myLabelId: String?,
+    ): ApiResult<Listing> =
+        api.changePrice(listingId, askingPrice).map { it.toDomain(myLabelId) }
 
     override suspend fun withdrawListing(listingId: String): ApiResult<Unit> =
         api.withdrawListing(listingId)
