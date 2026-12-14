@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +59,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWr
 import com.leliukh.labelmanager.core.formatting.presentation.formatDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatNumericDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
+import com.leliukh.labelmanager.core.formatting.presentation.formatRecentMoment
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
 import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
@@ -76,6 +78,7 @@ import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
 import com.leliukh.labelmanager.features.label.presentation.screen.components.PriceHistoryLabel
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -91,6 +94,7 @@ private val AvatarSize = 84.dp
  * @param onBack called by the back button
  * @param onEdit called with the artist's id by Edit
  * @param onCreateListing called with the artist's id by Put on market
+ * @param onChangePrice called with the artist's and the listing's ids by Change price
  * @param onDealDone called after a purchase with what the deal-done moment shows
  * @param onSellArtist opens the sell flow, offered when the budget is short
  */
@@ -100,6 +104,7 @@ fun ArtistScreen(
     onBack: () -> Unit,
     onEdit: (artistId: String) -> Unit,
     onCreateListing: (artistId: String) -> Unit,
+    onChangePrice: (artistId: String, listingId: String) -> Unit,
     onDealDone: (DealDoneRoute) -> Unit,
     onSellArtist: () -> Unit,
 ) {
@@ -118,6 +123,8 @@ fun ArtistScreen(
             is ArtistViewEvent.OpenEdit -> onEdit(event.artistId)
 
             is ArtistViewEvent.OpenCreateListing -> onCreateListing(event.artistId)
+
+            is ArtistViewEvent.OpenChangePrice -> onChangePrice(event.artistId, event.listingId)
 
             is ArtistViewEvent.OpenDealDone -> onDealDone(event.route)
 
@@ -184,7 +191,7 @@ private fun ArtistContent(
         }
 
         state.profile?.let { profile ->
-            Actions(state = state, profile = profile, onAction = onAction)
+            Actions(state = state, profile = profile, now = now, onAction = onAction)
         }
     }
 }
@@ -193,6 +200,7 @@ private fun ArtistContent(
 private fun Actions(
     state: ArtistViewState,
     profile: ArtistProfileVO,
+    now: Instant,
     onAction: (ArtistViewAction) -> Unit,
 ) {
     val listing = profile.listing
@@ -218,12 +226,21 @@ private fun Actions(
                 icon = AppIcons.Tag,
             )
 
-            profile.isMine -> AppButton(
-                text = stringResource(R.string.artist_remove_from_list),
-                onClick = { onAction(ArtistViewAction.RemoveFromListClicked) },
-                style = AppButtonStyle.Destructive,
-                isLoading = state.isWorking,
-            )
+            profile.isMine && listing != null -> {
+                ChangePrice(
+                    changeableAt = listing.priceChangeableAt,
+                    now = now,
+                    isEnabled = !state.isWorking,
+                    onClick = { onAction(ArtistViewAction.ChangePriceClicked) },
+                )
+
+                AppButton(
+                    text = stringResource(R.string.artist_remove_from_list),
+                    onClick = { onAction(ArtistViewAction.RemoveFromListClicked) },
+                    style = AppButtonStyle.Destructive,
+                    isLoading = state.isWorking,
+                )
+            }
 
             listing != null -> {
                 AppButton(
@@ -247,6 +264,48 @@ private fun Actions(
                 }
             }
         }
+    }
+}
+
+/**
+ * The Change price button of an own listing. Until [changeableAt] it is disabled, with the time
+ * the price may change again under it, and it turns itself on at that moment.
+ *
+ * @param changeableAt earliest moment the price may change again
+ * @param now the current moment
+ * @param isEnabled whether no other action on the listing is running
+ * @param onClick opens the price screen
+ */
+@Composable
+private fun ChangePrice(
+    changeableAt: Instant,
+    now: Instant,
+    isEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val isChangeable by produceState(initialValue = now >= changeableAt, changeableAt) {
+        if (!value) {
+            delay(changeableAt - now)
+            value = true
+        }
+    }
+
+    AppButton(
+        text = stringResource(R.string.artist_change_price),
+        onClick = onClick,
+        icon = AppIcons.Tag,
+        enabled = isEnabled && isChangeable,
+    )
+
+    if (!isChangeable) {
+        Text(
+            text = stringResource(
+                R.string.artist_change_price_at,
+                formatRecentMoment(changeableAt, now),
+            ),
+            style = AppThemeWrapper.typography.subhead,
+            color = AppThemeWrapper.colors.textSecondary,
+        )
     }
 }
 
@@ -772,6 +831,7 @@ private fun ArtistListedPreview() {
                         listingId = "l1",
                         askingPrice = 2_750_000,
                         listedAt = Instant.parse("2026-10-25T10:00:00Z"),
+                        priceChangeableAt = Instant.parse("2026-10-25T10:00:00Z"),
                         priceHistory = PriceHistoryVO(
                             initialPrice = 2_500_000,
                             percent = "10%",
@@ -779,6 +839,30 @@ private fun ArtistListedPreview() {
                             changeCount = 1,
                         ),
                         priceVsValue = PriceComparisonVO("60%", isAbove = true, isEqual = false),
+                    ),
+                ),
+            ),
+            onAction = {},
+            now = previewNow,
+        )
+    }
+}
+
+@Preview(name = "Artist, listed, price fixed", widthDp = 412, heightDp = 917)
+@Composable
+private fun ArtistPriceFixedPreview() {
+    AppTheme(darkTheme = false) {
+        ArtistContent(
+            state = ArtistViewState(
+                isLoading = false,
+                profile = previewProfile.copy(
+                    listing = ListingVO(
+                        listingId = "l1",
+                        askingPrice = 1_600_000,
+                        listedAt = Instant.parse("2026-10-25T11:57:00Z"),
+                        priceHistory = null,
+                        priceChangeableAt = Instant.parse("2026-10-25T12:07:00Z"),
+                        priceVsValue = PriceComparisonVO("10%", isAbove = true, isEqual = false),
                     ),
                 ),
             ),

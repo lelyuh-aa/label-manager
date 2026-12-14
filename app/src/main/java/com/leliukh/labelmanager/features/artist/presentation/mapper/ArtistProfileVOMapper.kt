@@ -41,6 +41,7 @@ fun ArtistDetails.toProfileVO(): ArtistProfileVO {
                 askingPrice = listing.askingPrice,
                 listedAt = listing.listedAt,
                 priceHistory = listing.priceChanges.toVO(listing.askingPrice),
+                priceChangeableAt = listing.priceChanges.changeableAt,
                 priceVsValue = PriceComparisonVO(
                     percent = formatPercentChange(artist.marketValue, listing.askingPrice),
                     isAbove = listing.askingPrice > artist.marketValue,

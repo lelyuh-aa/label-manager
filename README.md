@@ -44,16 +44,18 @@ The images are Compose previews rendered by the screenshot tests.
 - **Market**: list an artist with an asking price, buy other labels' artists for theirs. Filter
   by price, genre, artist country and label country, search by artist or label name, sort by date
   or price. After every deal both budgets change and the artist's value grows by 5% per chart hit,
-  from 5% up to 50%.
+  from 5% up to 50%. A seller can change the asking price of an open listing, at most once every
+  10 minutes; rival labels cut theirs too. Listings show how far the price moved from the first one
+  and how many times it changed, and a buyer whose price changed meanwhile confirms the new one.
 - **Favorites**: star other labels' artists on their profile or in Market to keep a shortlist for
   future deals; those for sale come first, with price and Buy. It works offline: stars are saved
   on the device at once and synced in the background. A Favorites tab appears when all five tab
   labels fit; on narrower screens, larger fonts or longer languages, Market opens it instead.
   Buying an artist removes it from your favorites, and Market can show favorites only.
-- **Activity**: deals and listings of your label and news about your favorites, grouped by day and
-  filtered by kind, with an unread badge.
+- **Activity**: deals, listings and price changes of your label and news about your favorites,
+  grouped by day and filtered by kind, with an unread badge.
 - **Alerts**: a system notification when a rival label buys one of your artists, and when a favorite
-  is listed, sold or withdrawn; tapping a favorite's opens the artist. They arrive at once while the
+  is listed, sold, withdrawn or gets a new price; tapping a favorite's opens the artist. They arrive at once while the
   app is open and within about 15 minutes when it is closed. Each kind has its own switch and
   notification channel.
 - **Profile**: light, dark or system theme, favorite and sale alerts, app language, sign out.

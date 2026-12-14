@@ -33,7 +33,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Artist profile: the artist, their label, value and deal history, with the market action
- * that fits: list or withdraw an own artist, buy another label's listed artist. Another label's
+ * that fits: list an own artist, change the price of their listing or withdraw it, buy another
+ * label's listed artist. Another label's
  * artist can be starred; the star follows changes on the device at once.
  *
  * The profile is loaded every time the screen comes to the foreground, so it shows the new
@@ -76,6 +77,10 @@ class ArtistViewModel @AssistedInject constructor(
 
             ArtistViewAction.PutOnListClicked ->
                 events.trySend(ArtistViewEvent.OpenCreateListing(artistId))
+
+            ArtistViewAction.ChangePriceClicked -> mutableState.value.profile?.listing?.let {
+                events.trySend(ArtistViewEvent.OpenChangePrice(artistId, it.listingId))
+            }
 
             ArtistViewAction.RemoveFromListClicked -> withdraw()
 
@@ -193,6 +198,8 @@ sealed interface ArtistViewAction {
 
     data object PutOnListClicked : ArtistViewAction
 
+    data object ChangePriceClicked : ArtistViewAction
+
     data object RemoveFromListClicked : ArtistViewAction
 
     data object BuyClicked : ArtistViewAction
@@ -221,6 +228,12 @@ sealed interface ArtistViewEvent {
 
     /** @property artistId the artist to list */
     data class OpenCreateListing(val artistId: String) : ArtistViewEvent
+
+    /**
+     * @property artistId the listed artist
+     * @property listingId the listing whose price changes
+     */
+    data class OpenChangePrice(val artistId: String, val listingId: String) : ArtistViewEvent
 
     /** @property route what the deal-done moment shows */
     data class OpenDealDone(val route: DealDoneRoute) : ArtistViewEvent

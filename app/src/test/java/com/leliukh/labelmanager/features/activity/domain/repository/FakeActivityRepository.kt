@@ -93,6 +93,7 @@ fun testEvent(
     genre = Genre.Pop,
     counterparty = LabelSummary(id = "label-2", name = "Lagos Sound", countryCode = "NG"),
     amount = 1_600_000,
+    previousAmount = null,
     valueBefore = 1_000_000,
     valueAfter = 1_370_000,
     isRead = isRead,

@@ -247,9 +247,17 @@
     <string name="create_listing_submit_empty">Выставить артиста</string>
     <string name="create_listing_footer">Снять объявление можно в любой момент до продажи.</string>
     <string name="create_listing_already_listed">Этот артист уже выставлен на рынок.</string>
+    <string name="change_price_title">Изменить цену</string>
+    <string name="change_price_submit">Изменить цену на %1$s</string>
+    <string name="change_price_submit_empty">Введите новую цену</string>
+    <string name="change_price_footer">После изменения цену какое-то время нельзя изменить снова.</string>
+    <string name="change_price_too_soon">Цену изменили совсем недавно. Попробуйте чуть позже.</string>
+    <string name="change_price_gone">Этого артиста уже нет на рынке.</string>
 
     <string name="artist_put_on_list">Выставить на рынок</string>
     <string name="artist_remove_from_list">Снять с рынка</string>
+    <string name="artist_change_price">Изменить цену</string>
+    <string name="artist_change_price_at">Цену можно будет снова изменить в %1$s</string>
     <string name="artist_buy_for">Купить за %1$s</string>
     <string name="artist_budget_after">Бюджет после покупки · %1$s</string>
     <string name="artist_market_listing_title">Цена · выставлен %1$s</string>
@@ -272,6 +280,9 @@
     <string name="activity_listed_title">%1$s выставлен на рынок</string>
     <string name="activity_listed_subtitle">Цена %1$s</string>
     <string name="activity_unlisted_title">%1$s снят с рынка</string>
+    <string name="activity_repriced_title">Новая цена: %1$s</string>
+    <string name="activity_repriced_subtitle">Было %1$s → стало %2$s</string>
+    <string name="activity_favorite_repriced_subtitle">%1$s: было %2$s → стало %3$s</string>
     <string name="activity_unlisted_subtitle">Объявление удалено</string>
     <string name="activity_favorite_listed_subtitle">Выставил лейбл %1$s\nЦена %2$s</string>
     <string name="activity_favorite_sold_subtitle">У артиста из избранного новый лейбл</string>

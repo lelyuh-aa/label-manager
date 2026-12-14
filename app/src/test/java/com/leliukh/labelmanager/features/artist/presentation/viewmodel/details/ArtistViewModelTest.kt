@@ -19,8 +19,10 @@ import com.leliukh.labelmanager.features.label.domain.repository.testArtist
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -128,6 +130,31 @@ class ArtistViewModelTest {
         assertEquals("listing-1", offer?.listingId)
         assertEquals("Garonne Records", offer?.sellerName)
         assertEquals(900_000L, offer?.askingPrice)
+    }
+
+    @Test
+    fun `change price opens the price screen for the open listing`() = runTest {
+        artists.details = ApiResult.Success(listedByGaronne())
+        viewModel.handleUiAction(ArtistViewAction.ScreenShown)
+
+        viewModel.handleUiAction(ArtistViewAction.ChangePriceClicked)
+
+        assertEquals(
+            ArtistViewEvent.OpenChangePrice(artistId = "artist-1", listingId = "listing-1"),
+            viewModel.uiEventsFlow.first(),
+        )
+    }
+
+    @Test
+    fun `the profile knows when the price may change again`() {
+        artists.details = ApiResult.Success(listedByGaronne())
+
+        viewModel.handleUiAction(ArtistViewAction.ScreenShown)
+
+        assertEquals(
+            Instant.parse("2026-10-25T11:48:00Z"),
+            viewModel.viewState.value.profile?.listing?.priceChangeableAt,
+        )
     }
 
     @Test

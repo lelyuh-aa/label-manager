@@ -1,6 +1,10 @@
 package com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting
 
 import androidx.lifecycle.SavedStateHandle
+import com.leliukh.labelmanager.R
+import com.leliukh.labelmanager.contract.dto.error.ErrorCodeDto
+import com.leliukh.labelmanager.core.network.domain.ApiError
+import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.features.activity.domain.repository.activityInteractor
@@ -21,6 +25,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Instant
@@ -90,18 +95,91 @@ class CreateListingViewModelTest {
         viewModel.handleUiAction(CreateListingViewAction.Submit)
 
         assertEquals(listOf("p1" to 1_725_000L), market.created)
-        assertEquals(CreateListingViewEvent.Close(isListed = true), viewModel.uiEventsFlow.first())
+        assertEquals(CreateListingViewEvent.Close(isSaved = true), viewModel.uiEventsFlow.first())
     }
 
     @Test
     fun `an artist already for sale closes the screen`() = runTest {
         val viewModel = viewModel("p2")
 
-        assertEquals(CreateListingViewEvent.Close(isListed = false), viewModel.uiEventsFlow.first())
+        assertEquals(CreateListingViewEvent.Close(isSaved = false), viewModel.uiEventsFlow.first())
     }
 
-    private fun viewModel(artistId: String) = CreateListingViewModel(
+    @Test
+    fun `changing the price starts at the asking price, which cannot be saved again`() {
+        val state = viewModel("p2", listingId = "l1").viewState.value
+
+        assertTrue(state.isChangingPrice)
+        assertEquals(1_600_000L, state.price)
+        assertTrue(state.isPriceValid)
+        assertFalse(state.canSubmit)
+    }
+
+    @Test
+    fun `a new price is sent for the listing and closes the screen`() = runTest {
+        val viewModel = viewModel("p2", listingId = "l1")
+        viewModel.handleUiAction(CreateListingViewAction.PriceTyped("1450000"))
+
+        viewModel.handleUiAction(CreateListingViewAction.Submit)
+
+        assertEquals(listOf("l1" to 1_450_000L), market.priceChanges)
+        assertTrue(market.created.isEmpty())
+        assertEquals(CreateListingViewEvent.Close(isSaved = true), viewModel.uiEventsFlow.first())
+    }
+
+    @Test
+    fun `the same price is not sent`() {
+        val viewModel = viewModel("p2", listingId = "l1")
+
+        viewModel.handleUiAction(CreateListingViewAction.Submit)
+
+        assertTrue(market.priceChanges.isEmpty())
+    }
+
+    @Test
+    fun `a change too soon after the last one explains it and keeps the screen`() {
+        market.changePriceResult = failure(ErrorCodeDto.PRICE_CHANGE_TOO_SOON)
+        val viewModel = viewModel("p2", listingId = "l1")
+        viewModel.handleUiAction(CreateListingViewAction.PriceTyped("1450000"))
+
+        viewModel.handleUiAction(CreateListingViewAction.Submit)
+
+        val state = viewModel.viewState.value
+        assertEquals(R.string.change_price_too_soon, state.errorRes)
+        assertFalse(state.isSubmitting)
+    }
+
+    @Test
+    fun `a listing sold meanwhile is explained`() {
+        market.changePriceResult = failure(ErrorCodeDto.LISTING_NOT_AVAILABLE)
+        val viewModel = viewModel("p2", listingId = "l1")
+        viewModel.handleUiAction(CreateListingViewAction.PriceTyped("1450000"))
+
+        viewModel.handleUiAction(CreateListingViewAction.Submit)
+
+        assertEquals(R.string.change_price_gone, viewModel.viewState.value.errorRes)
+    }
+
+    @Test
+    fun `another listing than the artist's open one closes the screen`() = runTest {
+        val viewModel = viewModel("p2", listingId = "l-old")
+
+        assertEquals(CreateListingViewEvent.Close(isSaved = false), viewModel.uiEventsFlow.first())
+    }
+
+    @Test
+    fun `an artist not for sale has no price to change`() = runTest {
+        val viewModel = viewModel("p1", listingId = "l1")
+
+        assertEquals(CreateListingViewEvent.Close(isSaved = false), viewModel.uiEventsFlow.first())
+    }
+
+    private fun failure(code: ErrorCodeDto) =
+        ApiResult.Failure(ApiError.Server(code, code.name, 409))
+
+    private fun viewModel(artistId: String, listingId: String? = null) = CreateListingViewModel(
         artistId = artistId,
+        listingId = listingId,
         marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels)),
         labelInteractor = LabelInteractor(sessions, labels),
         savedStateHandle = SavedStateHandle(),

@@ -63,24 +63,27 @@ import kotlin.math.abs
 
 /**
  * Sell an artist, step two: the artist, the market value, the asking price with quick
- * markups, and how the price compares with the value.
+ * markups, and how the price compares with the value. With a [listingId] the same screen
+ * changes the price of the artist's open listing.
  *
  * @param artistId id of the artist
- * @param onClose called with whether the artist was listed
+ * @param listingId id of the listing whose price changes; null to list the artist
+ * @param onClose called with whether the artist was listed or the new price saved
  */
 @Composable
 fun CreateListingScreen(
     artistId: String,
-    onClose: (isListed: Boolean) -> Unit,
+    listingId: String?,
+    onClose: (isSaved: Boolean) -> Unit,
 ) {
     val viewModel = hiltViewModel<CreateListingViewModel, CreateListingViewModel.Factory>(
-        creationCallback = { factory -> factory.create(artistId) },
+        creationCallback = { factory -> factory.create(artistId, listingId) },
     )
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
     CollectEvents(viewModel.uiEventsFlow) { event ->
         when (event) {
-            is CreateListingViewEvent.Close -> onClose(event.isListed)
+            is CreateListingViewEvent.Close -> onClose(event.isSaved)
         }
     }
 
@@ -102,7 +105,13 @@ private fun CreateListingContent(
     ) {
         AppTopBar(
             onBack = { onAction(CreateListingViewAction.Cancel) },
-            title = stringResource(R.string.create_listing_title),
+            title = stringResource(
+                if (state.isChangingPrice) {
+                    R.string.change_price_title
+                } else {
+                    R.string.create_listing_title
+                },
+            ),
             backIcon = AppIcons.Close,
         )
 
@@ -150,24 +159,41 @@ private fun CreateListingContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AppButton(
-                    text = if (state.price != null && state.isPriceValid) {
-                        stringResource(R.string.create_listing_submit, formatMoney(state.price))
-                    } else {
-                        stringResource(R.string.create_listing_submit_empty)
-                    },
+                    text = submitText(state),
                     onClick = { onAction(CreateListingViewAction.Submit) },
-                    enabled = state.isPriceValid,
+                    enabled = state.canSubmit,
                     isLoading = state.isSubmitting,
                     icon = AppIcons.Tag,
                 )
 
                 Text(
-                    text = stringResource(R.string.create_listing_footer),
+                    text = stringResource(
+                        if (state.isChangingPrice) {
+                            R.string.change_price_footer
+                        } else {
+                            R.string.create_listing_footer
+                        },
+                    ),
                     style = AppThemeWrapper.typography.caption,
                     color = AppThemeWrapper.colors.textSecondary,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun submitText(state: CreateListingViewState): String {
+    val price = state.price?.takeIf { state.canSubmit }
+    return when {
+        state.isChangingPrice && price != null ->
+            stringResource(R.string.change_price_submit, formatMoney(price))
+
+        state.isChangingPrice -> stringResource(R.string.change_price_submit_empty)
+
+        price != null -> stringResource(R.string.create_listing_submit, formatMoney(price))
+
+        else -> stringResource(R.string.create_listing_submit_empty)
     }
 }
 
@@ -354,6 +380,42 @@ private fun CreateListingSubmittingPreview() {
     AppTheme(darkTheme = false) {
         CreateListingContent(
             state = previewState.withPrice(1_300_000).copy(isSubmitting = true),
+            onAction = {},
+        )
+    }
+}
+
+@Preview(name = "Change price", widthDp = 412, heightDp = 917)
+@Composable
+private fun ChangePricePreview() {
+    AppTheme(darkTheme = false) {
+        CreateListingContent(
+            state = previewState.copy(currentPrice = 1_600_000).withPrice(1_450_000),
+            onAction = {},
+        )
+    }
+}
+
+@Preview(name = "Change price, unchanged, dark", widthDp = 412, heightDp = 917)
+@Composable
+private fun ChangePriceUnchangedPreview() {
+    AppTheme(darkTheme = true) {
+        CreateListingContent(
+            state = previewState.copy(currentPrice = 1_600_000).withPrice(1_600_000),
+            onAction = {},
+        )
+    }
+}
+
+@Preview(name = "Change price, too soon", widthDp = 412, heightDp = 917)
+@Composable
+private fun ChangePriceTooSoonPreview() {
+    AppTheme(darkTheme = false) {
+        CreateListingContent(
+            state = previewState.copy(
+                currentPrice = 1_600_000,
+                errorRes = R.string.change_price_too_soon,
+            ).withPrice(1_450_000),
             onAction = {},
         )
     }

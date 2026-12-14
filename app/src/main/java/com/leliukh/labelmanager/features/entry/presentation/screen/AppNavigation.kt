@@ -189,6 +189,9 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                     onBack = { backStack.removeLastOrNull() },
                     onEdit = { artistId -> backStack.add(EditArtistRoute(artistId)) },
                     onCreateListing = { artistId -> backStack.add(CreateListingRoute(artistId)) },
+                    onChangePrice = { artistId, listingId ->
+                        backStack.add(CreateListingRoute(artistId, listingId))
+                    },
                     onDealDone = { deal -> backStack.replaceTop(deal) },
                     onSellArtist = { backStack.add(SelectArtistRoute) },
                 )
@@ -211,9 +214,10 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
             entry<CreateListingRoute> { route ->
                 CreateListingScreen(
                     artistId = route.artistId,
-                    onClose = { isListed ->
+                    listingId = route.listingId,
+                    onClose = { isSaved ->
                         backStack.removeLastOrNull()
-                        if (isListed && backStack.lastOrNull() == SelectArtistRoute) {
+                        if (isSaved && backStack.lastOrNull() == SelectArtistRoute) {
                             backStack.removeLastOrNull()
                         }
                     },

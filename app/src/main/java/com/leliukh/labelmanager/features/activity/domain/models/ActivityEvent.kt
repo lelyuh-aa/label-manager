@@ -10,17 +10,19 @@ enum class ActivityType {
     ArtistSold,
     ArtistListed,
     ArtistUnlisted,
+    ArtistRepriced,
     FavoriteListed,
     FavoriteSold,
     FavoriteUnlisted,
+    FavoriteRepriced,
     ;
 
     /** Whether it is about another label's artist in the user's favorites. */
     val isAboutFavorite: Boolean
         get() = when (this) {
-            FavoriteListed, FavoriteSold, FavoriteUnlisted -> true
+            FavoriteListed, FavoriteSold, FavoriteUnlisted, FavoriteRepriced -> true
 
-            ArtistBought, ArtistSold, ArtistListed, ArtistUnlisted -> false
+            ArtistBought, ArtistSold, ArtistListed, ArtistUnlisted, ArtistRepriced -> false
         }
 }
 
@@ -34,8 +36,10 @@ enum class ActivityType {
  * @property artistName the artist's name at that moment
  * @property genre the artist's genre
  * @property counterparty the other label: the other side of the user's deal, the label that bought
- *   a favorite, or the label that listed or withdrew one; null for the user's own listings
- * @property amount the deal price or the asking price
+ *   a favorite, or the label that listed, withdrew or repriced one; null for the user's own
+ *   listings
+ * @property amount the deal price or the asking price; the new asking price of a price change
+ * @property previousAmount the asking price before a price change; null for other events
  * @property valueBefore market value before a deal
  * @property valueAfter market value after a deal
  * @property isRead whether the event was marked read
@@ -49,6 +53,7 @@ data class ActivityEvent(
     val genre: Genre,
     val counterparty: LabelSummary?,
     val amount: Long?,
+    val previousAmount: Long?,
     val valueBefore: Long?,
     val valueAfter: Long?,
     val isRead: Boolean,

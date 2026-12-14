@@ -79,11 +79,16 @@ class AlertsInteractorTest {
             testEvent("f-listed", ActivityType.FavoriteListed, at = "2026-10-26T10:04:00Z"),
             testEvent("f-sold", ActivityType.FavoriteSold, at = "2026-10-26T10:05:00Z"),
             testEvent("f-unlisted", ActivityType.FavoriteUnlisted, at = "2026-10-26T10:06:00Z"),
+            testEvent("own-3", ActivityType.ArtistRepriced, at = "2026-10-26T10:07:00Z"),
+            testEvent("f-repriced", ActivityType.FavoriteRepriced, at = "2026-10-26T10:08:00Z"),
         )
         interactor.announceNew()
         interactor.announceNew()
 
-        assertEquals(listOf("sold", "f-listed", "f-sold", "f-unlisted"), announced)
+        assertEquals(
+            listOf("sold", "f-listed", "f-sold", "f-unlisted", "f-repriced"),
+            announced,
+        )
     }
 
     @Test

@@ -242,9 +242,17 @@
     <string name="create_listing_submit_empty">Ofrecer artista</string>
     <string name="create_listing_footer">Puedes retirar la oferta en cualquier momento antes de que se venda.</string>
     <string name="create_listing_already_listed">Este artista ya está en el mercado.</string>
+    <string name="change_price_title">Cambiar precio</string>
+    <string name="change_price_submit">Cambiar precio a %1$s</string>
+    <string name="change_price_submit_empty">Introduce un nuevo precio</string>
+    <string name="change_price_footer">Tras un cambio, el precio queda fijo durante un tiempo.</string>
+    <string name="change_price_too_soon">El precio se cambió hace muy poco. Inténtalo un poco más tarde.</string>
+    <string name="change_price_gone">Este artista ya no está en el mercado.</string>
 
     <string name="artist_put_on_list">Poner en el mercado</string>
     <string name="artist_remove_from_list">Retirar del mercado</string>
+    <string name="artist_change_price">Cambiar precio</string>
+    <string name="artist_change_price_at">Podrás volver a cambiar el precio a las %1$s</string>
     <string name="artist_buy_for">Comprar por %1$s</string>
     <string name="artist_budget_after">Presupuesto tras la compra · %1$s</string>
     <string name="artist_market_listing_title">Precio · en venta %1$s</string>
@@ -267,6 +275,9 @@
     <string name="activity_listed_title">%1$s está en el mercado</string>
     <string name="activity_listed_subtitle">Precio %1$s</string>
     <string name="activity_unlisted_title">%1$s ya no está en el mercado</string>
+    <string name="activity_repriced_title">Nuevo precio de %1$s</string>
+    <string name="activity_repriced_subtitle">Antes %1$s → ahora %2$s</string>
+    <string name="activity_favorite_repriced_subtitle">%1$s: antes %2$s → ahora %3$s</string>
     <string name="activity_unlisted_subtitle">Oferta retirada</string>
     <string name="activity_favorite_listed_subtitle">Oferta de %1$s\nPrecio %2$s</string>
     <string name="activity_favorite_sold_subtitle">Tu favorito tiene un nuevo sello</string>

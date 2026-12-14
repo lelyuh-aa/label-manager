@@ -41,8 +41,9 @@ class ActivityVOMapperTest {
     }
 
     @Test
-    fun `the listings chip shows listing and withdrawal events`() {
+    fun `the listings chip shows listing, withdrawal and price change events`() {
         assertTrue(testEvent("e1", ActivityType.ArtistUnlisted).matches(ActivityFilter.Listings))
+        assertTrue(testEvent("e1", ActivityType.ArtistRepriced).matches(ActivityFilter.Listings))
         assertFalse(testEvent("e1", ActivityType.ArtistSold).matches(ActivityFilter.Listings))
     }
 
@@ -57,6 +58,7 @@ class ActivityVOMapperTest {
                 ActivityType.FavoriteListed,
                 ActivityType.FavoriteSold,
                 ActivityType.FavoriteUnlisted,
+                ActivityType.FavoriteRepriced,
             ),
             shown,
         )
@@ -69,5 +71,16 @@ class ActivityVOMapperTest {
         assertTrue(own.none { testEvent("e1", ActivityType.FavoriteListed).matches(it) })
         assertTrue(own.none { testEvent("e1", ActivityType.FavoriteSold).matches(it) })
         assertTrue(own.none { testEvent("e1", ActivityType.FavoriteUnlisted).matches(it) })
+        assertTrue(own.none { testEvent("e1", ActivityType.FavoriteRepriced).matches(it) })
+    }
+
+    @Test
+    fun `a price change keeps the old and the new price`() {
+        val event = testEvent("e1", ActivityType.ArtistRepriced)
+            .copy(amount = 1_350_000, previousAmount = 1_450_000)
+            .toVO()
+
+        assertEquals(1_350_000L, event.amount)
+        assertEquals(1_450_000L, event.previousAmount)
     }
 }

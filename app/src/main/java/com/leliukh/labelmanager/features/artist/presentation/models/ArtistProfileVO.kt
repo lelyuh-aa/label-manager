@@ -53,6 +53,7 @@ data class ArtistProfileVO(
  * @property askingPrice price a buyer pays
  * @property listedAt moment of listing
  * @property priceHistory how the price moved since listing; null while it was never changed
+ * @property priceChangeableAt earliest moment the seller may change the price again
  * @property priceVsValue how the price compares with the market value
  */
 data class ListingVO(
@@ -60,6 +61,7 @@ data class ListingVO(
     val askingPrice: Long,
     val listedAt: Instant,
     val priceHistory: PriceHistoryVO?,
+    val priceChangeableAt: Instant,
     val priceVsValue: PriceComparisonVO,
 )
 

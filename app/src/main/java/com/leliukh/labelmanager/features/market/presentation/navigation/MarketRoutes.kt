@@ -8,9 +8,11 @@ import kotlinx.serialization.Serializable
 data object SelectArtistRoute : NavKey
 
 /**
- * Set the asking price and list one of the user's artists.
+ * Set the asking price: list one of the user's artists, or change the price of their open
+ * listing.
  *
  * @property artistId id of the artist
+ * @property listingId id of the listing whose price changes; null to list the artist
  */
 @Serializable
-data class CreateListingRoute(val artistId: String) : NavKey
+data class CreateListingRoute(val artistId: String, val listingId: String? = null) : NavKey

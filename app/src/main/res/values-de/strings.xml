@@ -239,9 +239,17 @@
     <string name="create_listing_submit_empty">Künstler anbieten</string>
     <string name="create_listing_footer">Du kannst das Angebot jederzeit vor dem Verkauf zurückziehen.</string>
     <string name="create_listing_already_listed">Dieser Künstler ist bereits auf dem Markt.</string>
+    <string name="change_price_title">Preis ändern</string>
+    <string name="change_price_submit">Preis auf %1$s ändern</string>
+    <string name="change_price_submit_empty">Neuen Preis eingeben</string>
+    <string name="change_price_footer">Nach einer Änderung bleibt der Preis eine Weile fest.</string>
+    <string name="change_price_too_soon">Der Preis wurde gerade erst geändert. Versuch es etwas später noch einmal.</string>
+    <string name="change_price_gone">Dieser Künstler ist nicht mehr auf dem Markt.</string>
 
     <string name="artist_put_on_list">Auf den Markt bringen</string>
     <string name="artist_remove_from_list">Vom Markt nehmen</string>
+    <string name="artist_change_price">Preis ändern</string>
+    <string name="artist_change_price_at">Du kannst den Preis um %1$s wieder ändern</string>
     <string name="artist_buy_for">Für %1$s kaufen</string>
     <string name="artist_budget_after">Budget nach dem Kauf · %1$s</string>
     <string name="artist_market_listing_title">Preis · angeboten %1$s</string>
@@ -264,6 +272,9 @@
     <string name="activity_listed_title">%1$s steht auf dem Markt</string>
     <string name="activity_listed_subtitle">Preis %1$s</string>
     <string name="activity_unlisted_title">%1$s ist vom Markt genommen</string>
+    <string name="activity_repriced_title">Neuer Preis für %1$s</string>
+    <string name="activity_repriced_subtitle">Vorher %1$s → jetzt %2$s</string>
+    <string name="activity_favorite_repriced_subtitle">%1$s: vorher %2$s → jetzt %3$s</string>
     <string name="activity_unlisted_subtitle">Angebot zurückgezogen</string>
     <string name="activity_favorite_listed_subtitle">Angeboten von %1$s\nPreis %2$s</string>
     <string name="activity_favorite_sold_subtitle">Dein Favorit hat ein neues Label</string>
