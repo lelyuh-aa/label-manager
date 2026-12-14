@@ -1,6 +1,7 @@
 package com.leliukh.labelmanager.features.deal.presentation.models
 
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 
 /**
  * Another label's listed artist the user is about to buy: what the buy sheet shows before the
@@ -14,6 +15,7 @@ import com.leliukh.labelmanager.features.label.domain.models.Genre
  * @property age age in full years
  * @property sellerName name of the selling label
  * @property askingPrice price the user pays
+ * @property priceHistory how the price moved since listing; null while it was never changed
  */
 data class BuyOfferVO(
     val listingId: String,
@@ -24,4 +26,5 @@ data class BuyOfferVO(
     val age: Int,
     val sellerName: String,
     val askingPrice: Long,
+    val priceHistory: PriceHistoryVO?,
 )

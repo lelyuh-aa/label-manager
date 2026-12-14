@@ -30,6 +30,14 @@ class MoneyFormatTest {
     }
 
     @Test
+    fun `a minimum percent lifts a tiny change but not an equal amount`() {
+        assertEquals("1%", formatPercentChange(1_000_000, 1_004_000, minPercent = 1))
+        assertEquals("0%", formatPercentChange(1_000_000, 1_004_000))
+        assertEquals("0%", formatPercentChange(1_000_000, 1_000_000, minPercent = 1))
+        assertEquals("7%", formatPercentChange(1_450_000, 1_350_000, minPercent = 1))
+    }
+
+    @Test
     fun `flag emoji is built from regional indicators`() {
         assertEquals("🇩🇪", countryFlagEmoji("de"))
         assertEquals("", countryFlagEmoji("DEU"))

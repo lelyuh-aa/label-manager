@@ -1,6 +1,7 @@
 package com.leliukh.labelmanager.features.market.presentation.models
 
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import kotlin.time.Instant
 
 /**
@@ -17,6 +18,7 @@ import kotlin.time.Instant
  * @property sellerName name of the selling label
  * @property askingPrice price a buyer pays
  * @property listedAt moment of listing
+ * @property priceHistory how the price moved since listing; null while it was never changed
  * @property isMine whether the user is the seller
  * @property isFavorite whether the artist is in the user's favorites
  */
@@ -32,6 +34,7 @@ data class MarketListingVO(
     val sellerName: String,
     val askingPrice: Long,
     val listedAt: Instant,
+    val priceHistory: PriceHistoryVO?,
     val isMine: Boolean,
     val isFavorite: Boolean,
 )

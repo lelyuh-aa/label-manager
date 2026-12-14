@@ -71,9 +71,11 @@ import com.leliukh.labelmanager.features.artist.presentation.viewmodel.details.A
 import com.leliukh.labelmanager.features.artist.presentation.viewmodel.details.ArtistViewModel
 import com.leliukh.labelmanager.features.artist.presentation.viewmodel.details.ArtistViewState
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
+import com.leliukh.labelmanager.features.label.presentation.screen.components.PriceHistoryLabel
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -509,6 +511,8 @@ private fun ListingCard(listing: ListingVO, isMine: Boolean, now: Instant) {
                 color = colors.textPrimary,
             )
 
+            listing.priceHistory?.let { PriceHistoryLabel(history = it, showsInitialPrice = true) }
+
             Text(
                 text = priceComparison(listing.priceVsValue),
                 style = AppThemeWrapper.typography.subhead,
@@ -768,6 +772,12 @@ private fun ArtistListedPreview() {
                         listingId = "l1",
                         askingPrice = 2_750_000,
                         listedAt = Instant.parse("2026-10-25T10:00:00Z"),
+                        priceHistory = PriceHistoryVO(
+                            initialPrice = 2_500_000,
+                            percent = "10%",
+                            isIncrease = true,
+                            changeCount = 1,
+                        ),
                         priceVsValue = PriceComparisonVO("60%", isAbove = true, isEqual = false),
                     ),
                 ),

@@ -216,6 +216,13 @@
     <string name="market_buy_gone">Кто-то оказался быстрее — этот артист больше не продаётся.</string>
     <string name="market_buy_price_changed">Продавец изменил цену с %1$s на %2$s. Проверьте бюджет и подтвердите ещё раз.</string>
     <string name="market_buy_confirm_new_price">Подтвердить новую цену</string>
+    <string name="listing_price_from_initial">от %1$s</string>
+    <plurals name="listing_price_changes">
+        <item quantity="one">%d изменение</item>
+        <item quantity="few">%d изменения</item>
+        <item quantity="many">%d изменений</item>
+        <item quantity="other">%d изменения</item>
+    </plurals>
 
     <string name="deal_done_welcome">Добро пожаловать в %1$s</string>
     <string name="deal_done_new_value">Новая рыночная стоимость</string>

@@ -45,4 +45,28 @@ class ArtistProfileVOMapperTest {
         assertEquals("60%", comparison.percent)
         assertTrue(comparison.isAbove)
     }
+
+    @Test
+    fun `the listing and the buy offer carry the price history`() {
+        val listedAt = Instant.parse("2026-10-25T10:00:00Z")
+        val listing = testArtistListing("l1", 1_350_000, listedAt).let {
+            it.copy(priceChanges = it.priceChanges.copy(initialPrice = 1_450_000, count = 2))
+        }
+        val details = testDetails().let {
+            it.copy(isMine = false, artist = it.artist.copy(listing = listing))
+        }
+
+        val profile = details.toProfileVO()
+
+        assertEquals("7%", profile.listing!!.priceHistory!!.percent)
+        assertEquals(profile.listing.priceHistory, profile.toBuyOffer()!!.priceHistory)
+    }
+
+    @Test
+    fun `a listing with the first price has no price history`() {
+        val listing = testArtistListing("l1", 1_600_000, Instant.parse("2026-10-25T10:00:00Z"))
+        val details = testDetails().let { it.copy(artist = it.artist.copy(listing = listing)) }
+
+        assertNull(details.toProfileVO().listing!!.priceHistory)
+    }
 }

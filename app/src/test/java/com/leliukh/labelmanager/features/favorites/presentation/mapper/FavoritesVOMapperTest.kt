@@ -29,6 +29,25 @@ class FavoritesVOMapperTest {
     }
 
     @Test
+    fun `a favorite whose price was changed shows the price history`() {
+        val changed = listing.copy(
+            askingPrice = 810_000,
+            priceChanges = listing.priceChanges.copy(count = 1),
+        )
+        val item = Favorite(testArtist(id = "a3", listing = changed), lagos, testAddedAt).toItem()
+
+        val history = (item as FavoriteItemVO.OnMarket).listing.priceHistory!!
+
+        assertEquals("10%", history.percent)
+        assertEquals(1, history.changeCount)
+    }
+
+    @Test
+    fun `a favorite with its first price has no price history`() {
+        assertNull((forSale as FavoriteItemVO.OnMarket).listing.priceHistory)
+    }
+
+    @Test
     fun `a favorite not for sale shows its value and label`() {
         val artist = (notForSale as FavoriteItemVO.OffMarket).artist
 

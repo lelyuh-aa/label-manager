@@ -45,9 +45,11 @@ import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyView
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewModel
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewState
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
+import com.leliukh.labelmanager.features.label.presentation.screen.components.PriceHistoryLabel
 import kotlin.math.abs
 
 /**
@@ -204,6 +206,7 @@ private fun BuySheetBody(
             AmountRow(
                 label = stringResource(R.string.market_buy_price),
                 amount = "−${formatMoney(offer.askingPrice)}",
+                priceHistory = offer.priceHistory,
             )
 
             HorizontalDivider(thickness = 1.dp, color = colors.separator)
@@ -301,12 +304,22 @@ private fun BuySheetBody(
     }
 }
 
+/**
+ * A line of the amounts box.
+ *
+ * @param label what the amount is
+ * @param amount the formatted amount
+ * @param color color of the amount
+ * @param isBold whether the amount is the result, in a larger style
+ * @param priceHistory how a listing's price moved, shown under the amount
+ */
 @Composable
 private fun AmountRow(
     label: String,
     amount: String,
     color: Color = AppThemeWrapper.colors.textPrimary,
     isBold: Boolean = false,
+    priceHistory: PriceHistoryVO? = null,
 ) {
     Row(
         modifier = Modifier
@@ -321,15 +334,19 @@ private fun AmountRow(
             modifier = Modifier.weight(1f),
         )
 
-        Text(
-            text = amount,
-            style = if (isBold) {
-                AppThemeWrapper.typography.moneyLarge
-            } else {
-                AppThemeWrapper.typography.money
-            },
-            color = color,
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = amount,
+                style = if (isBold) {
+                    AppThemeWrapper.typography.moneyLarge
+                } else {
+                    AppThemeWrapper.typography.money
+                },
+                color = color,
+            )
+
+            priceHistory?.let { PriceHistoryLabel(history = it) }
+        }
     }
 }
 
@@ -356,7 +373,15 @@ private fun BuySheetBuyingPreview() {
 private fun BuySheetPriceChangedPreview() {
     BuySheetPreviewSurface(
         BuyViewState(
-            offer = previewOffer.copy(askingPrice = 1_600_000),
+            offer = previewOffer.copy(
+                askingPrice = 1_600_000,
+                priceHistory = PriceHistoryVO(
+                    initialPrice = 1_450_000,
+                    percent = "10%",
+                    isIncrease = true,
+                    changeCount = 1,
+                ),
+            ),
             budget = 3_000_000,
             previousPrice = 1_450_000,
         ),
@@ -393,4 +418,5 @@ private val previewOffer = BuyOfferVO(
     age = 24,
     sellerName = "Lagos Sound",
     askingPrice = 1_450_000,
+    priceHistory = null,
 )

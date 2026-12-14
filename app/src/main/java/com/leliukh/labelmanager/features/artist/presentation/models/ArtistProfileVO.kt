@@ -1,6 +1,7 @@
 package com.leliukh.labelmanager.features.artist.presentation.models
 
 import com.leliukh.labelmanager.features.label.domain.models.Genre
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
@@ -51,12 +52,14 @@ data class ArtistProfileVO(
  * @property listingId id of the listing
  * @property askingPrice price a buyer pays
  * @property listedAt moment of listing
+ * @property priceHistory how the price moved since listing; null while it was never changed
  * @property priceVsValue how the price compares with the market value
  */
 data class ListingVO(
     val listingId: String,
     val askingPrice: Long,
     val listedAt: Instant,
+    val priceHistory: PriceHistoryVO?,
     val priceVsValue: PriceComparisonVO,
 )
 

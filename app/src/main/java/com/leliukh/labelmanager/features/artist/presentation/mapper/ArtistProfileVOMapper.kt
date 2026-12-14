@@ -11,6 +11,7 @@ import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfil
 import com.leliukh.labelmanager.features.artist.presentation.models.PriceComparisonVO
 import com.leliukh.labelmanager.features.label.domain.models.STARTING_MARKET_VALUE
 import com.leliukh.labelmanager.features.label.presentation.mapper.initials
+import com.leliukh.labelmanager.features.label.presentation.mapper.toVO
 
 fun ArtistDetails.toProfileVO(): ArtistProfileVO {
     val lastDeal = deals.firstOrNull()
@@ -39,6 +40,7 @@ fun ArtistDetails.toProfileVO(): ArtistProfileVO {
                 listingId = listing.id,
                 askingPrice = listing.askingPrice,
                 listedAt = listing.listedAt,
+                priceHistory = listing.priceChanges.toVO(listing.askingPrice),
                 priceVsValue = PriceComparisonVO(
                     percent = formatPercentChange(artist.marketValue, listing.askingPrice),
                     isAbove = listing.askingPrice > artist.marketValue,
@@ -77,5 +79,6 @@ fun ArtistProfileVO.toBuyOffer(): BuyOfferVO? = listing?.let {
         age = age,
         sellerName = labelName,
         askingPrice = it.askingPrice,
+        priceHistory = it.priceHistory,
     )
 }

@@ -156,6 +156,8 @@ class BuyViewModelTest {
         assertEquals(1_600_000L, state.offer.askingPrice)
         assertEquals(1_450_000L, state.previousPrice)
         assertEquals(3_000_000L - 1_600_000L, state.budgetAfter)
+        assertEquals("10%", state.offer.priceHistory?.percent)
+        assertEquals(1, state.offer.priceHistory?.changeCount)
         assertFalse(state.isBuying)
         assertNull(state.errorRes)
         assertEquals(listOf("listing-1"), deals.reloaded)
@@ -298,5 +300,6 @@ class BuyViewModelTest {
         age = 26,
         sellerName = "Lagos Sound",
         askingPrice = askingPrice,
+        priceHistory = null,
     )
 }

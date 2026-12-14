@@ -9,6 +9,7 @@ import com.leliukh.labelmanager.features.market.presentation.models.FilterChipVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.mapper.initials
+import com.leliukh.labelmanager.features.label.presentation.mapper.toVO
 
 fun Listing.toVO(): MarketListingVO = MarketListingVO(
     listingId = id,
@@ -22,6 +23,7 @@ fun Listing.toVO(): MarketListingVO = MarketListingVO(
     sellerName = seller.name,
     askingPrice = askingPrice,
     listedAt = listedAt,
+    priceHistory = priceChanges.toVO(askingPrice),
     isMine = isMine,
     isFavorite = isFavorite,
 )
@@ -36,6 +38,7 @@ fun MarketListingVO.toBuyOffer(): BuyOfferVO = BuyOfferVO(
     age = age,
     sellerName = sellerName,
     askingPrice = askingPrice,
+    priceHistory = priceHistory,
 )
 
 /** The active filters as chips, in the order of the filter sheet. The search text is not one. */

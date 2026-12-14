@@ -213,6 +213,11 @@
     <string name="market_buy_gone">Quelqu’un a été plus rapide — cet artiste n’est plus à vendre.</string>
     <string name="market_buy_price_changed">Le vendeur a changé le prix de %1$s à %2$s. Vérifiez votre budget et confirmez à nouveau.</string>
     <string name="market_buy_confirm_new_price">Confirmer le nouveau prix</string>
+    <string name="listing_price_from_initial">par rapport à %1$s</string>
+    <plurals name="listing_price_changes">
+        <item quantity="one">%d changement</item>
+        <item quantity="other">%d changements</item>
+    </plurals>
 
     <string name="deal_done_welcome">Bienvenue à %1$s</string>
     <string name="deal_done_new_value">Nouvelle valeur marchande</string>

@@ -13,6 +13,7 @@ import com.leliukh.labelmanager.features.deal.presentation.mapper.toRoute
 import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
+import com.leliukh.labelmanager.features.label.presentation.mapper.toVO
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -101,7 +102,10 @@ class BuyViewModel @AssistedInject constructor(
                 val newPrice = result.data.askingPrice
                 mutableState.update {
                     it.copy(
-                        offer = it.offer.copy(askingPrice = newPrice),
+                        offer = it.offer.copy(
+                            askingPrice = newPrice,
+                            priceHistory = result.data.priceChanges.toVO(newPrice),
+                        ),
                         previousPrice = seen.askingPrice.takeIf { old -> old != newPrice },
                         isBuying = false,
                     )

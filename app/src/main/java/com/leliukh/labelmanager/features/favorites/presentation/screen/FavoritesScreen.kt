@@ -56,6 +56,7 @@ import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
+import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import com.leliukh.labelmanager.features.market.presentation.screen.components.MarketListingRow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Clock
@@ -325,10 +326,17 @@ private fun previewPagingItems(items: List<FavoriteItemVO>): LazyPagingItems<Fav
 
 private val previewNow = Instant.parse("2026-10-25T12:00:00Z")
 
+private val previewDrop = PriceHistoryVO(
+    initialPrice = 1_100_000,
+    percent = "11%",
+    isIncrease = false,
+    changeCount = 2,
+)
+
 private val previewItems = listOf(
     FavoriteItemVO.Section(isOnMarket = true),
     previewOnMarket("Luca Ferri", Genre.Electronic, "🇮🇹", "Tiber Dischi", 2_100_000, 45),
-    previewOnMarket("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180),
+    previewOnMarket("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180, previewDrop),
     FavoriteItemVO.Section(isOnMarket = false),
     previewOffMarket("Aiko Tanaka", Genre.Pop, "🇯🇵", "Shibuya Wave", "🇯🇵", 1_850_000),
     previewOffMarket("Kwame Mensah", Genre.HipHop, "🇬🇭", "Lagos Sound", "🇳🇬", 1_200_000),
@@ -342,6 +350,7 @@ private fun previewOnMarket(
     seller: String,
     price: Long,
     minutesAgo: Long,
+    priceHistory: PriceHistoryVO? = null,
 ) = FavoriteItemVO.OnMarket(
     MarketListingVO(
         listingId = name,
@@ -357,6 +366,7 @@ private fun previewOnMarket(
         listedAt = Instant.fromEpochMilliseconds(
             previewNow.toEpochMilliseconds() - minutesAgo * 60_000,
         ),
+        priceHistory = priceHistory,
         isMine = false,
         isFavorite = true,
     ),
