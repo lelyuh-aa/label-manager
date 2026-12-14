@@ -44,5 +44,8 @@ private fun ActivityTypeDto.toDomain(): ActivityType? = when (this) {
 
     ActivityTypeDto.FAVORITE_UNLISTED -> ActivityType.FavoriteUnlisted
 
-    ActivityTypeDto.UNKNOWN -> null
+    ActivityTypeDto.ARTIST_REPRICED,
+    ActivityTypeDto.FAVORITE_REPRICED,
+    ActivityTypeDto.UNKNOWN,
+    -> null
 }

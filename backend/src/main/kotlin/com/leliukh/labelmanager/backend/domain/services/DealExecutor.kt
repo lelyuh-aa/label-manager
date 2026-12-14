@@ -10,6 +10,7 @@ import com.leliukh.labelmanager.backend.domain.models.Artist
 import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.rules.GameRules
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -18,13 +19,15 @@ import kotlin.time.Instant
  * activity of the labels that have the artist in their favorites.
  *
  * @param idGenerator source of deal, listing and event ids
+ * @param priceChangeCooldown how long a price stays fixed after listing and after every change
  */
 class DealExecutor(
     private val idGenerator: IdGenerator,
+    private val priceChangeCooldown: Duration,
 ) {
 
     /**
-     * Opens a listing for an artist.
+     * Opens a listing for an artist. Its price stays fixed for [priceChangeCooldown].
      *
      * @param artist the artist to list
      * @param askingPrice price a buyer will pay
@@ -34,12 +37,68 @@ class DealExecutor(
      */
     fun StoreWriter.list(artist: Artist, askingPrice: Long, at: Instant): Listing {
         if (findListingOfArtist(artist.id) != null) throw DomainException.ArtistAlreadyListed()
-        val listing = Listing(idGenerator.next(), artist.id, artist.labelId, askingPrice, at)
+        val listing =
+            Listing(
+                id = idGenerator.next(),
+                artistId = artist.id,
+                sellerLabelId = artist.labelId,
+                askingPrice = askingPrice,
+                listedAt = at,
+                priceChangeableAt = at + priceChangeCooldown,
+            )
         val seller = requireLabel(artist.labelId)
         saveListing(listing)
         recordActivity(seller, ActivityType.ARTIST_LISTED, artist, at, amount = askingPrice)
         recordFavoriteActivity(ActivityType.FAVORITE_LISTED, artist, at, seller, askingPrice)
         return listing
+    }
+
+    /**
+     * Changes the asking price of an open listing. The listing keeps its [Listing.listedAt] and
+     * [Listing.initialPrice], counts the change and fixes the new price for [priceChangeCooldown].
+     * The seller and every label that has the artist in its favorites get an event with the old and
+     * the new price. Setting the price the listing already has changes nothing, so a repeated
+     * request is harmless.
+     *
+     * @param listing the listing to reprice
+     * @param askingPrice the new price a buyer will pay
+     * @param at moment of the change
+     * @return the listing with the new price
+     * @throws DomainException.PriceChangeTooSoon when the price was set less than
+     *   [priceChangeCooldown] ago
+     */
+    fun StoreWriter.reprice(listing: Listing, askingPrice: Long, at: Instant): Listing {
+        if (askingPrice == listing.askingPrice) return listing
+        if (at < listing.priceChangeableAt) {
+            throw DomainException.PriceChangeTooSoon(listing.priceChangeableAt)
+        }
+        val repriced =
+            listing.copy(
+                askingPrice = askingPrice,
+                priceChangeCount = listing.priceChangeCount + 1,
+                priceChangedAt = at,
+                priceChangeableAt = at + priceChangeCooldown,
+            )
+        val artist = requireArtist(listing.artistId)
+        val seller = requireLabel(listing.sellerLabelId)
+        saveListing(repriced)
+        recordActivity(
+            seller,
+            ActivityType.ARTIST_REPRICED,
+            artist,
+            at,
+            amount = askingPrice,
+            previousAmount = listing.askingPrice,
+        )
+        recordFavoriteActivity(
+            ActivityType.FAVORITE_REPRICED,
+            artist,
+            at,
+            seller,
+            amount = askingPrice,
+            previousAmount = listing.askingPrice,
+        )
+        return repriced
     }
 
     /**
@@ -65,12 +124,22 @@ class DealExecutor(
      * @param listing the listing to buy
      * @param buyerLabelId id of the buying label
      * @param at moment of the deal
+     * @param expectedPrice the asking price the buyer agreed to; null accepts the current one
      * @return the recorded deal
      * @throws DomainException.CannotBuyOwnArtist when the buyer is the seller
+     * @throws DomainException.PriceChanged when the asking price is not [expectedPrice]
      * @throws DomainException.InsufficientBudget when the buyer cannot pay the asking price
      */
-    fun StoreWriter.purchase(listing: Listing, buyerLabelId: String, at: Instant): Deal {
+    fun StoreWriter.purchase(
+        listing: Listing,
+        buyerLabelId: String,
+        at: Instant,
+        expectedPrice: Long? = null,
+    ): Deal {
         if (listing.sellerLabelId == buyerLabelId) throw DomainException.CannotBuyOwnArtist()
+        if (expectedPrice != null && expectedPrice != listing.askingPrice) {
+            throw DomainException.PriceChanged(listing.askingPrice)
+        }
         val buyer = requireLabel(buyerLabelId)
         val seller = requireLabel(listing.sellerLabelId)
         if (buyer.budget < listing.askingPrice) {
@@ -109,10 +178,19 @@ class DealExecutor(
         at: Instant,
         counterparty: Label,
         amount: Long? = null,
+        previousAmount: Long? = null,
     ) {
         favoritesOfArtist(artist.id).forEach { favorite ->
             val watcher = requireLabel(favorite.labelId)
-            recordActivity(watcher, type, artist, at, counterparty, amount = amount)
+            recordActivity(
+                watcher,
+                type,
+                artist,
+                at,
+                counterparty,
+                amount = amount,
+                previousAmount = previousAmount,
+            )
         }
     }
 
@@ -124,6 +202,7 @@ class DealExecutor(
         counterparty: Label? = null,
         deal: Deal? = null,
         amount: Long? = deal?.price,
+        previousAmount: Long? = null,
     ) {
         if (!label.isUserOwned) return
         saveActivity(
@@ -138,6 +217,7 @@ class DealExecutor(
                 artistGenre = artist.genre,
                 counterpartyLabelId = counterparty?.id,
                 amount = amount,
+                previousAmount = previousAmount,
                 valueBefore = deal?.valueBefore,
                 valueAfter = deal?.valueAfter,
             )

@@ -52,13 +52,22 @@ public data class ArtistDto(
  *
  * @property id unique listing id
  * @property askingPrice price a buyer pays, in whole US dollars
- * @property listedAt moment the artist was put on the market
+ * @property listedAt moment the artist was put on the market; a price change keeps it
+ * @property initialPrice asking price the listing started with; [askingPrice] when an older
+ * server leaves it out
+ * @property priceChangeCount how many times the seller changed the asking price
+ * @property priceChangedAt moment of the last price change; null while the price is the initial one
+ * @property priceChangeableAt earliest moment the seller may change the price again
  */
 @Serializable
 public data class ListingSummaryDto(
     val id: String,
     val askingPrice: Long,
     val listedAt: Instant,
+    val initialPrice: Long = askingPrice,
+    val priceChangeCount: Int = 0,
+    val priceChangedAt: Instant? = null,
+    val priceChangeableAt: Instant = listedAt,
 )
 
 /**

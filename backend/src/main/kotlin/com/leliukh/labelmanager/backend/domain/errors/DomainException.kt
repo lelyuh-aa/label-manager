@@ -1,5 +1,7 @@
 package com.leliukh.labelmanager.backend.domain.errors
 
+import kotlin.time.Instant
+
 /**
  * A request the rules of the game reject. Thrown inside a store transaction it also rolls the
  * transaction back. The API layer maps every subtype to an error response.
@@ -32,6 +34,14 @@ sealed class DomainException(message: String) : RuntimeException(message) {
     class CannotBuyOwnArtist : DomainException("A label cannot buy its own artist")
 
     class CannotFavoriteOwnArtist : DomainException("A label cannot favorite its own artist")
+
+    /** @param askingPrice the listing's current asking price */
+    class PriceChanged(val askingPrice: Long) :
+        DomainException("The asking price changed to $askingPrice")
+
+    /** @param changeableAt earliest moment the price may change again */
+    class PriceChangeTooSoon(val changeableAt: Instant) :
+        DomainException("The price can change again at $changeableAt")
 
     /**
      * @param required the asking price

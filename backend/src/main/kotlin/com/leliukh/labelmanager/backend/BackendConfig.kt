@@ -15,6 +15,8 @@ import kotlinx.datetime.TimeZone
  * @property passwordHashIterations PBKDF2 iterations per password hash
  * @property timeZone time zone that defines "today" for artist ages
  * @property ratingsInterval how often the ratings are calculated
+ * @property priceChangeCooldown how long a listing's price stays fixed after it was set, both when
+ *   listing and after every change
  * @property simulation settings of the rival labels on the market
  */
 data class BackendConfig(
@@ -24,6 +26,7 @@ data class BackendConfig(
     val passwordHashIterations: Int = 120_000,
     val timeZone: TimeZone = TimeZone.UTC,
     val ratingsInterval: Duration = 1.hours,
+    val priceChangeCooldown: Duration = 10.minutes,
     val simulation: SimulationConfig = SimulationConfig(),
 ) {
 

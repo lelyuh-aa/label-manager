@@ -56,6 +56,39 @@ class ApiJsonTest {
     }
 
     @Test
+    fun `a listing of an older server has its asking price as the unchanged initial one`() {
+        val json = """{"id":"listing-1","artist":${ApiJson.encodeToString(ArtistDto.serializer(), artist)},""" +
+            """"seller":${ApiJson.encodeToString(LabelSummaryDto.serializer(), seller)},""" +
+            """"askingPrice":1200000,"listedAt":"2026-10-25T12:00:00Z"}"""
+
+        val listing = ApiJson.decodeFromString(ListingDto.serializer(), json)
+
+        assertEquals(1_200_000L, listing.initialPrice)
+        assertEquals(0, listing.priceChangeCount)
+        assertNull(listing.priceChangedAt)
+        assertEquals(listing.listedAt, listing.priceChangeableAt)
+    }
+
+    @Test
+    fun `a repriced listing keeps its price history`() {
+        val listing = ListingDto(
+            id = "listing-1",
+            artist = artist,
+            seller = seller,
+            askingPrice = 1_080_000,
+            listedAt = Instant.parse("2026-10-25T12:00:00Z"),
+            initialPrice = 1_200_000,
+            priceChangeCount = 1,
+            priceChangedAt = Instant.parse("2026-10-26T12:00:00Z"),
+            priceChangeableAt = Instant.parse("2026-10-26T12:10:00Z"),
+        )
+        val json = ApiJson.encodeToString(ListingDto.serializer(), listing)
+
+        assertTrue(json.contains("\"initialPrice\":1200000"))
+        assertEquals(listing, ApiJson.decodeFromString(ListingDto.serializer(), json))
+    }
+
+    @Test
     fun `a favorite keeps its artist, label and time`() {
         val favorite = FavoriteDto(
             artist = artist,

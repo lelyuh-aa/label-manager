@@ -30,7 +30,7 @@ class ServicesFixture(seed: Int = 11) {
     val random = Random(seed)
     val config = BackendConfig(passwordHashIterations = 1_000)
     val idGenerator = IdGenerator(random)
-    val executor = DealExecutor(idGenerator)
+    val executor = DealExecutor(idGenerator, config.priceChangeCooldown)
     val auth =
         AuthService(
             store = store,
