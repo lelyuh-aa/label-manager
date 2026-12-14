@@ -1,6 +1,7 @@
 package com.leliukh.labelmanager.backend.testing
 
 import com.leliukh.labelmanager.backend.BackendConfig
+import com.leliukh.labelmanager.backend.SimulationConfig
 import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
 import com.leliukh.labelmanager.backend.domain.ids.IdGenerator
 import com.leliukh.labelmanager.backend.domain.services.ActivityService
@@ -15,7 +16,10 @@ import com.leliukh.labelmanager.backend.domain.services.RatingsService
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
+import com.leliukh.labelmanager.backend.simulation.RivalLabelsSeeder
+import com.leliukh.labelmanager.backend.simulation.RivalMarketSimulator
 import kotlin.random.Random
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.fail
 
 /**
@@ -53,6 +57,27 @@ class ServicesFixture(seed: Int = 11) {
      * @return a session of a new account
      */
     suspend fun register(name: String): Session = auth.register("$name@example.com", "password1")
+
+    /**
+     * @param config settings of the rival labels
+     * @return the rival labels simulation over this fixture's store, clock and random
+     */
+    fun simulator(config: SimulationConfig = SimulationConfig()): RivalMarketSimulator =
+        RivalMarketSimulator(
+            store = store,
+            clock = clock,
+            random = random,
+            executor = executor,
+            seeder =
+                RivalLabelsSeeder(
+                    config,
+                    random,
+                    LabelGenerator(random, idGenerator),
+                    executor,
+                    TimeZone.UTC,
+                ),
+            config = config,
+        )
 
     /**
      * @param labelId label id

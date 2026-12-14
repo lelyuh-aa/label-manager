@@ -4,11 +4,9 @@ import com.leliukh.labelmanager.backend.domain.errors.DomainException
 import com.leliukh.labelmanager.backend.domain.models.ActivityType
 import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import com.leliukh.labelmanager.backend.testing.race
+import com.leliukh.labelmanager.backend.testing.raceAll
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -224,21 +222,6 @@ class ListingPriceRaceTest {
             .filter { it.event.artistId == listing.artistId }
             .filter { it.event.occurredAt >= listing.listedAt }
             .map { it.event.type }
-
-    private suspend fun <A, B> race(
-        first: suspend () -> A,
-        second: suspend () -> B,
-    ): Pair<Result<A>, Result<B>> =
-        withContext(Dispatchers.Default) {
-            val a = async { runCatching { first() } }
-            val b = async { runCatching { second() } }
-            a.await() to b.await()
-        }
-
-    private suspend fun <T> raceAll(blocks: List<suspend () -> T>): List<Result<T>> =
-        withContext(Dispatchers.Default) {
-            blocks.map { block -> async { runCatching { block() } } }.awaitAll()
-        }
 
     private inline fun <reified T : DomainException> assertFailure(result: Result<*>): T {
         val error = result.exceptionOrNull()

@@ -145,14 +145,22 @@ A market with one user would be empty, so the backend runs rival labels.
 
 - **First start** — 24 rival labels are created with full rosters, 40 past deals between them
   (artists already have a history and grown values) and 30 open listings of various ages.
+  Listings older than a day already had their price cuts, so the market shows price changes at once.
 - **Every 2 simulated minutes** — a rival may list an artist at 95–160 % of its value; rivals may buy
   each other's listings; every user listing older than 2 minutes may catch a rival's interest. The
   chance falls as the asking price rises above the market value and is zero above twice the value.
   Rivals never pay more than their budget and do not buy back an artist they sold less than 30 days
   ago, so they cannot make the ratings ignore a user's deals by accident.
+- **Prices of rival listings** (`RivalPricing`) — a listing whose price has not changed for a day is
+  cut by 5–10 %, never below 90 % of the artist's value: on day 1, 2 and 3, before the rival
+  withdraws it after 3.5 days. A listing priced below the artist's value that is still unsold after
+  3 hours rises once, by 5–10 % and to at least the value, and only before its first cut. Prices
+  are rounded to $5,000. A due change happens with a 10 % chance per tick, so changes spread over
+  about an hour, and a listing is not sold in the tick its price changed. A price change keeps the
+  listing's age, so rivals judge a cut listing as soon as it is cut.
 - **Same rules** — every deal goes through `DealExecutor`, exactly like a user's purchase, so the
   user gets the money, the activity event and the value increase as in any other sale, and hears when
-  a rival lists, sells or withdraws a favorite.
+  a rival lists, reprices, sells or withdraws a favorite.
 - **Lazy replay** — time is replayed on every request (and on a 30-second timer on the server), at
   most 90 ticks at once; a longer pause skips the rest. With a seeded `Random` and a fixed clock the
   outcome is reproducible, which the tests rely on.

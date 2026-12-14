@@ -49,6 +49,8 @@ data class BackendConfig(
  * @property interestDelay how long a user's listing is on the market before rivals consider it
  * @property userListingChance chance per tick that a rival buys a user's listing priced at or below
  *   the market value; pricier listings get a fraction of it
+ * @property priceChangeChance chance per tick that a rival changes the price of a listing when a
+ *   change is due, see [com.leliukh.labelmanager.backend.simulation.RivalPricing]
  */
 data class SimulationConfig(
     val isEnabled: Boolean = true,
@@ -59,4 +61,5 @@ data class SimulationConfig(
     val maxCatchUpTicks: Int = 90,
     val interestDelay: Duration = 2.minutes,
     val userListingChance: Double = 0.35,
+    val priceChangeChance: Double = 0.1,
 )

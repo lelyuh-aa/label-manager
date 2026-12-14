@@ -4,14 +4,12 @@ import com.leliukh.labelmanager.backend.SimulationConfig
 import com.leliukh.labelmanager.backend.domain.models.ActivityType
 import com.leliukh.labelmanager.backend.domain.models.Deal
 import com.leliukh.labelmanager.backend.domain.rules.RatingRules
-import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -117,37 +115,39 @@ class RivalMarketSimulatorTest {
     }
 
     @Test
-    fun `rival labels listing, trading and withdrawing favorites reach the user`() = runTest {
-        val fixture = ServicesFixture()
-        val simulator = fixture.simulator()
-        simulator.catchUp()
-        val watcher = fixture.register("watcher").user.labelId
-        val rivalArtists =
-            fixture.store.read {
-                allLabels().filter { !it.isUserOwned }.flatMap { artistsOfLabel(it.id) }
-            }
-        rivalArtists.forEach { fixture.favorites.add(watcher, it.id) }
-        val dealsBefore = fixture.dealCount()
+    fun `rival labels listing, repricing, trading and withdrawing favorites reach the user`() =
+        runTest {
+            val fixture = ServicesFixture()
+            val simulator = fixture.simulator()
+            simulator.catchUp()
+            val watcher = fixture.register("watcher").user.labelId
+            val rivalArtists =
+                fixture.store.read {
+                    allLabels().filter { !it.isUserOwned }.flatMap { artistsOfLabel(it.id) }
+                }
+            rivalArtists.forEach { fixture.favorites.add(watcher, it.id) }
+            val dealsBefore = fixture.dealCount()
 
-        fixture.clock.advanceBy(2.hours)
-        simulator.catchUp()
-        fixture.clock.advanceBy(5.days)
-        simulator.catchUp()
+            fixture.clock.advanceBy(2.hours)
+            simulator.catchUp()
+            fixture.clock.advanceBy(5.days)
+            simulator.catchUp()
 
-        val events = fixture.store.read { activityOfLabel(watcher) }.groupBy { it.type }
-        assertEquals(
-            setOf(
-                ActivityType.FAVORITE_LISTED,
-                ActivityType.FAVORITE_SOLD,
-                ActivityType.FAVORITE_UNLISTED,
-            ),
-            events.keys,
-        )
-        assertEquals(
-            fixture.dealCount() - dealsBefore,
-            events.getValue(ActivityType.FAVORITE_SOLD).size,
-        )
-    }
+            val events = fixture.store.read { activityOfLabel(watcher) }.groupBy { it.type }
+            assertEquals(
+                setOf(
+                    ActivityType.FAVORITE_LISTED,
+                    ActivityType.FAVORITE_REPRICED,
+                    ActivityType.FAVORITE_SOLD,
+                    ActivityType.FAVORITE_UNLISTED,
+                ),
+                events.keys,
+            )
+            assertEquals(
+                fixture.dealCount() - dealsBefore,
+                events.getValue(ActivityType.FAVORITE_SOLD).size,
+            )
+        }
 
     /** With every artist on the market, all of them are withdrawn in the same tick. */
     @Test
@@ -259,23 +259,6 @@ class RivalMarketSimulatorTest {
         assertTrue(fixture.store.read { allLabels() }.isEmpty())
         assertNull(fixture.store.read { simulatedUntil() })
     }
-
-    private fun ServicesFixture.simulator(config: SimulationConfig = SimulationConfig()) =
-        RivalMarketSimulator(
-            store = store,
-            clock = clock,
-            random = random,
-            executor = executor,
-            seeder =
-                RivalLabelsSeeder(
-                    config,
-                    random,
-                    LabelGenerator(random, idGenerator),
-                    executor,
-                    TimeZone.UTC,
-                ),
-            config = config,
-        )
 
     /** For every artist who came back to a label: the time since that label last sold them. */
     private suspend fun ServicesFixture.returnTimes(): List<Duration> {

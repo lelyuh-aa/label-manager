@@ -3,6 +3,7 @@ package com.leliukh.labelmanager.backend.simulation
 import com.leliukh.labelmanager.backend.SimulationConfig
 import com.leliukh.labelmanager.backend.data.StoreWriter
 import com.leliukh.labelmanager.backend.domain.models.Artist
+import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.domain.services.DealExecutor
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
 import kotlin.random.Random
@@ -15,7 +16,8 @@ import kotlinx.datetime.toLocalDateTime
 
 /**
  * Creates the rival labels on the first start, so a new user finds a lively market: labels with full
- * rosters, some artists with a deal history and open listings of various ages.
+ * rosters, some artists with a deal history and open listings of various ages. A listing older than
+ * a day already had the price cuts of [RivalPricing], so the market shows price changes at once.
  *
  * @param config how many labels, listings and past deals to create
  * @param random source of randomness
@@ -70,9 +72,22 @@ class RivalLabelsSeeder(
                     .filter { writer.findListingOfArtist(it.id) == null }
                     .randomOrNull(random) ?: return@repeat
             val listedAt = now - random.nextLong(5, 3 * 24 * 60).minutes
-            with(executor) { writer.list(artist, askingPrice(artist, random), listedAt) }
+            val price = askingPrice(artist, random)
+            val listing = with(executor) { writer.list(artist, price, listedAt) }
+            writer.cutPastPrices(listing, artist, now)
         }
         writer.setSimulatedUntil(now)
+    }
+
+    /** Cuts the price once for every day the listing spent on the market, up to [now]. */
+    private fun StoreWriter.cutPastPrices(listing: Listing, artist: Artist, now: Instant) {
+        var current = listing
+        var cutAt = current.listedAt + RivalPricing.CUT_AFTER + random.nextLong(0, 60).minutes
+        while (cutAt < now) {
+            val price = RivalPricing.cutPrice(current, artist, random) ?: return
+            current = with(executor) { reprice(current, price, cutAt) }
+            cutAt += RivalPricing.CUT_AFTER + random.nextLong(0, 60).minutes
+        }
     }
 }
 

@@ -16,8 +16,9 @@ import kotlin.time.Instant
 /**
  * Rival labels trading on the market while users are away.
  *
- * Time is simulated in fixed ticks. Every tick a rival label may list an artist, rival labels may buy
- * each other's listings, and each user listing that has been on the market for a while may catch a
+ * Time is simulated in fixed ticks. Every tick rival labels may change the prices of their unsold
+ * listings as [RivalPricing] says, a rival label may list an artist, rival labels may buy each
+ * other's listings, and each user listing that has been on the market for a while may catch a
  * rival's interest: the closer the asking price is to the market value, the likelier a sale. Rivals
  * never pay more than their budget, and every deal goes through the same [DealExecutor] as a
  * user's purchase. A rival does not buy back an artist it sold within [RatingRules.RETURN_WINDOW],
@@ -32,7 +33,7 @@ import kotlin.time.Instant
  * @param random source of randomness
  * @param executor applies the market rules
  * @param seeder creates the rival labels on the first run
- * @param config tick length, catch-up limit and interest delay
+ * @param config tick length, catch-up limit, interest delay and chances
  */
 class RivalMarketSimulator(
     private val store: BackendStore,
@@ -76,8 +77,9 @@ class RivalMarketSimulator(
         val rivals = allLabels().filter { !it.isUserOwned }
         if (rivals.size < 2) return
         val withdrawnIds = withdrawStaleListings(at)
+        val repricedIds = repriceRivalListings(at)
         if (random.nextDouble() < LIST_CHANCE) listRivalArtist(rivals, withdrawnIds, at)
-        if (random.nextDouble() < RIVAL_DEAL_CHANCE) tradeBetweenRivals(rivals, at)
+        if (random.nextDouble() < RIVAL_DEAL_CHANCE) tradeBetweenRivals(rivals, repricedIds, at)
         considerUserListings(rivals, at)
     }
 
@@ -90,6 +92,25 @@ class RivalMarketSimulator(
         stale.forEach { with(executor) { withdraw(it, at) } }
         return stale.mapTo(HashSet()) { it.artistId }
     }
+
+    /**
+     * Applies the price changes that are due, each with [SimulationConfig.priceChangeChance], so
+     * the changes of listings that became due together spread over the following ticks.
+     *
+     * @return ids of the repriced listings
+     */
+    private fun StoreWriter.repriceRivalListings(at: Instant): Set<String> =
+        allListings()
+            .filter { findLabel(it.sellerLabelId)?.isUserOwned == false }
+            .mapNotNullTo(HashSet()) { listing ->
+                val artist = findArtist(listing.artistId) ?: return@mapNotNullTo null
+                val price = RivalPricing.newPrice(listing, artist, at, random)
+                if (price == null || random.nextDouble() >= config.priceChangeChance) {
+                    return@mapNotNullTo null
+                }
+                with(executor) { reprice(listing, price, at) }
+                listing.id
+            }
 
     /**
      * An artist withdrawn in this tick waits for the next one: both events would have the same
@@ -113,11 +134,20 @@ class RivalMarketSimulator(
         with(executor) { list(artist, askingPrice(artist, random), at) }
     }
 
-    private fun StoreWriter.tradeBetweenRivals(rivals: List<Label>, at: Instant) {
+    /**
+     * A listing repriced in this tick waits for the next one, for the same reason as in
+     * [listRivalArtist]: a sale at the same time as the price change could come first in a feed.
+     */
+    private fun StoreWriter.tradeBetweenRivals(
+        rivals: List<Label>,
+        repricedIds: Set<String>,
+        at: Instant,
+    ) {
         val rivalIds = rivals.map { it.id }.toSet()
         val listing =
             allListings()
                 .filter { it.sellerLabelId in rivalIds && at - it.listedAt >= config.interestDelay }
+                .filter { it.id !in repricedIds }
                 .randomOrNull(random) ?: return
         buyForRival(listing, rivals, at)
     }
