@@ -99,8 +99,8 @@ sqlite-jdbc = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqlit
 logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 
 [plugins]
-labelmanager-kotlin-multiplatform = { id = "labelmanager.kotlin.multiplatform" }
-labelmanager-kotlin-multiplatform-library = { id = "labelmanager.kotlin.multiplatform.library" }
+labelmanager-kotlin-multiplatform-ios = { id = "labelmanager.kotlin.multiplatform.ios" }
+labelmanager-kotlin-multiplatform-android-ios = { id = "labelmanager.kotlin.multiplatform.android.ios" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 labelmanager-kotlin-jvm = { id = "labelmanager.kotlin.jvm" }

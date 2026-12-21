@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.labelmanager.kotlin.multiplatform.library)
+    alias(libs.plugins.labelmanager.kotlin.multiplatform.android.ios)
 }
 
 kotlin {

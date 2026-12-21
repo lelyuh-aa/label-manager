@@ -12,8 +12,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  * common test output.
  *
  * The targets are devices and Apple Silicon simulators; simulators on Intel are not supported.
+ * Other targets, such as the JVM or Android, are added on top of it.
  */
-class KotlinMultiplatformConventionPlugin : Plugin<Project> {
+class KotlinMultiplatformIosConventionPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         with(target) {

@@ -12,17 +12,17 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
- * A shared library of the apps: [KotlinMultiplatformConventionPlugin] plus an Android target with
+ * A shared library of the apps: [KotlinMultiplatformIosConventionPlugin] plus an Android target with
  * unit tests on the host.
  *
  * The namespace follows the module path, so `:shared:core` gets
  * `com.leliukh.labelmanager.shared.core`.
  */
-class KotlinMultiplatformLibraryConventionPlugin : Plugin<Project> {
+class KotlinMultiplatformAndroidIosConventionPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         with(target) {
-            apply<KotlinMultiplatformConventionPlugin>()
+            apply<KotlinMultiplatformIosConventionPlugin>()
             apply(plugin = "com.android.kotlin.multiplatform.library")
             tasks.named(TEST_ALL) { dependsOn("testAndroidHostTest") }
 

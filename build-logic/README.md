@@ -29,8 +29,8 @@ It is not a module of the app: none of its code ends up in the app or the server
 | Plugin | What it sets up | Used by |
 |---|---|---|
 | `labelmanager.kotlin.jvm` | Kotlin on the JVM with Java 17, and the test output | `:contract`, `:backend`, `:server` |
-| `labelmanager.kotlin.multiplatform` | The iOS targets (device and Apple Silicon simulator), `kotlin.test`, and the test output | All users of the plugin below |
-| `labelmanager.kotlin.multiplatform.library` | The above plus an Android library target with host tests | `:shared:core` |
+| `labelmanager.kotlin.multiplatform.ios` | The iOS targets (device and Apple Silicon simulator), `kotlin.test`, and the test output | All users of the plugin below |
+| `labelmanager.kotlin.multiplatform.android.ios` | The above plus an Android library target with host tests | `:shared:core` |
 | `labelmanager.test.logging` | Every test and a summary per test task | `:app`, and all users of the plugins above |
 
 Every module gets a `testAll` task for its unit tests, so `./gradlew testAll` runs them all and
@@ -38,7 +38,7 @@ prints one table by test task. A new kind of test task has to be added to `testA
 module that creates it.
 
 `:contract` and `:backend` are JVM modules for now. When they become multiplatform (phases 1 and 2
-of the [migration](../docs/kmp-migration.md)), they switch to `labelmanager.kotlin.multiplatform`
+of the [migration](../docs/kmp-migration.md)), they switch to `labelmanager.kotlin.multiplatform.ios`
 with a JVM target, and only `:server` keeps the JVM plugin.
 
 ## When to add to it

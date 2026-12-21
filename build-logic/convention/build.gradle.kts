@@ -26,15 +26,15 @@ gradlePlugin {
             id = "labelmanager.kotlin.jvm"
             implementationClass = "com.leliukh.labelmanager.buildlogic.KotlinJvmConventionPlugin"
         }
-        register("kotlinMultiplatform") {
-            id = "labelmanager.kotlin.multiplatform"
+        register("kotlinMultiplatformIos") {
+            id = "labelmanager.kotlin.multiplatform.ios"
             implementationClass =
-                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformConventionPlugin"
+                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformIosConventionPlugin"
         }
-        register("kotlinMultiplatformLibrary") {
-            id = "labelmanager.kotlin.multiplatform.library"
+        register("kotlinMultiplatformAndroidIos") {
+            id = "labelmanager.kotlin.multiplatform.android.ios"
             implementationClass =
-                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformLibraryConventionPlugin"
+                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformAndroidIosConventionPlugin"
         }
         register("testLogging") {
             id = "labelmanager.test.logging"
