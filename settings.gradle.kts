@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -37,3 +38,4 @@ include(":app")
 include(":contract")
 include(":backend")
 include(":server")
+include(":shared:core")

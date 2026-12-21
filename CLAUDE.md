@@ -1,6 +1,7 @@
 # Label Manager
 
 See [README.md](README.md) for the project overview and [docs/backend.md](docs/backend.md) for the API.
+The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/kmp-migration.md).
 
 ## Working process
 1. **Analyse first.** Every feature starts with an analysis of the affected code and an
@@ -25,4 +26,4 @@ See [README.md](README.md) for the project overview and [docs/backend.md](docs/b
 - Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of
   the method or class.
 - Strings are localised in English, Russian, German, Spanish and French.
-- Checks before a PR: `./gradlew :backend:test :server:test :app:testMockDebugUnitTest :app:verifyRoborazziMockDebug`.
+- Checks before a PR: `./gradlew testAll :app:verifyRoborazziMockDebug --continue`.

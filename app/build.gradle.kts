@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.room)
+    alias(libs.plugins.labelmanager.test.logging)
 }
 
 val remoteBaseUrl = providers
@@ -14,11 +15,11 @@ val remoteBaseUrl = providers
 
 android {
     namespace = "com.leliukh.labelmanager"
-    compileSdk = 37
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "com.leliukh.labelmanager"
-        minSdk = 24
+        minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
@@ -90,6 +91,8 @@ roborazzi {
     }
 }
 
+tasks.named("testAll") { dependsOn("testMockDebugUnitTest") }
+
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
@@ -110,6 +113,8 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt reads Kotlin metadata up to 2.4 on its own. Remove together with Hilt.
+    annotationProcessor(libs.kotlin.metadata.jvm)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.content.negotiation)

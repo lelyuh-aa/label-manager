@@ -1,4 +1,5 @@
-# Unit tests and screenshot tests on every push to main and every pull request.
+# Unit tests on JVM, Android and iOS, and screenshot tests, on every push to main and every
+# pull request.
 
 name: CI
 
@@ -17,7 +18,31 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :backend:test :server:test :app:testMockDebugUnitTest
+      - run: ./gradlew :contract:test :backend:test :server:test :app:testMockDebugUnitTest testAndroidHostTest
+      - name: Summarise test results
+        if: always()
+        run: python3 .github/scripts/test_summary.py >> "$GITHUB_STEP_SUMMARY"
+
+  ios-tests:
+    # The image with Xcode 27; the macos-latest images stop at Xcode 26.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      # Runs the tests of every multiplatform module in the iOS simulator.
+      - run: ./gradlew iosSimulatorArm64Test
+      - name: Summarise test results
+        if: always()
+        run: python3 .github/scripts/test_summary.py >> "$GITHUB_STEP_SUMMARY"
 
   screenshot-tests:
     runs-on: ubuntu-latest

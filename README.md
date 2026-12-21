@@ -12,12 +12,12 @@ without any server, and switching it to the real server changes only the transpo
 The app and the backend are moving to Kotlin Multiplatform to add an iOS app. The goals,
 architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migration.md).
 
-- [ ] **0. Foundation**
+- [x] **0. Foundation**
   - [x] Tag the native Android state (`v1.0.0-native-android`)
   - [x] Document the plan and architecture
-  - [ ] Shared Gradle setup
-  - [ ] iOS toolchain spike
-  - [ ] iOS job in CI
+  - [x] Shared Gradle setup
+  - [x] iOS toolchain spike
+  - [x] iOS job in CI
 - [ ] **1. Contract** is multiplatform
 - [ ] **2. Backend** is multiplatform
 - [ ] **3. Android app** on shared code
@@ -99,9 +99,53 @@ The images are Compose previews rendered by the screenshot tests.
 | `:backend` | The game itself in pure Kotlin: rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
 | `:app` | The Android app. |
+| `:shared:core` | The first Kotlin Multiplatform module (Android, iOS). It only holds a placeholder for now. |
+
+The build setup the modules share is in [build-logic](build-logic/README.md).
 
 More on the API: [docs/backend.md](docs/backend.md) and the OpenAPI spec in
 [docs/api/openapi.yaml](docs/api/openapi.yaml).
+
+### Multiplatform modules and targets
+
+A multiplatform module is one source code compiled once per *target*, and a target is the kind of
+build that comes out:
+
+| Target | Output | Runs on |
+|---|---|---|
+| JVM | Java bytecode | A server, and also Android |
+| Android | Bytecode with access to the Android SDK | Android only |
+| iOS | Native Apple code | iPhone and the simulator |
+
+`:backend` shows why a module that both apps use can still have a JVM target. This is its shape
+after phase 2 of the [migration](docs/kmp-migration.md); today it is a plain JVM module.
+
+```
+:backend
+├── commonMain   game rules, market, auth, simulation, LabelBackend   (almost all code)
+├── jvmMain      only what needs Java, such as cryptography with java.security
+└── iosMain      the same things with Apple APIs
+
+JVM build  =  commonMain + jvmMain   →  :server, and the Android app in mock mode
+iOS build  =  commonMain + iosMain   →  the iOS app in mock mode
+```
+
+In mock mode the app contains the backend and calls it in its own process: Android the JVM build,
+iOS the iOS build, because iOS cannot run Java bytecode. In remote mode the app contains no backend
+and talks to `:server` over HTTP.
+
+The targets each module has once the migration is done:
+
+| Module | Targets | Why |
+|---|---|---|
+| `:contract`, `:backend` | JVM, iOS | Used by the server and both apps, and need no Android SDK |
+| `:shared:*` | Android, iOS | Used only by the apps, and will need the Android SDK, for the database or secure storage |
+| `:server` | JVM, not multiplatform | Runs only on a computer |
+
+An Android target in `:contract` or `:backend` would build nearly the same bytecode as the JVM one a
+second time. It is added only if one of them ever needs the Android SDK. Until then the compiler does
+not check that their JVM code works on every Android version the app supports (API 24 and newer), so
+Java APIs used there have to be chosen with that in mind.
 
 ### The app
 
@@ -156,9 +200,20 @@ They are signed with the debug key so they can be installed for review.
 
 ## Tests
 
+All unit tests of the project, on the JVM, Android and in the iOS simulator:
+
 ```
-./gradlew :backend:test :app:testMockDebugUnitTest
+./gradlew testAll --continue
 ```
+
+It runs them even when nothing changed and ends with a table of results by module. `--continue`
+keeps going after a failure. A module that does not compile is missing from the table, and the build
+fails. The iOS tests need a Mac with Xcode and are skipped elsewhere.
+
+`./gradlew :shared:core:testAll` runs one module. A single test task such as `./gradlew :backend:test`
+is skipped when nothing changed; add `--rerun` after it to run it again.
+
+Screenshot tests are separate, see below.
 
 - Unit tests for view models, interactors, repositories (with Ktor `MockEngine` and an in-memory
   Room database), paging sources and mappers.
@@ -166,8 +221,9 @@ They are signed with the debug key so they can be installed for review.
   images in `app/screenshots`. Record new references with
   `./gradlew :app:recordRoborazziMockDebug`, check with `./gradlew :app:verifyRoborazziMockDebug`.
 
-GitHub Actions runs two jobs on every pull request and push to `main`: unit tests, and screenshot
-tests that keep the images of any differences as an artifact.
+GitHub Actions runs three jobs on every pull request and push to `main`: unit tests on the JVM and
+Android, unit tests in the iOS simulator, and screenshot tests that keep the images of any
+differences as an artifact.
 
 ## What could come next
 
