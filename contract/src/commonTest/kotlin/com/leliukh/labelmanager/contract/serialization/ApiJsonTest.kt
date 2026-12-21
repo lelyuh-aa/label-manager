@@ -1,10 +1,10 @@
 package com.leliukh.labelmanager.contract.serialization
 
 import com.leliukh.labelmanager.contract.dto.activity.ActivityTypeDto
-import com.leliukh.labelmanager.contract.dto.auth.AuthResponseDto
-import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.artist.ArtistDto
 import com.leliukh.labelmanager.contract.dto.artist.GenreDto
+import com.leliukh.labelmanager.contract.dto.auth.AuthResponseDto
+import com.leliukh.labelmanager.contract.dto.auth.UserDto
 import com.leliukh.labelmanager.contract.dto.favorite.FavoriteDto
 import com.leliukh.labelmanager.contract.dto.label.LabelSummaryDto
 import com.leliukh.labelmanager.contract.dto.market.ListingDto
@@ -12,13 +12,13 @@ import com.leliukh.labelmanager.contract.dto.rating.RatingDto
 import com.leliukh.labelmanager.contract.dto.rating.RatingEntryDto
 import com.leliukh.labelmanager.contract.dto.rating.RatingsDto
 import com.leliukh.labelmanager.contract.dto.reference.Countries
-import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 class ApiJsonTest {
 
@@ -89,7 +89,7 @@ class ApiJsonTest {
     }
 
     @Test
-    fun `a favorite keeps its artist, label and time`() {
+    fun `a favorite keeps its artist with label and time`() {
         val favorite = FavoriteDto(
             artist = artist,
             label = seller,
@@ -117,7 +117,7 @@ class ApiJsonTest {
     }
 
     @Test
-    fun `ratings keep the top labels, the own label and the position changes`() {
+    fun `ratings keep the top labels with the own label and position changes`() {
         val json = ApiJson.encodeToString(RatingsDto.serializer(), ratings)
 
         assertTrue(json.contains("\"calculatedAt\":\"2026-10-25T12:00:00Z\""))

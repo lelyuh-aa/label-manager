@@ -31,6 +31,11 @@ gradlePlugin {
             implementationClass =
                 "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformIosConventionPlugin"
         }
+        register("kotlinMultiplatformJvmIos") {
+            id = "labelmanager.kotlin.multiplatform.jvm.ios"
+            implementationClass =
+                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformJvmIosConventionPlugin"
+        }
         register("kotlinMultiplatformAndroidIos") {
             id = "labelmanager.kotlin.multiplatform.android.ios"
             implementationClass =
