@@ -78,6 +78,9 @@ graph TD
 
 `:shared:core` is left out of the diagram: any shared module may use it.
 
+How targets work, and why `:contract` and `:backend` need no Android target, is explained in the
+[README](../README.md#multiplatform-modules-and-targets).
+
 ### Dependency rules
 
 - `domain` is isolated: it never depends on `data` or `presentation`.
@@ -113,6 +116,9 @@ In both, only a `mock` build contains the backend.
 | UI | Jetpack Compose | Compose Multiplatform, then SwiftUI on iOS | Shared first, native design second |
 | View models | Android `ViewModel` | Multiplatform `ViewModel`, shared by both UIs | SwiftUI reuses everything up to the view models |
 
+Kotlin is 2.5.0, the first version that lists Xcode 27. Hilt reads Kotlin metadata only up to 2.4,
+so until phase 3a its compiler gets `kotlin-metadata-jvm` as an extra dependency.
+
 Decided when their step is planned: cryptography and file access in `:backend`, secure storage
 (Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and
 navigation in SwiftUI.
@@ -132,11 +138,11 @@ phase are separate logical commits, so each can be reviewed on its own.
 
 | Phase | Content | Done when |
 |---|---|---|
-| 0. Foundation | Tag of the native state, this plan, shared Gradle setup, iOS toolchain spike, iOS job in CI | A shared function runs in the iOS simulator |
+| 0. Foundation | Tag of the native state, this plan, Kotlin 2.5.0, `build-logic`, `:shared:core` as the iOS toolchain spike, iOS job in CI | A shared function runs in the iOS simulator |
 | 1. Contract | `:contract` becomes multiplatform | Its tests pass on JVM and iOS |
 | 2. Backend | `:backend` becomes multiplatform | Its tests pass on JVM and iOS; `:server` behaves as before |
 | 3a. Dependency injection | Hilt is replaced with Koin, still Android only | The app behaves as before |
-| 3b. Domain and data | `:shared` modules and `:androidApp` appear; Ktor, Room 3, DataStore and paging move | The Android app runs on shared data |
+| 3b. Domain and data | The other `:shared` modules and `:androidApp` appear; Ktor, Room 3, DataStore and paging move | The Android app runs on shared data |
 | 3c. Presentation | View models move; platform services get interfaces | No Android types in shared logic |
 | 3d. UI | Resources, design system, navigation and screens move to Compose Multiplatform | The Android app runs on the shared UI |
 | 4a. iOS app | Xcode project with the shared UI in `mock` mode | The game can be played on iOS |
