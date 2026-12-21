@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.room)
+    alias(libs.plugins.labelmanager.test.logging)
 }
 
 val remoteBaseUrl = providers

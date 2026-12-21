@@ -100,6 +100,8 @@ The images are Compose previews rendered by the screenshot tests.
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
 | `:app` | The Android app. |
 
+The build setup the modules share is in [build-logic](build-logic/README.md).
+
 More on the API: [docs/backend.md](docs/backend.md) and the OpenAPI spec in
 [docs/api/openapi.yaml](docs/api/openapi.yaml).
 
@@ -159,6 +161,10 @@ They are signed with the debug key so they can be installed for review.
 ```
 ./gradlew :backend:test :app:testMockDebugUnitTest
 ```
+
+Each test task that runs ends with a summary line. When nothing changed since the last run, Gradle
+skips the task and prints only `BUILD SUCCESSFUL`; add `--rerun` after the task name to run it
+again, as in `./gradlew :backend:test --rerun`.
 
 - Unit tests for view models, interactors, repositories (with Ktor `MockEngine` and an in-memory
   Room database), paging sources and mappers.
