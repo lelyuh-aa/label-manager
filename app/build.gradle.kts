@@ -15,11 +15,11 @@ val remoteBaseUrl = providers
 
 android {
     namespace = "com.leliukh.labelmanager"
-    compileSdk = 37
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "com.leliukh.labelmanager"
-        minSdk = 24
+        minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"

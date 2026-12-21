@@ -16,6 +16,7 @@ kotlin {
 }
 
 dependencies {
+    compileOnly(libs.android.gradle.api)
     compileOnly(libs.kotlin.gradle.plugin)
 }
 
@@ -24,6 +25,16 @@ gradlePlugin {
         register("kotlinJvm") {
             id = "labelmanager.kotlin.jvm"
             implementationClass = "com.leliukh.labelmanager.buildlogic.KotlinJvmConventionPlugin"
+        }
+        register("kotlinMultiplatform") {
+            id = "labelmanager.kotlin.multiplatform"
+            implementationClass =
+                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformConventionPlugin"
+        }
+        register("kotlinMultiplatformLibrary") {
+            id = "labelmanager.kotlin.multiplatform.library"
+            implementationClass =
+                "com.leliukh.labelmanager.buildlogic.KotlinMultiplatformLibraryConventionPlugin"
         }
         register("testLogging") {
             id = "labelmanager.test.logging"
