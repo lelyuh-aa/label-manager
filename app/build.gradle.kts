@@ -110,6 +110,8 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt reads Kotlin metadata up to 2.4 on its own. Remove together with Hilt.
+    annotationProcessor(libs.kotlin.metadata.jvm)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.content.negotiation)
