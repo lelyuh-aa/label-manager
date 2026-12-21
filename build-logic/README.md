@@ -33,6 +33,10 @@ It is not a module of the app: none of its code ends up in the app or the server
 | `labelmanager.kotlin.multiplatform.library` | The above plus an Android library target with host tests | `:shared:core` |
 | `labelmanager.test.logging` | Every test and a summary per test task | `:app`, and all users of the plugins above |
 
+Every module gets a `testAll` task for its unit tests, so `./gradlew testAll` runs them all and
+prints one table by test task. A new kind of test task has to be added to `testAll` in the plugin or
+module that creates it.
+
 `:contract` and `:backend` are JVM modules for now. When they become multiplatform (phases 1 and 2
 of the [migration](../docs/kmp-migration.md)), they switch to `labelmanager.kotlin.multiplatform`
 with a JVM target, and only `:server` keeps the JVM plugin.

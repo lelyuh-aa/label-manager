@@ -19,6 +19,7 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
         with(target) {
             apply(plugin = "org.jetbrains.kotlin.multiplatform")
             apply<TestLoggingConventionPlugin>()
+            tasks.named(TEST_ALL) { dependsOn("iosSimulatorArm64Test") }
 
             extensions.configure<KotlinMultiplatformExtension> {
                 iosArm64()

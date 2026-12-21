@@ -158,13 +158,20 @@ They are signed with the debug key so they can be installed for review.
 
 ## Tests
 
+All unit tests of the project, on the JVM, Android and in the iOS simulator:
+
 ```
-./gradlew :backend:test :app:testMockDebugUnitTest
+./gradlew testAll --continue
 ```
 
-Each test task that runs ends with a summary line. When nothing changed since the last run, Gradle
-skips the task and prints only `BUILD SUCCESSFUL`; add `--rerun` after the task name to run it
-again, as in `./gradlew :backend:test --rerun`.
+It runs them even when nothing changed and ends with a table of results by module. `--continue`
+keeps going after a failure. A module that does not compile is missing from the table, and the build
+fails. The iOS tests need a Mac with Xcode and are skipped elsewhere.
+
+`./gradlew :shared:core:testAll` runs one module. A single test task such as `./gradlew :backend:test`
+is skipped when nothing changed; add `--rerun` after it to run it again.
+
+Screenshot tests are separate, see below.
 
 - Unit tests for view models, interactors, repositories (with Ktor `MockEngine` and an in-memory
   Room database), paging sources and mappers.
@@ -172,8 +179,9 @@ again, as in `./gradlew :backend:test --rerun`.
   images in `app/screenshots`. Record new references with
   `./gradlew :app:recordRoborazziMockDebug`, check with `./gradlew :app:verifyRoborazziMockDebug`.
 
-GitHub Actions runs two jobs on every pull request and push to `main`: unit tests, and screenshot
-tests that keep the images of any differences as an artifact.
+GitHub Actions runs three jobs on every pull request and push to `main`: unit tests on the JVM and
+Android, unit tests in the iOS simulator, and screenshot tests that keep the images of any
+differences as an artifact.
 
 ## What could come next
 

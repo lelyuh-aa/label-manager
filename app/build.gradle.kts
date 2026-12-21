@@ -91,6 +91,8 @@ roborazzi {
     }
 }
 
+tasks.named("testAll") { dependsOn("testMockDebugUnitTest") }
+
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

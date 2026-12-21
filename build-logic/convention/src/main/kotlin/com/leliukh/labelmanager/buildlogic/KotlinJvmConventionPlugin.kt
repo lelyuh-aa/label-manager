@@ -16,6 +16,7 @@ class KotlinJvmConventionPlugin : Plugin<Project> {
         with(target) {
             apply(plugin = "org.jetbrains.kotlin.jvm")
             apply<TestLoggingConventionPlugin>()
+            tasks.named(TEST_ALL) { dependsOn("test") }
 
             extensions.configure<JavaPluginExtension> {
                 sourceCompatibility = JavaVersion.VERSION_17

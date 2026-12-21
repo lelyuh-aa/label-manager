@@ -24,6 +24,7 @@ class KotlinMultiplatformLibraryConventionPlugin : Plugin<Project> {
         with(target) {
             apply<KotlinMultiplatformConventionPlugin>()
             apply(plugin = "com.android.kotlin.multiplatform.library")
+            tasks.named(TEST_ALL) { dependsOn("testAndroidHostTest") }
 
             val versions = extensions.getByType<VersionCatalogsExtension>().named("libs")
             fun version(name: String) =
