@@ -7,6 +7,36 @@ The repository holds a native Android app and the REST API it talks to. The API 
 in Kotlin and runs both as a real HTTP server and inside the app, so the app works out of the box
 without any server, and switching it to the real server changes only the transport.
 
+## Migration to Kotlin Multiplatform
+
+The app and the backend are moving to Kotlin Multiplatform to add an iOS app. The goals,
+architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migration.md).
+
+- [ ] **0. Foundation**
+  - [x] Tag the native Android state (`v1.0.0-native-android`)
+  - [x] Document the plan and architecture
+  - [ ] Shared Gradle setup
+  - [ ] iOS toolchain spike
+  - [ ] iOS job in CI
+- [ ] **1. Contract** is multiplatform
+- [ ] **2. Backend** is multiplatform
+- [ ] **3. Android app** on shared code
+  - [ ] 3a. Koin instead of Hilt
+  - [ ] 3b. Shared domain and data
+  - [ ] 3c. Shared presentation
+  - [ ] 3d. Shared Compose Multiplatform UI
+- [ ] **4. iOS app** with the shared UI
+  - [ ] 4a. App in mock mode
+  - [ ] 4b. iOS platform services
+  - [ ] 4c. Remote mode and parity
+- [ ] **5. SwiftUI design** on iOS
+  - [ ] 5a. Foundation and UI switch
+  - [ ] 5b. Auth
+  - [ ] 5c. Roster, artist, label
+  - [ ] 5d. Market and deals
+  - [ ] 5e. Favorites, activity, rating
+  - [ ] 5f. Profile and final parity
+
 ## Screenshots
 
 <table>
