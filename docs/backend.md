@@ -8,7 +8,7 @@ transport.
 ```
                     ┌──────────────────────────────┐
                     │ :contract                    │  DTOs, routes, error codes,
-                    │ (pure Kotlin)                │  JSON configuration, limits
+                    │ (multiplatform: JVM, iOS)    │  JSON configuration, limits
                     └──────────────┬───────────────┘
                                    │
                     ┌──────────────┴───────────────┐
@@ -34,7 +34,7 @@ transport.
 
 | Module | What it holds |
 | --- | --- |
-| `:contract` | Request and response DTOs, `ApiRoutes`, `ApiQuery`, `ErrorCodeDto`, `ApiJson`, `ContractLimits`, `Countries`. Shared by every party. |
+| `:contract` | Request and response DTOs, `ApiRoutes`, `ApiQuery`, `ErrorCodeDto`, `ApiJson`, `ContractLimits`, `Countries`. Shared by every party; Kotlin Multiplatform, for the JVM and iOS. |
 | `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` answers every request; `newActivity` tells which labels got activity events. Runs on the JVM and on Android API 24+. |
 | `:server` | A thin Ktor application that forwards every `/api` request to `LabelBackend`, plus the WebSocket for live activity, SQLite storage, CORS, logging and the API docs. |
 
@@ -261,9 +261,10 @@ websocat -H "Authorization: Bearer $TOKEN" ws://localhost:8080/api/v1/activity/l
 ## Tests
 
 ```bash
-./gradlew :contract:test :backend:test :server:test
+./gradlew :contract:testAll :backend:test :server:test
 ```
 
+- `:contract` — route builders and the JSON format, on the JVM and in the iOS simulator.
 - `:backend` — unit tests for every rule above: generation, hashing and tokens, the store, each
   service, the purchase race, races of a price change with purchases, withdrawals and other price
   changes, paging, the simulation, and end-to-end tests of every endpoint

@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :contract:test :backend:test :server:test :app:testMockDebugUnitTest testAndroidHostTest
+      - run: ./gradlew jvmTest :backend:test :server:test :app:testMockDebugUnitTest testAndroidHostTest
       - name: Summarise test results
         if: always()
         run: python3 .github/scripts/test_summary.py >> "$GITHUB_STEP_SUMMARY"

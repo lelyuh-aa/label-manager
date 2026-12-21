@@ -1,7 +1,7 @@
 package com.leliukh.labelmanager.contract.routes
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class ApiRoutesTest {
 
