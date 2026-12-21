@@ -18,7 +18,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
   - [x] Shared Gradle setup
   - [x] iOS toolchain spike
   - [x] iOS job in CI
-- [ ] **1. Contract** is multiplatform
+- [x] **1. Contract** is multiplatform
 - [ ] **2. Backend** is multiplatform
 - [ ] **3. Android app** on shared code
   - [ ] 3a. Koin instead of Hilt
@@ -95,7 +95,7 @@ The images are Compose previews rendered by the screenshot tests.
 
 | Module | What it is |
 |---|---|
-| `:contract` | The API contract in pure Kotlin: DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
+| `:contract` | The API contract, Kotlin Multiplatform (JVM, iOS): DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
 | `:backend` | The game itself in pure Kotlin: rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
 | `:app` | The Android app. |
@@ -118,7 +118,8 @@ build that comes out:
 | iOS | Native Apple code | iPhone and the simulator |
 
 `:backend` shows why a module that both apps use can still have a JVM target. This is its shape
-after phase 2 of the [migration](docs/kmp-migration.md); today it is a plain JVM module.
+after phase 2 of the [migration](docs/kmp-migration.md); today it is a plain JVM module, while
+`:contract` already has this shape, with all its code in `commonMain`.
 
 ```
 :backend
