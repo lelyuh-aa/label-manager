@@ -83,6 +83,16 @@ class SecurityTest {
     }
 
     @Test
+    fun `a refresh token is stored under its SHA-256 hash in lowercase hex`() {
+        val tokens = TokenService(BackendConfig(), TestClock())
+
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            tokens.hashRefreshToken("abc"),
+        )
+    }
+
+    @Test
     fun `refresh tokens are random and stored only as a hash`() {
         val tokens = TokenService(BackendConfig(), TestClock())
 

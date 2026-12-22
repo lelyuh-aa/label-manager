@@ -64,16 +64,20 @@ class LabelGenerator(
 
     private fun uniqueName(country: CountryNames, takenLowercase: Set<String>): String {
         repeat(NAME_ATTEMPTS) {
-            val name = country.labelPatterns.random(random).format(country.places.random(random))
+            val name =
+                country.labelPatterns.random(random).withPlace(country.places.random(random))
             if (name.lowercase() !in takenLowercase) return name
         }
-        val base = country.labelPatterns.first().format(country.places.first())
+        val base = country.labelPatterns.first().withPlace(country.places.first())
         return generateSequence(2) { it + 1 }
             .map { "$base $it" }
             .first { it.lowercase() !in takenLowercase }
     }
 
+    private fun String.withPlace(place: String): String = replace(PLACE_SLOT, place)
+
     private companion object {
         const val NAME_ATTEMPTS = 30
+        const val PLACE_SLOT = "%s"
     }
 }

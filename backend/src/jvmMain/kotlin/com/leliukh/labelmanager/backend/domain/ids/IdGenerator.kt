@@ -15,7 +15,7 @@ class IdGenerator(private val random: Random) {
         val bytes = random.nextBytes(UUID_BYTES)
         bytes[VERSION_BYTE] = ((bytes[VERSION_BYTE].toInt() and 0x0f) or 0x40).toByte()
         bytes[VARIANT_BYTE] = ((bytes[VARIANT_BYTE].toInt() and 0x3f) or 0x80).toByte()
-        val hex = bytes.joinToString("") { "%02x".format(it) }
+        val hex = bytes.toHexString()
         return listOf(
                 hex.substring(0, 8),
                 hex.substring(8, 12),

@@ -142,9 +142,7 @@ class TokenService(
      * @return its SHA-256 hash in hex, the key it is stored under
      */
     fun hashRefreshToken(token: String): String =
-        MessageDigest.getInstance(SHA_256).digest(token.encodeToByteArray()).joinToString("") {
-            "%02x".format(it)
-        }
+        MessageDigest.getInstance(SHA_256).digest(token.encodeToByteArray()).toHexString()
 
     private fun sign(signingInput: String): String {
         val mac = Mac.getInstance(HMAC_ALGORITHM).apply { init(key) }

@@ -7,6 +7,7 @@ import com.leliukh.labelmanager.contract.dto.reference.Countries
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -68,6 +69,26 @@ class LabelGeneratorTest {
             val name = generator.generate(null, taken, today, "DE").label.name
             assertTrue(name.lowercase() !in taken.map(String::lowercase))
             taken += name
+        }
+    }
+
+    @Test
+    fun `seeded label names are stable`() {
+        assertEquals(
+            listOf("Main Records", "Discos Costa Brava"),
+            listOf("DE", "ES").map {
+                generator(seed = 4).generate("u", emptySet(), today, it).label.name
+            },
+        )
+    }
+
+    @Test
+    fun `every label name pattern has exactly one place slot`() {
+        NameCatalog.countries.forEach { country ->
+            country.labelPatterns.forEach {
+                assertEquals(1, Regex("%s").findAll(it).count(), it)
+                assertFalse('%' in it.replace("%s", ""), it)
+            }
         }
     }
 
