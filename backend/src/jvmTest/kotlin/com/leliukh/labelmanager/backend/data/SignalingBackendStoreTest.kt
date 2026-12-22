@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignalingBackendStoreTest {
 
-    private val store = SignalingBackendStore(InMemoryBackendStore(snapshotFile = null))
+    private val store = SignalingBackendStore(InMemoryBackendStore(snapshotStorage = null))
 
     @Test
     fun `one transaction sends one signal with every label that got an event`() = runTest {

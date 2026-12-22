@@ -49,7 +49,7 @@ class LabelBackendTest {
     private val clock = TestClock()
     private val backend =
         LabelBackendFactory.create(
-            store = InMemoryBackendStore(snapshotFile = null),
+            store = InMemoryBackendStore(snapshotStorage = null),
             clock = clock,
             random = Random(5),
             config = BackendConfig(passwordHashIterations = 1_000),

@@ -9,6 +9,7 @@ kotlin {
             api(project(":contract"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.cryptography.core)
+            implementation(libs.kotlinx.io.core)
         }
         jvmMain.dependencies {
             implementation(libs.cryptography.provider.jdk)

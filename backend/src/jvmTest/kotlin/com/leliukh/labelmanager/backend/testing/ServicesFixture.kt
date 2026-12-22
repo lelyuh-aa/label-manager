@@ -31,7 +31,7 @@ import kotlin.test.fail
 class ServicesFixture(seed: Int = 11) {
 
     val clock = TestClock()
-    val store = InMemoryBackendStore(snapshotFile = null)
+    val store = InMemoryBackendStore(snapshotStorage = null)
     val random = Random(seed)
     val config = BackendConfig(passwordHashIterations = 1_000)
     val idGenerator = IdGenerator(random)
@@ -41,7 +41,8 @@ class ServicesFixture(seed: Int = 11) {
             store = store,
             clock = clock,
             config = config,
-            passwordHasher = PasswordHasher(config.passwordHashIterations, CryptographyKotlinCrypto()),
+            passwordHasher =
+                PasswordHasher(config.passwordHashIterations, CryptographyKotlinCrypto()),
             tokenService = TokenService(config, clock, CryptographyKotlinCrypto()),
             labelGenerator = LabelGenerator(random, idGenerator),
             idGenerator = idGenerator,

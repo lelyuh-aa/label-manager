@@ -23,7 +23,7 @@ import kotlin.random.Random
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackendActivitySignalsTest {
 
-    private val backend = LabelBackendFactory.inMemory(snapshotFile = null, random = Random(7))
+    private val backend = LabelBackendFactory.inMemory(snapshotStorage = null, random = Random(7))
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test

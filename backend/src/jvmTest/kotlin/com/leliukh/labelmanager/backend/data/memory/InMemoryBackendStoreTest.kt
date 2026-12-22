@@ -8,6 +8,8 @@ import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.LabelRating
 import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.domain.models.RatingType
+import com.leliukh.labelmanager.backend.testing.TemporaryDirectory
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,16 +23,17 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 
 class InMemoryBackendStoreTest {
 
-    @get:Rule val folder = TemporaryFolder()
+    private val folder = TemporaryDirectory()
+
+    @AfterTest
+    fun deleteFolder() = folder.delete()
 
     @Test
     fun `a throwing write changes nothing`() = runTest {
-        val store = InMemoryBackendStore(snapshotFile = null)
+        val store = InMemoryBackendStore(snapshotStorage = null)
         store.write { saveLabel(label(budget = 100)) }
 
         runCatching {
@@ -45,25 +48,25 @@ class InMemoryBackendStoreTest {
 
     @Test
     fun `the state survives a restart through the snapshot file`() = runTest {
-        val file = folder.root.resolve("nested/store.json")
-        val first = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val storage = FileSnapshotStorage(folder.file("nested/store.json"))
+        val first = InMemoryBackendStore(storage, Dispatchers.Unconfined)
         first.write {
             saveLabel(label(budget = 42))
             setSimulatedUntil(Instant.parse("2026-10-25T10:00:00Z"))
         }
 
-        val second = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val second = InMemoryBackendStore(storage, Dispatchers.Unconfined)
 
         assertEquals(42L, second.read { findLabel("label-1")?.budget })
         assertEquals(Instant.parse("2026-10-25T10:00:00Z"), second.read { simulatedUntil() })
-        assertTrue(file.parentFile.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        assertEquals(listOf("store.json"), folder.names("nested"))
     }
 
     @Test
     fun `a corrupt snapshot is discarded`() = runTest {
-        val file = folder.newFile("store.json").apply { writeText("{not json") }
+        val storage = snapshotWith("{not json")
 
-        val store = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val store = InMemoryBackendStore(storage, Dispatchers.Unconfined)
 
         assertNull(store.read { findLabel("label-1") })
         assertTrue(store.read { allLabels() }.isEmpty())
@@ -71,8 +74,8 @@ class InMemoryBackendStoreTest {
 
     @Test
     fun `favorites are kept per label and artist and survive a restart`() = runTest {
-        val file = folder.root.resolve("store.json")
-        val first = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val storage = FileSnapshotStorage(folder.file("store.json"))
+        val first = InMemoryBackendStore(storage, Dispatchers.Unconfined)
         first.write {
             saveFavorite(favorite("label-1", "artist-1", at = "2026-10-25T10:00:00Z"))
             saveFavorite(favorite("label-1", "artist-2", at = "2026-10-25T11:00:00Z"))
@@ -82,7 +85,7 @@ class InMemoryBackendStoreTest {
             deleteFavorite("label-1", "artist-unknown")
         }
 
-        val second = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val second = InMemoryBackendStore(storage, Dispatchers.Unconfined)
 
         second.read {
             assertEquals(
@@ -104,15 +107,13 @@ class InMemoryBackendStoreTest {
 
     @Test
     fun `a snapshot written before favorites and ratings existed still loads`() = runTest {
-        val file =
-            folder.newFile("store.json").apply {
-                writeText(
+        val storage =
+            snapshotWith(
                     """{"version":1,"labels":[{"id":"label-1","name":"Rhein Valley Records",""" +
                         """"countryCode":"DE","budget":42,"ownerUserId":null}]}"""
-                )
-            }
+            )
 
-        val store = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val store = InMemoryBackendStore(storage, Dispatchers.Unconfined)
 
         assertEquals(42L, store.read { findLabel("label-1")?.budget })
         assertTrue(store.read { favoritesOfLabel("label-1") }.isEmpty())
@@ -123,16 +124,14 @@ class InMemoryBackendStoreTest {
     @Test
     fun `a listing written before price changes existed keeps its price as the initial one`() =
         runTest {
-            val file =
-                folder.newFile("store.json").apply {
-                    writeText(
+            val storage =
+                snapshotWith(
                         """{"version":1,"listings":[{"id":"listing-1","artistId":"artist-1",""" +
                             """"sellerLabelId":"label-1","askingPrice":1500000,""" +
                             """"listedAt":"2026-10-25T12:00:00Z"}]}"""
-                    )
-                }
+                )
 
-            val listing = InMemoryBackendStore(file, Dispatchers.Unconfined).read {
+            val listing = InMemoryBackendStore(storage, Dispatchers.Unconfined).read {
                 findListing("listing-1")
             }
 
@@ -144,7 +143,7 @@ class InMemoryBackendStoreTest {
 
     @Test
     fun `a repriced listing survives a restart`() = runTest {
-        val file = folder.root.resolve("store.json")
+        val storage = FileSnapshotStorage(folder.file("store.json"))
         val listedAt = Instant.parse("2026-10-25T12:00:00Z")
         val listing =
             Listing(
@@ -158,9 +157,9 @@ class InMemoryBackendStoreTest {
                 priceChangedAt = listedAt + 1.hours,
                 priceChangeableAt = listedAt + 1.hours + 10.minutes,
             )
-        InMemoryBackendStore(file, Dispatchers.Unconfined).write { saveListing(listing) }
+        InMemoryBackendStore(storage, Dispatchers.Unconfined).write { saveListing(listing) }
 
-        val restored = InMemoryBackendStore(file, Dispatchers.Unconfined).read {
+        val restored = InMemoryBackendStore(storage, Dispatchers.Unconfined).read {
             findListing(listing.id)
         }
 
@@ -169,9 +168,9 @@ class InMemoryBackendStoreTest {
 
     @Test
     fun `new ratings replace the old ones and survive a restart`() = runTest {
-        val file = folder.root.resolve("store.json")
+        val storage = FileSnapshotStorage(folder.file("store.json"))
         val calculatedAt = Instant.parse("2026-10-25T12:00:00Z")
-        val first = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val first = InMemoryBackendStore(storage, Dispatchers.Unconfined)
         first.write {
             replaceRatings(
                 listOf(rating(RatingType.OVERALL, "label-old", position = 1)),
@@ -180,7 +179,7 @@ class InMemoryBackendStoreTest {
         }
         first.write { replaceRatings(ratings, calculatedAt) }
 
-        val second = InMemoryBackendStore(file, Dispatchers.Unconfined)
+        val second = InMemoryBackendStore(storage, Dispatchers.Unconfined)
 
         second.read {
             assertEquals(
@@ -205,7 +204,7 @@ class InMemoryBackendStoreTest {
     @Test
     fun `deals since a moment include that moment, and artists of every label are listed`() =
         runTest {
-            val store = InMemoryBackendStore(snapshotFile = null)
+            val store = InMemoryBackendStore(snapshotStorage = null)
             store.write {
                 saveArtist(artist("artist-1", "label-1"))
                 saveArtist(artist("artist-2", "label-2"))
@@ -228,7 +227,7 @@ class InMemoryBackendStoreTest {
 
     @Test
     fun `concurrent writes do not lose updates`() = runTest {
-        val store = InMemoryBackendStore(snapshotFile = null)
+        val store = InMemoryBackendStore(snapshotStorage = null)
         store.write { saveLabel(label(budget = 0)) }
 
         withContext(Dispatchers.Default) {
@@ -254,6 +253,9 @@ class InMemoryBackendStoreTest {
             rating(RatingType.NET_WORTH, "label-1", position = 1, positionChange = 0),
             rating(RatingType.ACTIVITY, "label-1", position = 1, isTopCandidate = false),
         )
+
+    private fun snapshotWith(content: String): FileSnapshotStorage =
+        FileSnapshotStorage(folder.file("store.json")).also { it.write(content) }
 
     private fun rating(
         type: RatingType,

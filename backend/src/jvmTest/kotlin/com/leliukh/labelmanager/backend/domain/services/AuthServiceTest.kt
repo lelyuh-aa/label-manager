@@ -22,7 +22,7 @@ import kotlinx.coroutines.test.runTest
 class AuthServiceTest {
 
     private val clock = TestClock()
-    private val store = InMemoryBackendStore(snapshotFile = null)
+    private val store = InMemoryBackendStore(snapshotStorage = null)
     private val config = BackendConfig(passwordHashIterations = 1_000)
     private val tokens = TokenService(config, clock, CryptographyKotlinCrypto())
     private val random = Random(7)
@@ -31,7 +31,8 @@ class AuthServiceTest {
             store = store,
             clock = clock,
             config = config,
-            passwordHasher = PasswordHasher(config.passwordHashIterations, CryptographyKotlinCrypto()),
+            passwordHasher =
+                PasswordHasher(config.passwordHashIterations, CryptographyKotlinCrypto()),
             tokenService = tokens,
             labelGenerator = LabelGenerator(random, IdGenerator(random)),
             idGenerator = IdGenerator(random),

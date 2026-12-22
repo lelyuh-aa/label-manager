@@ -40,7 +40,7 @@ class ListingPriceApiTest {
         )
     private val backend =
         LabelBackendFactory.create(
-            store = InMemoryBackendStore(snapshotFile = null),
+            store = InMemoryBackendStore(snapshotStorage = null),
             clock = clock,
             random = Random(5),
             config = config,

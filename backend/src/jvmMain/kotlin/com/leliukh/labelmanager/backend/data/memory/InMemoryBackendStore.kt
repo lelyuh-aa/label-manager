@@ -13,7 +13,6 @@ import com.leliukh.labelmanager.backend.domain.models.Favorite
 import com.leliukh.labelmanager.backend.domain.models.LabelRating
 import com.leliukh.labelmanager.backend.domain.models.RatingType
 import com.leliukh.labelmanager.backend.domain.models.User
-import java.io.File
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -23,20 +22,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /**
- * [BackendStore] that keeps the state in memory and, when a file is given, mirrors it to a JSON
- * snapshot after every write.
+ * [BackendStore] that keeps the state in memory and, when a [SnapshotStorage] is given, mirrors it
+ * to a JSON snapshot after every write.
  *
  * Transactions are serialised by a mutex. A write works on a copy of the state, which replaces the
  * current one only after the block returns and the snapshot is written, so a throwing block or a
- * failed disk write leaves the state untouched. The snapshot is written to a temporary file and
- * renamed over the old one, so a crash never leaves a half-written file. The state is loaded lazily
- * on the first access; an unreadable snapshot is discarded.
+ * failed write leaves the state untouched. The state is loaded lazily on the first access; an
+ * unreadable snapshot is discarded.
  *
- * @param snapshotFile file to persist the state to; null keeps it in memory only
- * @param ioDispatcher dispatcher for file access
+ * @param snapshotStorage where to persist the state; null keeps it in memory only
+ * @param ioDispatcher dispatcher for the storage access
  */
 class InMemoryBackendStore(
-    private val snapshotFile: File?,
+    private val snapshotStorage: SnapshotStorage?,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : BackendStore {
 
@@ -50,7 +48,9 @@ class InMemoryBackendStore(
     override suspend fun <T> write(block: StoreWriter.() -> T): T = mutex.withLock {
         val working = loadedState().copy()
         val result = MemoryAccess(working).block()
-        snapshotFile?.let { file -> withContext(ioDispatcher) { writeSnapshot(file, working) } }
+        snapshotStorage?.let { storage ->
+            withContext(ioDispatcher) { storage.write(encode(working)) }
+        }
         state = working
         result
     }
@@ -58,30 +58,19 @@ class InMemoryBackendStore(
     private suspend fun loadedState(): MemoryState =
         state
             ?: withContext(ioDispatcher) {
-                    MemoryState.from(snapshotFile?.let(::readSnapshot) ?: StoreSnapshot())
+                    MemoryState.from(snapshotStorage?.let(::readSnapshot) ?: StoreSnapshot())
                 }
                 .also { state = it }
 
-    private fun readSnapshot(file: File): StoreSnapshot? = runCatching {
-        if (!file.exists()) return null
-        snapshotJson.decodeFromString(StoreSnapshot.serializer(), file.readText())
+    private fun readSnapshot(storage: SnapshotStorage): StoreSnapshot? = runCatching {
+        val content = storage.read() ?: return null
+        snapshotJson.decodeFromString(StoreSnapshot.serializer(), content)
     }
         .getOrNull()
         ?.takeIf { it.version == StoreSnapshot.CURRENT_VERSION }
 
-    private fun writeSnapshot(file: File, state: MemoryState) {
-        file.absoluteFile.parentFile?.mkdirs()
-        val temporary = File(file.absolutePath + ".tmp")
-        temporary.writeText(
-            snapshotJson.encodeToString(StoreSnapshot.serializer(), state.toSnapshot())
-        )
-        if (!temporary.renameTo(file)) {
-            file.delete()
-            check(temporary.renameTo(file)) {
-                "Cannot replace the snapshot at ${file.absolutePath}"
-            }
-        }
-    }
+    private fun encode(state: MemoryState): String =
+        snapshotJson.encodeToString(StoreSnapshot.serializer(), state.toSnapshot())
 
     private companion object {
         val snapshotJson = Json { ignoreUnknownKeys = true }

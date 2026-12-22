@@ -4,6 +4,7 @@ import android.content.Context
 import com.leliukh.labelmanager.backend.BackendConfig
 import com.leliukh.labelmanager.backend.LabelBackendFactory
 import com.leliukh.labelmanager.backend.api.LabelBackend
+import com.leliukh.labelmanager.backend.data.memory.FileSnapshotStorage
 import com.leliukh.labelmanager.core.network.data.ApiEndpoint
 import com.leliukh.labelmanager.core.network.data.createBackendEngine
 import dagger.Module
@@ -34,7 +35,8 @@ object MockEngineModule {
     @Singleton
     fun provideLabelBackend(@ApplicationContext context: Context): LabelBackend =
         LabelBackendFactory.inMemory(
-            snapshotFile = File(context.noBackupFilesDir, BACKEND_SNAPSHOT),
+            snapshotStorage =
+                FileSnapshotStorage(File(context.noBackupFilesDir, BACKEND_SNAPSHOT).absolutePath),
             config = BackendConfig(passwordHashIterations = ON_DEVICE_HASH_ITERATIONS),
         )
 

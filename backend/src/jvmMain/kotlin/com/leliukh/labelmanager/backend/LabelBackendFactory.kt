@@ -6,6 +6,7 @@ import com.leliukh.labelmanager.backend.api.endpoints.apiRouter
 import com.leliukh.labelmanager.backend.data.BackendStore
 import com.leliukh.labelmanager.backend.data.SignalingBackendStore
 import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
+import com.leliukh.labelmanager.backend.data.memory.SnapshotStorage
 import com.leliukh.labelmanager.backend.domain.ids.IdGenerator
 import com.leliukh.labelmanager.backend.domain.services.ActivityService
 import com.leliukh.labelmanager.backend.domain.services.AuthService
@@ -22,7 +23,6 @@ import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
 import com.leliukh.labelmanager.backend.simulation.RivalLabelsSeeder
 import com.leliukh.labelmanager.backend.simulation.RivalMarketSimulator
-import java.io.File
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlinx.datetime.toLocalDateTime
@@ -32,9 +32,9 @@ object LabelBackendFactory {
 
     /**
      * In-process backend for the app's mock flavor. The state survives restarts when a snapshot
-     * file is given. Nothing is read from disk until the first request.
+     * storage is given. Nothing is read from it until the first request.
      *
-     * @param snapshotFile where to persist the state; null keeps it in memory only
+     * @param snapshotStorage where to persist the state; null keeps it in memory only
      * @param clock source of the current time
      * @param random source of randomness for generated data and value increases
      * @param config tunable settings
@@ -42,12 +42,12 @@ object LabelBackendFactory {
      * @return the backend
      */
     fun inMemory(
-        snapshotFile: File?,
+        snapshotStorage: SnapshotStorage?,
         clock: Clock = Clock.System,
         random: Random = Random.Default,
         config: BackendConfig = BackendConfig(),
         crypto: Crypto = CryptographyKotlinCrypto(),
-    ): LabelBackend = create(InMemoryBackendStore(snapshotFile), clock, random, config, crypto)
+    ): LabelBackend = create(InMemoryBackendStore(snapshotStorage), clock, random, config, crypto)
 
     /**
      * Backend over any [BackendStore], e.g. a database on the server.
