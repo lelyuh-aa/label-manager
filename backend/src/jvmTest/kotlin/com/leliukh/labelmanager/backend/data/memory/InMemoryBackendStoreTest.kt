@@ -8,6 +8,10 @@ import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.LabelRating
 import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.domain.models.RatingType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -17,11 +21,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
-import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class InMemoryBackendStoreTest {

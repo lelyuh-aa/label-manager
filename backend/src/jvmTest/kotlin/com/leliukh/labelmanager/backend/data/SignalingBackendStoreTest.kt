@@ -4,15 +4,15 @@ import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
 import com.leliukh.labelmanager.backend.domain.models.ActivityEvent
 import com.leliukh.labelmanager.backend.domain.models.ActivityType
 import com.leliukh.labelmanager.backend.domain.models.Genre
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignalingBackendStoreTest {

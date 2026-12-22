@@ -8,11 +8,11 @@ import com.leliukh.labelmanager.backend.testing.race
 import com.leliukh.labelmanager.backend.testing.raceAll
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Duration.Companion.minutes
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.test.Test
 
 /**
  * Price changes racing purchases, withdrawals and each other. Every test starts the operations at

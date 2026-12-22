@@ -8,9 +8,9 @@ import com.leliukh.labelmanager.contract.dto.auth.RegisterRequestDto
 import com.leliukh.labelmanager.contract.dto.error.ErrorDto
 import com.leliukh.labelmanager.contract.routes.ApiRoutes
 import com.leliukh.labelmanager.contract.serialization.ApiJson
+import kotlin.test.assertEquals
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationStrategy
-import org.junit.Assert.assertEquals
 
 /**
  * Sends requests to a [LabelBackend] the way an HTTP client would.
@@ -79,7 +79,7 @@ class TestApiClient(private val backend: LabelBackend) {
  * @return the decoded body
  */
 fun <T> ApiResponse.decode(deserializer: DeserializationStrategy<T>, status: Int = 200): T {
-    assertEquals("Unexpected status, body: $body", status, this.status)
+    assertEquals(status, this.status, "Unexpected status, body: $body")
     return ApiJson.decodeFromString(deserializer, requireNotNull(body))
 }
 

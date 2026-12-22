@@ -5,15 +5,15 @@ import com.leliukh.labelmanager.backend.domain.models.ActivityType
 import com.leliukh.labelmanager.backend.domain.models.ActivityView
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
 import com.leliukh.labelmanager.backend.testing.expectFailure
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /** Changing the asking price of an open listing, and buying a listing whose price changed. */
 class ListingPriceTest {

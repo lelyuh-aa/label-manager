@@ -22,12 +22,12 @@ import com.leliukh.labelmanager.contract.dto.market.PurchaseRequestDto
 import com.leliukh.labelmanager.contract.dto.market.PurchaseResultDto
 import com.leliukh.labelmanager.contract.routes.ApiRoutes
 import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /** Changing a listing's price and buying a repriced listing, end to end through the API. */
 class ListingPriceApiTest {

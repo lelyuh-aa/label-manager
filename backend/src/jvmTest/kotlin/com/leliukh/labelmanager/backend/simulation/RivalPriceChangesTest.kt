@@ -6,15 +6,15 @@ import com.leliukh.labelmanager.backend.domain.models.ActivityEvent
 import com.leliukh.labelmanager.backend.domain.models.ActivityType
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
 import com.leliukh.labelmanager.backend.testing.race
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /** Rival labels changing the prices of their listings, as the simulation runs. */
 class RivalPriceChangesTest {

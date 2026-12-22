@@ -9,14 +9,14 @@ import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
 import com.leliukh.labelmanager.backend.testing.TestClock
 import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Test
 
 class AuthServiceTest {
 

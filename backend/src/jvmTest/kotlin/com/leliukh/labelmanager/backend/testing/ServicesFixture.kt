@@ -20,7 +20,7 @@ import com.leliukh.labelmanager.backend.simulation.RivalLabelsSeeder
 import com.leliukh.labelmanager.backend.simulation.RivalMarketSimulator
 import kotlin.random.Random
 import kotlinx.datetime.TimeZone
-import org.junit.Assert.fail
+import kotlin.test.fail
 
 /**
  * Every domain service wired to one in-memory store, a test clock and a seeded random.

@@ -3,11 +3,11 @@ package com.leliukh.labelmanager.backend.domain.services
 import com.leliukh.labelmanager.backend.domain.errors.DomainException
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
 import com.leliukh.labelmanager.backend.testing.expectFailure
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class LabelAndArtistServiceTest {
 

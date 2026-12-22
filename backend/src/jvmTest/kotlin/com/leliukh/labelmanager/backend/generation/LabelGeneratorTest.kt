@@ -5,12 +5,12 @@ import com.leliukh.labelmanager.backend.domain.models.Genre
 import com.leliukh.labelmanager.backend.domain.rules.GameRules
 import com.leliukh.labelmanager.contract.dto.reference.Countries
 import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class LabelGeneratorTest {
 
@@ -82,7 +82,7 @@ class LabelGeneratorTest {
     @Test
     fun `every catalog country is accepted by the API`() {
         NameCatalog.countries.forEach {
-            assertNotNull(it.countryCode, Countries.find(it.countryCode))
+            assertNotNull(Countries.find(it.countryCode), it.countryCode)
         }
     }
 

@@ -3,10 +3,10 @@ package com.leliukh.labelmanager.backend.domain.rules
 import com.leliukh.labelmanager.backend.domain.ids.IdGenerator
 import com.leliukh.labelmanager.backend.domain.models.Genre
 import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class GameRulesTest {
 

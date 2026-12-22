@@ -3,12 +3,12 @@ package com.leliukh.labelmanager.backend.domain.services
 import com.leliukh.labelmanager.backend.domain.models.ActivityType
 import com.leliukh.labelmanager.backend.domain.models.ActivityView
 import com.leliukh.labelmanager.backend.testing.ServicesFixture
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /** Events about artists in a label's favorites. */
 class FavoriteActivityTest {

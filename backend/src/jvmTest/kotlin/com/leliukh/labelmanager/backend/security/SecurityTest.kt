@@ -4,13 +4,13 @@ import com.leliukh.labelmanager.backend.BackendConfig
 import com.leliukh.labelmanager.backend.domain.errors.DomainException
 import com.leliukh.labelmanager.backend.testing.TestClock
 import kotlin.io.encoding.Base64
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class SecurityTest {
 
@@ -53,7 +53,7 @@ class SecurityTest {
         assertEquals(clock.now + 15.minutes, token.expiresAt)
 
         clock.advanceBy(15.minutes)
-        assertThrows(DomainException.Unauthorized::class.java) {
+        assertFailsWith<DomainException.Unauthorized> {
             tokens.verifyAccessToken(token.token)
         }
     }
@@ -76,7 +76,7 @@ class SecurityTest {
                 "garbage",
             )
             .forEach {
-                assertThrows(DomainException.Unauthorized::class.java) {
+                assertFailsWith<DomainException.Unauthorized> {
                     tokens.verifyAccessToken(it)
                 }
             }
