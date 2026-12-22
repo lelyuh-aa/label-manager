@@ -8,6 +8,13 @@ kotlin {
         commonMain.dependencies {
             api(project(":contract"))
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.cryptography.core)
+        }
+        jvmMain.dependencies {
+            implementation(libs.cryptography.provider.jdk)
+        }
+        iosMain.dependencies {
+            implementation(libs.cryptography.provider.apple)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

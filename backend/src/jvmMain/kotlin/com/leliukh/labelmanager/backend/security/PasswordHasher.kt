@@ -1,9 +1,5 @@
 package com.leliukh.labelmanager.backend.security
 
-import java.security.MessageDigest
-import java.security.SecureRandom
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 import kotlin.io.encoding.Base64
 
 /**
@@ -14,11 +10,11 @@ import kotlin.io.encoding.Base64
  * supported platform has.
  *
  * @param iterations PBKDF2 iterations for new hashes
- * @param secureRandom source of salts
+ * @param crypto the PBKDF2 implementation and the source of salts
  */
 class PasswordHasher(
     private val iterations: Int,
-    private val secureRandom: SecureRandom = SecureRandom(),
+    private val crypto: Crypto,
 ) {
 
     /**
@@ -26,7 +22,7 @@ class PasswordHasher(
      * @return the encoded hash to store
      */
     fun hash(password: String): String {
-        val salt = ByteArray(SALT_BYTES).also(secureRandom::nextBytes)
+        val salt = crypto.randomBytes(SALT_BYTES)
         val hash = derive(password, salt, iterations)
         return listOf(
                 ALGORITHM_NAME,
@@ -49,20 +45,17 @@ class PasswordHasher(
         val iterations = parts[1].toIntOrNull() ?: return false
         val salt = runCatching { Base64.decode(parts[2]) }.getOrNull() ?: return false
         val expected = runCatching { Base64.decode(parts[3]) }.getOrNull() ?: return false
-        return MessageDigest.isEqual(expected, derive(password, salt, iterations))
+        return constantTimeEquals(expected, derive(password, salt, iterations))
     }
 
-    private fun derive(password: String, salt: ByteArray, iterations: Int): ByteArray {
-        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, KEY_BITS)
-        return SecretKeyFactory.getInstance(KEY_FACTORY).generateSecret(spec).encoded
-    }
+    private fun derive(password: String, salt: ByteArray, iterations: Int): ByteArray =
+        crypto.pbkdf2HmacSha256(password.encodeToByteArray(), salt, iterations, KEY_BYTES)
 
     private companion object {
-        const val KEY_FACTORY = "PBKDF2WithHmacSHA256"
         const val ALGORITHM_NAME = "pbkdf2-sha256"
         const val SEPARATOR = "$"
         const val PARTS = 4
         const val SALT_BYTES = 16
-        const val KEY_BITS = 256
+        const val KEY_BYTES = 32
     }
 }

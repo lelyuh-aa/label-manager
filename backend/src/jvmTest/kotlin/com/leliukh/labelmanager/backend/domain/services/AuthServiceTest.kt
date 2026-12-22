@@ -5,6 +5,7 @@ import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
 import com.leliukh.labelmanager.backend.domain.errors.DomainException
 import com.leliukh.labelmanager.backend.domain.ids.IdGenerator
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
+import com.leliukh.labelmanager.backend.security.CryptographyKotlinCrypto
 import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
 import com.leliukh.labelmanager.backend.testing.TestClock
@@ -23,14 +24,14 @@ class AuthServiceTest {
     private val clock = TestClock()
     private val store = InMemoryBackendStore(snapshotFile = null)
     private val config = BackendConfig(passwordHashIterations = 1_000)
-    private val tokens = TokenService(config, clock)
+    private val tokens = TokenService(config, clock, CryptographyKotlinCrypto())
     private val random = Random(7)
     private val auth =
         AuthService(
             store = store,
             clock = clock,
             config = config,
-            passwordHasher = PasswordHasher(config.passwordHashIterations),
+            passwordHasher = PasswordHasher(config.passwordHashIterations, CryptographyKotlinCrypto()),
             tokenService = tokens,
             labelGenerator = LabelGenerator(random, IdGenerator(random)),
             idGenerator = IdGenerator(random),

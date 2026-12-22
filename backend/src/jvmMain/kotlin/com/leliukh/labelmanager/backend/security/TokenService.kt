@@ -3,10 +3,6 @@ package com.leliukh.labelmanager.backend.security
 import com.leliukh.labelmanager.backend.BackendConfig
 import com.leliukh.labelmanager.backend.domain.errors.DomainException
 import com.leliukh.labelmanager.backend.domain.models.RefreshToken
-import java.security.MessageDigest
-import java.security.SecureRandom
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -62,15 +58,15 @@ data class IssuedRefreshToken(
  *
  * @param config token secret and lifetimes
  * @param clock source of the current time
- * @param secureRandom source of refresh tokens
+ * @param crypto signs access tokens, hashes refresh tokens and generates them
  */
 class TokenService(
     private val config: BackendConfig,
     private val clock: Clock,
-    private val secureRandom: SecureRandom = SecureRandom(),
+    private val crypto: Crypto,
 ) {
 
-    private val key = SecretKeySpec(config.tokenSecret.encodeToByteArray(), HMAC_ALGORITHM)
+    private val key = config.tokenSecret.encodeToByteArray()
     private val encodedHeader = base64Url.encode(HEADER.encodeToByteArray())
 
     /**
@@ -102,7 +98,7 @@ class TokenService(
         if (parts.size != JWT_PARTS || parts[0] != encodedHeader) throw invalidToken()
         val signingInput = parts[0] + "." + parts[1]
         val expectedSignature = sign(signingInput).encodeToByteArray()
-        if (!MessageDigest.isEqual(expectedSignature, parts[2].encodeToByteArray())) {
+        if (!constantTimeEquals(expectedSignature, parts[2].encodeToByteArray())) {
             throw invalidToken()
         }
         val payload =
@@ -127,7 +123,7 @@ class TokenService(
      * @return a new refresh token valid for [BackendConfig.refreshTokenTtl]
      */
     fun issueRefreshToken(userId: String): IssuedRefreshToken {
-        val token = base64Url.encode(ByteArray(REFRESH_TOKEN_BYTES).also(secureRandom::nextBytes))
+        val token = base64Url.encode(crypto.randomBytes(REFRESH_TOKEN_BYTES))
         val record =
             RefreshToken(
                 tokenHash = hashRefreshToken(token),
@@ -142,11 +138,10 @@ class TokenService(
      * @return its SHA-256 hash in hex, the key it is stored under
      */
     fun hashRefreshToken(token: String): String =
-        MessageDigest.getInstance(SHA_256).digest(token.encodeToByteArray()).toHexString()
+        crypto.sha256(token.encodeToByteArray()).toHexString()
 
     private fun sign(signingInput: String): String {
-        val mac = Mac.getInstance(HMAC_ALGORITHM).apply { init(key) }
-        return base64Url.encode(mac.doFinal(signingInput.encodeToByteArray()))
+        return base64Url.encode(crypto.hmacSha256(key, signingInput.encodeToByteArray()))
     }
 
     private fun JsonObject.string(name: String): String? =
@@ -155,8 +150,6 @@ class TokenService(
     private fun invalidToken() = DomainException.Unauthorized("The access token is invalid")
 
     private companion object {
-        const val HMAC_ALGORITHM = "HmacSHA256"
-        const val SHA_256 = "SHA-256"
         const val HEADER = """{"alg":"HS256","typ":"JWT"}"""
         const val CLAIM_SUBJECT = "sub"
         const val CLAIM_LABEL = "tid"

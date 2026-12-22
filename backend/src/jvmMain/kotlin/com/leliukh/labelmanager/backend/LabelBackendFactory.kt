@@ -16,6 +16,8 @@ import com.leliukh.labelmanager.backend.domain.services.DealExecutor
 import com.leliukh.labelmanager.backend.domain.services.FavoritesService
 import com.leliukh.labelmanager.backend.domain.services.RatingsService
 import com.leliukh.labelmanager.backend.generation.LabelGenerator
+import com.leliukh.labelmanager.backend.security.Crypto
+import com.leliukh.labelmanager.backend.security.CryptographyKotlinCrypto
 import com.leliukh.labelmanager.backend.security.PasswordHasher
 import com.leliukh.labelmanager.backend.security.TokenService
 import com.leliukh.labelmanager.backend.simulation.RivalLabelsSeeder
@@ -36,6 +38,7 @@ object LabelBackendFactory {
      * @param clock source of the current time
      * @param random source of randomness for generated data and value increases
      * @param config tunable settings
+     * @param crypto password hashing, token signing and secure random bytes
      * @return the backend
      */
     fun inMemory(
@@ -43,7 +46,8 @@ object LabelBackendFactory {
         clock: Clock = Clock.System,
         random: Random = Random.Default,
         config: BackendConfig = BackendConfig(),
-    ): LabelBackend = create(InMemoryBackendStore(snapshotFile), clock, random, config)
+        crypto: Crypto = CryptographyKotlinCrypto(),
+    ): LabelBackend = create(InMemoryBackendStore(snapshotFile), clock, random, config, crypto)
 
     /**
      * Backend over any [BackendStore], e.g. a database on the server.
@@ -52,6 +56,7 @@ object LabelBackendFactory {
      * @param clock source of the current time
      * @param random source of randomness for generated data and value increases
      * @param config tunable settings
+     * @param crypto password hashing, token signing and secure random bytes
      * @return the backend
      */
     fun create(
@@ -59,6 +64,7 @@ object LabelBackendFactory {
         clock: Clock = Clock.System,
         random: Random = Random.Default,
         config: BackendConfig = BackendConfig(),
+        crypto: Crypto = CryptographyKotlinCrypto(),
     ): LabelBackend {
         val signalingStore = SignalingBackendStore(store)
         val idGenerator = IdGenerator(random)
@@ -69,8 +75,8 @@ object LabelBackendFactory {
                 store = signalingStore,
                 clock = clock,
                 config = config,
-                passwordHasher = PasswordHasher(config.passwordHashIterations),
-                tokenService = TokenService(config, clock),
+                passwordHasher = PasswordHasher(config.passwordHashIterations, crypto),
+                tokenService = TokenService(config, clock, crypto),
                 labelGenerator = labelGenerator,
                 idGenerator = idGenerator,
             )

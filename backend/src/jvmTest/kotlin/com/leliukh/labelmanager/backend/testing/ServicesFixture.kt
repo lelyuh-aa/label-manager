@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.backend.testing
 
+import com.leliukh.labelmanager.backend.security.CryptographyKotlinCrypto
 import com.leliukh.labelmanager.backend.BackendConfig
 import com.leliukh.labelmanager.backend.SimulationConfig
 import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
@@ -40,8 +41,8 @@ class ServicesFixture(seed: Int = 11) {
             store = store,
             clock = clock,
             config = config,
-            passwordHasher = PasswordHasher(config.passwordHashIterations),
-            tokenService = TokenService(config, clock),
+            passwordHasher = PasswordHasher(config.passwordHashIterations, CryptographyKotlinCrypto()),
+            tokenService = TokenService(config, clock, CryptographyKotlinCrypto()),
             labelGenerator = LabelGenerator(random, idGenerator),
             idGenerator = idGenerator,
         )
