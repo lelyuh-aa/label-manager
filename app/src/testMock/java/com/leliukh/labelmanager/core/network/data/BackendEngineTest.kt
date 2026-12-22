@@ -72,7 +72,7 @@ class BackendEngineTest {
 
     private fun client(sessions: SessionRepository) = createApiClient(
         engine = createBackendEngine(
-            backend = LabelBackendFactory.inMemory(snapshotFile = null, random = Random(7)),
+            backend = LabelBackendFactory.inMemory(snapshotStorage = null, random = Random(7)),
             latencyMs = 0L..0L,
         ),
         endpoint = ApiEndpoint("http://label-manager.mock/"),
