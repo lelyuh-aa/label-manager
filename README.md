@@ -145,13 +145,13 @@ The targets each module has once the migration is done:
 
 An Android target in `:contract` or `:backend` would build nearly the same bytecode as the JVM one a
 second time. It is added only if one of them ever needs the Android SDK. Until then the compiler does
-not check that their JVM code works on every Android version the app supports (API 24 and newer), so
+not check that their JVM code works on every Android version the app supports (API 26 and newer), so
 Java APIs used there have to be chosen with that in mind.
 
 ### The app
 
 - **Stack**: Kotlin, Jetpack Compose, Navigation 3, Hilt, Ktor client (HTTP and WebSocket) with
-  kotlinx.serialization, Room, Paging 3, DataStore with Tink encryption, WorkManager; min SDK 24.
+  kotlinx.serialization, Room, Paging 3, DataStore with Tink encryption, WorkManager; min SDK 26.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
   with Hilt modules in `di/`.

@@ -35,7 +35,7 @@ transport.
 | Module | What it holds |
 | --- | --- |
 | `:contract` | Request and response DTOs, `ApiRoutes`, `ApiQuery`, `ErrorCodeDto`, `ApiJson`, `ContractLimits`, `Countries`. Shared by every party; Kotlin Multiplatform, for the JVM and iOS. |
-| `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` answers every request; `newActivity` tells which labels got activity events. Runs on the JVM and on Android API 24+. |
+| `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` answers every request; `newActivity` tells which labels got activity events. Runs on the JVM and on Android API 26+. |
 | `:server` | A thin Ktor application that forwards every `/api` request to `LabelBackend`, plus the WebSocket for live activity, SQLite storage, CORS, logging and the API docs. |
 
 Inside `:backend`:

@@ -3,8 +3,6 @@ package com.leliukh.labelmanager.backend.security
 import com.leliukh.labelmanager.backend.BackendConfig
 import com.leliukh.labelmanager.backend.domain.errors.DomainException
 import com.leliukh.labelmanager.backend.testing.TestClock
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Assert.assertEquals
@@ -29,23 +27,17 @@ class SecurityTest {
     }
 
     @Test
-    fun `a SHA-1 hash from an older device still verifies`() {
-        val salt = ByteArray(16) { it.toByte() }
-        val spec = PBEKeySpec("secret-pass".toCharArray(), salt, 500, 256)
-        val derived =
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
-        val encoded = "pbkdf2-sha1$500$${Base64.encode(salt)}$${Base64.encode(derived)}"
-
-        assertTrue(PasswordHasher(iterations = 1_000).verify("secret-pass", encoded))
-    }
-
-    @Test
     fun `malformed hashes never verify`() {
         val hasher = PasswordHasher(iterations = 1_000)
 
-        listOf("", "plain", "pbkdf2-md5\$1\$AA\$AA", "pbkdf2-sha256\$x\$AA\$AA").forEach {
-            assertFalse(hasher.verify("anything", it))
-        }
+        listOf(
+                "",
+                "plain",
+                "pbkdf2-md5\$1\$AA\$AA",
+                "pbkdf2-sha1\$1000\$AA\$AA",
+                "pbkdf2-sha256\$x\$AA\$AA",
+            )
+            .forEach { assertFalse(hasher.verify("anything", it)) }
     }
 
     @Test
