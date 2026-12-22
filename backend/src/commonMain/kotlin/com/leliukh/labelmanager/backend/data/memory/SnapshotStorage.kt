@@ -4,10 +4,10 @@ package com.leliukh.labelmanager.backend.data.memory
  * Where an [InMemoryBackendStore] keeps its snapshot between runs. Functions block, because the
  * store calls them on its IO dispatcher.
  */
-interface SnapshotStorage {
+public interface SnapshotStorage {
 
     /** @return the stored snapshot, or null when none has been written yet */
-    fun read(): String?
+    public fun read(): String?
 
     /**
      * Replaces the stored snapshot. A failed or interrupted write must leave the previous snapshot
@@ -15,5 +15,5 @@ interface SnapshotStorage {
      *
      * @param content the whole snapshot
      */
-    fun write(content: String)
+    public fun write(content: String)
 }

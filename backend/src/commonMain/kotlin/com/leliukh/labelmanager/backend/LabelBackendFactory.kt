@@ -28,7 +28,7 @@ import kotlin.time.Clock
 import kotlinx.datetime.toLocalDateTime
 
 /** Builds a ready-to-use [LabelBackend]. */
-object LabelBackendFactory {
+public object LabelBackendFactory {
 
     /**
      * In-process backend for the app's mock flavor. The state survives restarts when a snapshot
@@ -41,7 +41,7 @@ object LabelBackendFactory {
      * @param crypto password hashing, token signing and secure random bytes
      * @return the backend
      */
-    fun inMemory(
+    public fun inMemory(
         snapshotStorage: SnapshotStorage?,
         clock: Clock = Clock.System,
         random: Random = Random.Default,
@@ -59,7 +59,7 @@ object LabelBackendFactory {
      * @param crypto password hashing, token signing and secure random bytes
      * @return the backend
      */
-    fun create(
+    public fun create(
         store: BackendStore,
         clock: Clock = Clock.System,
         random: Random = Random.Default,

@@ -23,7 +23,7 @@ import kotlinx.datetime.toLocalDateTime
  * @property accessTokenExpiresAt moment the access token stops being accepted
  * @property refreshToken token that exchanges for the next pair
  */
-data class Session(
+internal data class Session(
     val user: User,
     val accessToken: String,
     val accessTokenExpiresAt: Instant,
@@ -43,7 +43,7 @@ data class Session(
  * @param labelGenerator creates the new account's label
  * @param idGenerator source of account ids
  */
-class AuthService(
+internal class AuthService(
     private val store: BackendStore,
     private val clock: Clock,
     private val config: BackendConfig,

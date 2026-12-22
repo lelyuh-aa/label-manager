@@ -25,7 +25,7 @@ import kotlinx.datetime.toLocalDateTime
  * @param executor applies the market rules to the past deals and listings
  * @param timeZone time zone that defines "today" for artist ages
  */
-class RivalLabelsSeeder(
+internal class RivalLabelsSeeder(
     private val config: SimulationConfig,
     private val random: Random,
     private val labelGenerator: LabelGenerator,

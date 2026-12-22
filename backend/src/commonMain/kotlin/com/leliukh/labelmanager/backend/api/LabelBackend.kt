@@ -31,20 +31,20 @@ import kotlinx.coroutines.flow.SharedFlow
  * @param ratings the ratings of all labels
  * @property newActivity ids of the labels that got activity events, sent once the events can be read
  */
-class LabelBackend
+public class LabelBackend
 internal constructor(
     private val router: Router,
     private val authenticator: suspend (String) -> AccessClaims,
     private val simulator: RivalMarketSimulator,
     private val ratings: RatingsService,
-    val newActivity: SharedFlow<Set<String>>,
+    public val newActivity: SharedFlow<Set<String>>,
 ) {
 
     /**
      * Runs the rival labels simulation up to now, creating the rival labels on the first call. A
      * server calls it on a timer; requests call it on their own.
      */
-    suspend fun advanceSimulation() {
+    public suspend fun advanceSimulation() {
         simulator.catchUp()
     }
 
@@ -52,7 +52,7 @@ internal constructor(
      * Calculates the ratings again when they are due. A server calls it on a timer, so a reader
      * rarely has to wait for the calculation.
      */
-    suspend fun refreshRatings() {
+    public suspend fun refreshRatings() {
         ratings.refresh()
     }
 
@@ -63,7 +63,9 @@ internal constructor(
      * @param request the HTTP request that wants to connect
      * @return who may connect, or the error to answer with
      */
-    suspend fun authorizeLive(request: ApiRequest): LiveAccess = runSuspendCatching<LiveAccess> {
+    public suspend fun authorizeLive(
+        request: ApiRequest,
+    ): LiveAccess = runSuspendCatching<LiveAccess> {
         LiveAccess.Granted(CallContext(request, emptyMap(), authenticator).claims())
     }
         .getOrElse { LiveAccess.Denied(it.toErrorResponse()) }
@@ -72,7 +74,7 @@ internal constructor(
      * @param request the HTTP request
      * @return the HTTP response
      */
-    suspend fun handle(request: ApiRequest): ApiResponse = runSuspendCatching {
+    public suspend fun handle(request: ApiRequest): ApiResponse = runSuspendCatching {
         simulator.catchUp()
         when (val match = router.find(request.method, request.path)) {
             is RouteMatch.Found ->

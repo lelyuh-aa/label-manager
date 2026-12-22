@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
  * @property simulatedUntil the moment the rival labels simulation has been run up to
  */
 @Serializable
-data class StoreSnapshot(
+internal data class StoreSnapshot(
     val version: Int = CURRENT_VERSION,
     val users: List<User> = emptyList(),
     val labels: List<Label> = emptyList(),

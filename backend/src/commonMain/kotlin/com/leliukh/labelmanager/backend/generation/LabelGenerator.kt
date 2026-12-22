@@ -13,7 +13,7 @@ import kotlinx.datetime.LocalDate
  * @property label the label
  * @property artists the roster of [GameRules.ROSTER_SIZE] artists
  */
-data class GeneratedLabel(
+internal data class GeneratedLabel(
     val label: Label,
     val artists: List<Artist>,
 )
@@ -24,7 +24,7 @@ data class GeneratedLabel(
  * @param random source of randomness
  * @param idGenerator source of label and artist ids
  */
-class LabelGenerator(
+internal class LabelGenerator(
     private val random: Random,
     private val idGenerator: IdGenerator,
 ) {

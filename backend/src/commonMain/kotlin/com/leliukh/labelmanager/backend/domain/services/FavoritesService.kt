@@ -15,7 +15,7 @@ import kotlin.time.Clock
  * @param store persistent state
  * @param clock source of the current time
  */
-class FavoritesService(
+internal class FavoritesService(
     private val store: BackendStore,
     private val clock: Clock,
 ) {
@@ -54,7 +54,11 @@ class FavoritesService(
      * @param limit page size
      * @return the caller's favorites, most recently added first
      */
-    suspend fun page(callerLabelId: String, cursor: String?, limit: Int): Page<FavoriteView> =
+    suspend fun page(
+        callerLabelId: String,
+        cursor: String?,
+        limit: Int,
+    ): Page<FavoriteView> =
         store.read {
             val page =
                 favoritesOfLabel(callerLabelId)

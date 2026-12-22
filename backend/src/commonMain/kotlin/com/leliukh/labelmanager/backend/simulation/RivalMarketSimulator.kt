@@ -35,7 +35,7 @@ import kotlin.time.Instant
  * @param seeder creates the rival labels on the first run
  * @param config tick length, catch-up limit, interest delay and chances
  */
-class RivalMarketSimulator(
+internal class RivalMarketSimulator(
     private val store: BackendStore,
     private val clock: Clock,
     private val random: Random,

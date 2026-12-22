@@ -6,10 +6,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearsUntil
 
 /** The rules of the game: how a label starts and how artists are valued. */
-object GameRules {
+internal object GameRules {
 
     /** Artists a new label signs per genre: four of each. */
-    val ROSTER_COMPOSITION: Map<Genre, Int> = Genre.entries.associateWith { ARTISTS_PER_GENRE }
+    val ROSTER_COMPOSITION: Map<Genre, Int> =
+        Genre.entries.associateWith { ARTISTS_PER_GENRE }
 
     val ROSTER_SIZE: Int = ROSTER_COMPOSITION.values.sum()
 

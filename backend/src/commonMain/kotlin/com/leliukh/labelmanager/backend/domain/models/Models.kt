@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /** Playing genre of a [Artist]. */
 @Serializable
-enum class Genre {
+public enum class Genre {
     POP,
     ROCK,
     HIP_HOP,
@@ -24,7 +24,7 @@ enum class Genre {
  * @property createdAt moment of registration
  */
 @Serializable
-data class User(
+public data class User(
     val id: String,
     val email: String,
     val passwordHash: String,
@@ -42,7 +42,7 @@ data class User(
  * @property ownerUserId id of the owning account; null for a rival label
  */
 @Serializable
-data class Label(
+public data class Label(
     val id: String,
     val name: String,
     val countryCode: String,
@@ -69,7 +69,7 @@ data class Label(
  * @property hits hits scored in the artist's career
  */
 @Serializable
-data class Artist(
+public data class Artist(
     val id: String,
     val labelId: String,
     val firstName: String,
@@ -101,7 +101,7 @@ data class Artist(
  * @property priceChangeableAt earliest moment the seller may change the price again
  */
 @Serializable
-data class Listing(
+public data class Listing(
     val id: String,
     val artistId: String,
     val sellerLabelId: String,
@@ -127,7 +127,7 @@ data class Listing(
  * @property signedAt moment of the deal
  */
 @Serializable
-data class Deal(
+public data class Deal(
     val id: String,
     val artistId: String,
     val artistName: String,
@@ -141,7 +141,7 @@ data class Deal(
 
 /** Kind of an [ActivityEvent], from the point of view of the label that receives it. */
 @Serializable
-enum class ActivityType {
+public enum class ActivityType {
     ARTIST_BOUGHT,
     ARTIST_SOLD,
     ARTIST_LISTED,
@@ -173,7 +173,7 @@ enum class ActivityType {
  * @property isRead whether the owner marked the event read
  */
 @Serializable
-data class ActivityEvent(
+public data class ActivityEvent(
     val id: String,
     val labelId: String,
     val type: ActivityType,
@@ -199,7 +199,7 @@ data class ActivityEvent(
  * @property addedAt moment the artist was added
  */
 @Serializable
-data class Favorite(
+public data class Favorite(
     val labelId: String,
     val artistId: String,
     val addedAt: Instant,
@@ -207,7 +207,7 @@ data class Favorite(
 
 /** What labels are compared by in a [LabelRating]. */
 @Serializable
-enum class RatingType {
+public enum class RatingType {
     OVERALL,
     NET_WORTH,
     TRADING_PROFIT,
@@ -227,7 +227,7 @@ enum class RatingType {
  *   for a label without deals in a rating that is about them
  */
 @Serializable
-data class LabelRating(
+public data class LabelRating(
     val type: RatingType,
     val labelId: String,
     val position: Int,
@@ -244,7 +244,7 @@ data class LabelRating(
  * @property expiresAt moment it stops being accepted
  */
 @Serializable
-data class RefreshToken(
+public data class RefreshToken(
     val tokenHash: String,
     val userId: String,
     val expiresAt: Instant,

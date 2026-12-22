@@ -21,7 +21,7 @@ import kotlinx.serialization.json.put
  * @property labelId id of the account's label
  * @property expiresAt moment the token stops being accepted
  */
-data class AccessClaims(
+public data class AccessClaims(
     val userId: String,
     val labelId: String,
     val expiresAt: Instant,
@@ -33,7 +33,7 @@ data class AccessClaims(
  * @property token the encoded token
  * @property expiresAt moment it stops being accepted
  */
-data class AccessToken(
+internal data class AccessToken(
     val token: String,
     val expiresAt: Instant,
 )
@@ -44,7 +44,7 @@ data class AccessToken(
  * @property token the plain token, never stored
  * @property record what the store keeps: the token's hash, owner and expiry
  */
-data class IssuedRefreshToken(
+internal data class IssuedRefreshToken(
     val token: String,
     val record: RefreshToken,
 )
@@ -60,7 +60,7 @@ data class IssuedRefreshToken(
  * @param clock source of the current time
  * @param crypto signs access tokens, hashes refresh tokens and generates them
  */
-class TokenService(
+internal class TokenService(
     private val config: BackendConfig,
     private val clock: Clock,
     private val crypto: Crypto,

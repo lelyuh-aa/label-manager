@@ -8,7 +8,7 @@ import kotlin.time.Instant
  * @property artist the artist
  * @property listing the open listing, if the artist is on the market
  */
-data class ArtistView(
+internal data class ArtistView(
     val artist: Artist,
     val listing: Listing?,
 )
@@ -19,7 +19,7 @@ data class ArtistView(
  * @property label the label
  * @property artists the roster
  */
-data class LabelView(
+internal data class LabelView(
     val label: Label,
     val artists: List<ArtistView>,
 ) {
@@ -36,7 +36,7 @@ data class LabelView(
  * @property from the selling label
  * @property to the buying label
  */
-data class DealView(
+internal data class DealView(
     val deal: Deal,
     val from: Label,
     val to: Label,
@@ -50,7 +50,7 @@ data class DealView(
  * @property deals the artist's deals, newest first
  * @property isFavorite whether the caller's label has the artist in its favorites
  */
-data class ArtistDetailsView(
+internal data class ArtistDetailsView(
     val artist: ArtistView,
     val label: Label,
     val deals: List<DealView>,
@@ -65,7 +65,7 @@ data class ArtistDetailsView(
  * @property seller the selling label
  * @property isFavorite whether the caller's label has the artist in its favorites
  */
-data class ListingView(
+internal data class ListingView(
     val listing: Listing,
     val artist: ArtistView,
     val seller: Label,
@@ -79,7 +79,7 @@ data class ListingView(
  * @property artist the artist and their open listing, if any
  * @property label the label that owns the artist now
  */
-data class FavoriteView(
+internal data class FavoriteView(
     val favorite: Favorite,
     val artist: ArtistView,
     val label: Label,
@@ -92,7 +92,7 @@ data class FavoriteView(
  * @property artist the bought artist with the new market value
  * @property budget the buyer's budget after paying
  */
-data class PurchaseView(
+internal data class PurchaseView(
     val deal: DealView,
     val artist: ArtistView,
     val budget: Long,
@@ -104,7 +104,7 @@ data class PurchaseView(
  * @property event the event
  * @property counterparty the other label of a deal
  */
-data class ActivityView(
+internal data class ActivityView(
     val event: ActivityEvent,
     val counterparty: Label?,
 )
@@ -115,7 +115,7 @@ data class ActivityView(
  * @property rating the place
  * @property label the rated label
  */
-data class RatingPlaceView(
+internal data class RatingPlaceView(
     val rating: LabelRating,
     val label: Label,
 )
@@ -126,7 +126,7 @@ data class RatingPlaceView(
  * @property top the best labels, best first
  * @property own the caller's label, also when it is in [top]; null for a caller who is not signed in
  */
-data class RatingView(
+internal data class RatingView(
     val top: List<RatingPlaceView>,
     val own: RatingPlaceView?,
 )
@@ -138,7 +138,7 @@ data class RatingView(
  * @property labelCount number of rated labels
  * @property ratings one entry per [RatingType]
  */
-data class RatingsView(
+internal data class RatingsView(
     val calculatedAt: Instant,
     val labelCount: Int,
     val ratings: Map<RatingType, RatingView>,
@@ -151,7 +151,7 @@ data class RatingsView(
  * @property nextCursor cursor of the next page; null on the last page
  * @property totalCount number of matching items across all pages
  */
-data class Page<T>(
+internal data class Page<T>(
     val items: List<T>,
     val nextCursor: String?,
     val totalCount: Int,
@@ -163,7 +163,7 @@ data class Page<T>(
  * @property page the events
  * @property unreadCount number of unread events across all pages
  */
-data class ActivityPage(
+internal data class ActivityPage(
     val page: Page<ActivityView>,
     val unreadCount: Int,
 )

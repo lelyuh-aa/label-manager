@@ -4,6 +4,8 @@ plugins {
 }
 
 kotlin {
+    explicitApi()
+
     sourceSets {
         commonMain.dependencies {
             api(project(":contract"))

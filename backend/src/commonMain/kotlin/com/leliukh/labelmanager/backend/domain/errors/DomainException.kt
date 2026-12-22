@@ -8,10 +8,10 @@ import kotlin.time.Instant
  *
  * @param message explanation for logs and the error body
  */
-sealed class DomainException(message: String) : RuntimeException(message) {
+internal sealed class DomainException(message: String) : RuntimeException(message) {
 
     /** @param fieldErrors field name to problem description */
-    class ValidationFailed(val fieldErrors: Map<String, String>) :
+    class ValidationFailed(public val fieldErrors: Map<String, String>) :
         DomainException("Validation failed: ${fieldErrors.keys.joinToString()}")
 
     class EmailTaken : DomainException("An account with this email already exists")
@@ -36,17 +36,17 @@ sealed class DomainException(message: String) : RuntimeException(message) {
     class CannotFavoriteOwnArtist : DomainException("A label cannot favorite its own artist")
 
     /** @param askingPrice the listing's current asking price */
-    class PriceChanged(val askingPrice: Long) :
+    class PriceChanged(public val askingPrice: Long) :
         DomainException("The asking price changed to $askingPrice")
 
     /** @param changeableAt earliest moment the price may change again */
-    class PriceChangeTooSoon(val changeableAt: Instant) :
+    class PriceChangeTooSoon(public val changeableAt: Instant) :
         DomainException("The price can change again at $changeableAt")
 
     /**
      * @param required the asking price
      * @param available the buyer's budget
      */
-    class InsufficientBudget(val required: Long, val available: Long) :
+    class InsufficientBudget(public val required: Long, public val available: Long) :
         DomainException("The budget of $available is below the asking price of $required")
 }

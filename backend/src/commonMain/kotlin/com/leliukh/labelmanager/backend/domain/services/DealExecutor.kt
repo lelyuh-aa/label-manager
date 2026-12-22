@@ -21,7 +21,7 @@ import kotlin.time.Instant
  * @param idGenerator source of deal, listing and event ids
  * @param priceChangeCooldown how long a price stays fixed after listing and after every change
  */
-class DealExecutor(
+internal class DealExecutor(
     private val idGenerator: IdGenerator,
     private val priceChangeCooldown: Duration,
 ) {

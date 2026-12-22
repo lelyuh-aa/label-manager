@@ -22,7 +22,7 @@ import kotlin.time.Instant
  * @param clock source of the current time
  * @param interval how old the stored ratings may get before they are calculated again
  */
-class RatingsService(
+internal class RatingsService(
     private val store: BackendStore,
     private val clock: Clock,
     private val interval: Duration,

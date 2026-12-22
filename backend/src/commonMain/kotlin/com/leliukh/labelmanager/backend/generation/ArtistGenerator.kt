@@ -17,7 +17,7 @@ import kotlinx.datetime.minus
  * @param random source of randomness
  * @param idGenerator source of artist ids
  */
-class ArtistGenerator(
+internal class ArtistGenerator(
     private val random: Random,
     private val idGenerator: IdGenerator,
 ) {

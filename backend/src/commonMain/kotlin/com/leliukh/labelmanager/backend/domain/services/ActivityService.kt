@@ -11,7 +11,7 @@ import com.leliukh.labelmanager.backend.domain.paging.keysetPage
  *
  * @param store persistent state
  */
-class ActivityService(private val store: BackendStore) {
+internal class ActivityService(private val store: BackendStore) {
 
     /**
      * @param labelId id of the caller's label
@@ -19,7 +19,11 @@ class ActivityService(private val store: BackendStore) {
      * @param limit page size
      * @return events newest first, with the unread count
      */
-    suspend fun page(labelId: String, cursor: String?, limit: Int): ActivityPage = store.read {
+    suspend fun page(
+        labelId: String,
+        cursor: String?,
+        limit: Int,
+    ): ActivityPage = store.read {
         val events = activityOfLabel(labelId)
         val page =
             events.keysetPage(

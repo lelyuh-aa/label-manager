@@ -8,7 +8,7 @@ import kotlin.random.Random
  *
  * @param random source of randomness
  */
-class IdGenerator(private val random: Random) {
+internal class IdGenerator(private val random: Random) {
 
     /** @return a new random id such as `3f2b8c1e-9a4d-4b6f-8e21-5c7d9a0b1e42` */
     fun next(): String {

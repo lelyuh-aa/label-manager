@@ -9,7 +9,7 @@ package com.leliukh.labelmanager.backend.generation
  * @property places towns, rivers and regions a label could be named after
  * @property labelPatterns label name patterns where `%s` is replaced by a place
  */
-class CountryNames(
+internal class CountryNames(
     val countryCode: String,
     val firstNames: List<String>,
     val lastNames: List<String>,
@@ -18,7 +18,7 @@ class CountryNames(
 )
 
 /** The countries the generator knows names for. */
-object NameCatalog {
+internal object NameCatalog {
 
     private val englishPatterns =
         listOf("%s Records", "%s Sound", "%s Music Group", "%s Recordings", "%s Tapes")

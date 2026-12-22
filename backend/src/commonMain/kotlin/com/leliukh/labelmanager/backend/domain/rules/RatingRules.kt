@@ -14,7 +14,7 @@ import kotlin.time.Instant
  * @property netWorth budget plus the market values of the roster
  * @property createdAt moment the owner signed up; null for a rival label, which has always existed
  */
-data class RatedLabel(
+internal data class RatedLabel(
     val labelId: String,
     val netWorth: Long,
     val createdAt: Instant?,
@@ -37,7 +37,7 @@ data class RatedLabel(
  * possibly the first one. They keep the place but stay out of the top, which would otherwise list
  * every idle label.
  */
-object RatingRules {
+internal object RatingRules {
 
     val PERIOD: Duration = 7.days
     val RETURN_WINDOW: Duration = 30.days

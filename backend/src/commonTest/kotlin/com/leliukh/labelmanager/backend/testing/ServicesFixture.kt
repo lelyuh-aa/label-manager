@@ -28,7 +28,7 @@ import kotlin.test.fail
  *
  * @param seed seed of the random source
  */
-class ServicesFixture(seed: Int = 11) {
+internal class ServicesFixture(seed: Int = 11) {
 
     val clock = TestClock()
     val store = InMemoryBackendStore(snapshotStorage = null)

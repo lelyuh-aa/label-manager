@@ -10,13 +10,14 @@ import com.leliukh.labelmanager.contract.rules.ContractLimits
  *
  * @param store persistent state
  */
-class LabelService(private val store: BackendStore) {
+internal class LabelService(private val store: BackendStore) {
 
     /**
      * @param labelId id of the caller's label
      * @return the label with its roster
      */
-    suspend fun label(labelId: String): LabelView = store.read { labelView(requireLabel(labelId)) }
+    suspend fun label(labelId: String): LabelView =
+        store.read { labelView(requireLabel(labelId)) }
 
     /**
      * @param labelId id of the caller's label

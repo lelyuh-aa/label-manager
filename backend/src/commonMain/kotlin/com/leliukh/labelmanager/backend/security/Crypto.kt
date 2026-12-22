@@ -7,7 +7,7 @@ package com.leliukh.labelmanager.backend.security
  * Every implementation must return exactly what the standard algorithms define: stored password
  * hashes and signed tokens have to stay valid when the implementation is replaced.
  */
-interface Crypto {
+public interface Crypto {
 
     /**
      * @param password the password as UTF-8 bytes
@@ -16,7 +16,7 @@ interface Crypto {
      * @param keyBytes length of the derived key in bytes
      * @return the PBKDF2 key derived with HMAC-SHA256
      */
-    fun pbkdf2HmacSha256(
+    public fun pbkdf2HmacSha256(
         password: ByteArray,
         salt: ByteArray,
         iterations: Int,
@@ -29,19 +29,19 @@ interface Crypto {
      * @return the 32-byte HMAC-SHA256 of [data]; compare it with [constantTimeEquals], never with
      *   `==`
      */
-    fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray
+    public fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray
 
     /**
      * @param data the data to hash
      * @return the 32-byte SHA-256 hash of [data]
      */
-    fun sha256(data: ByteArray): ByteArray
+    public fun sha256(data: ByteArray): ByteArray
 
     /**
      * @param size number of bytes
      * @return [size] bytes from a cryptographically secure random source
      */
-    fun randomBytes(size: Int): ByteArray
+    public fun randomBytes(size: Int): ByteArray
 }
 
 /**

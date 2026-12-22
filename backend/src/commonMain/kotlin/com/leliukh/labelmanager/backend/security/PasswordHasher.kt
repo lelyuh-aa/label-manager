@@ -12,7 +12,7 @@ import kotlin.io.encoding.Base64
  * @param iterations PBKDF2 iterations for new hashes
  * @param crypto the PBKDF2 implementation and the source of salts
  */
-class PasswordHasher(
+internal class PasswordHasher(
     private val iterations: Int,
     private val crypto: Crypto,
 ) {

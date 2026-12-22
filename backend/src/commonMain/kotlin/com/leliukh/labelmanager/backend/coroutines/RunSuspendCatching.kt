@@ -10,5 +10,5 @@ import kotlin.coroutines.cancellation.CancellationException
  * @param block code to run
  * @return the block's value, or the exception it threw
  */
-inline fun <T> runSuspendCatching(block: () -> T): Result<T> =
+public inline fun <T> runSuspendCatching(block: () -> T): Result<T> =
     runCatching(block).onFailure { if (it is CancellationException) throw it }

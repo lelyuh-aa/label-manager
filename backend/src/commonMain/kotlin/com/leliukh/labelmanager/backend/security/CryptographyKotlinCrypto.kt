@@ -18,7 +18,7 @@ import dev.whyoleg.cryptography.random.CryptographyRandom
  * @param provider where the algorithms come from; by default the one found on the platform
  * @param random the secure random source; by default the platform's
  */
-class CryptographyKotlinCrypto(
+public class CryptographyKotlinCrypto(
     private val provider: CryptographyProvider = CryptographySystem.getDefaultProvider(),
     private val random: CryptographyRandom = CryptographySystem.getDefaultRandom(),
 ) : Crypto {

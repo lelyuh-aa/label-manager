@@ -9,7 +9,7 @@ package com.leliukh.labelmanager.backend.api
  * @property headers request headers; names are matched case-insensitively
  * @property body request body as text, or null when there is none
  */
-data class ApiRequest(
+public data class ApiRequest(
     val method: String,
     val path: String,
     val query: Map<String, List<String>>,
@@ -24,7 +24,7 @@ data class ApiRequest(
  * @property body JSON body, or null for an empty response
  * @property headers response headers
  */
-data class ApiResponse(
+public data class ApiResponse(
     val status: Int,
     val body: String?,
     val headers: Map<String, String> = emptyMap(),

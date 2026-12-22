@@ -35,7 +35,7 @@ import kotlinx.serialization.json.Json
  *   dispatcher, as the common code has no IO dispatcher and the storage is used by one write at a
  *   time anyway
  */
-class InMemoryBackendStore(
+internal class InMemoryBackendStore(
     private val snapshotStorage: SnapshotStorage?,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
 ) : BackendStore {

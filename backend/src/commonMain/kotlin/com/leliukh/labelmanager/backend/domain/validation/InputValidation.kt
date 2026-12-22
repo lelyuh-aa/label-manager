@@ -8,7 +8,7 @@ import com.leliukh.labelmanager.contract.rules.ContractLimits
  * Collects field errors of one request and throws them together, so a client learns about every
  * invalid field at once.
  */
-class InputValidation {
+internal class InputValidation {
 
     private val errors = linkedMapOf<String, String>()
 
@@ -93,6 +93,6 @@ class InputValidation {
  * @param checks the checks to run
  * @throws DomainException.ValidationFailed when any check failed
  */
-inline fun validate(checks: InputValidation.() -> Unit) {
+internal inline fun validate(checks: InputValidation.() -> Unit) {
     InputValidation().apply(checks).throwIfInvalid()
 }

@@ -13,14 +13,17 @@ import com.leliukh.labelmanager.contract.rules.ContractLimits
  *
  * @param store persistent state
  */
-class ArtistService(private val store: BackendStore) {
+internal class ArtistService(private val store: BackendStore) {
 
     /**
      * @param callerLabelId id of the caller's label, for the favorite flag
      * @param artistId id of any artist
      * @return the artist with the owning label and deal history, newest first
      */
-    suspend fun details(callerLabelId: String, artistId: String): ArtistDetailsView = store.read {
+    suspend fun details(
+        callerLabelId: String,
+        artistId: String,
+    ): ArtistDetailsView = store.read {
         val artist = requireArtist(artistId)
         ArtistDetailsView(
             artist = artistView(artist),

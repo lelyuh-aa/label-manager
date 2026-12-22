@@ -18,7 +18,7 @@ import kotlin.io.encoding.Base64
  * @return the page
  * @throws DomainException.ValidationFailed for a cursor this function did not create
  */
-fun <T> List<T>.keysetPage(
+internal fun <T> List<T>.keysetPage(
     cursor: String?,
     limit: Int,
     key: (T) -> Long,

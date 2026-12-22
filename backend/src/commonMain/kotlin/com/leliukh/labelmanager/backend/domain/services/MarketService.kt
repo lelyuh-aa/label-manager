@@ -12,7 +12,7 @@ import com.leliukh.labelmanager.backend.domain.validation.validate
 import kotlin.time.Clock
 
 /** Sort order of the market list. */
-enum class ListingSort {
+internal enum class ListingSort {
     NEWEST,
     PRICE_ASCENDING,
     PRICE_DESCENDING,
@@ -34,7 +34,7 @@ enum class ListingSort {
  * @property cursor cursor of the previous page
  * @property limit page size
  */
-data class ListingQuery(
+internal data class ListingQuery(
     val artistName: String? = null,
     val labelName: String? = null,
     val artistCountry: String? = null,
@@ -55,7 +55,7 @@ data class ListingQuery(
  * @param clock source of the current time
  * @param executor applies the market rules inside transactions
  */
-class MarketService(
+internal class MarketService(
     private val store: BackendStore,
     private val clock: Clock,
     private val executor: DealExecutor,

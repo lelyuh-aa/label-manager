@@ -13,7 +13,7 @@ import kotlinx.io.writeString
  *
  * @param path path of the snapshot file
  */
-class FileSnapshotStorage(path: String) : SnapshotStorage {
+public class FileSnapshotStorage(path: String) : SnapshotStorage {
 
     private val file = Path(path)
     private val temporary = Path(path + TEMPORARY_SUFFIX)

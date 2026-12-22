@@ -19,7 +19,7 @@ import kotlinx.datetime.TimeZone
  *   listing and after every change
  * @property simulation settings of the rival labels on the market
  */
-data class BackendConfig(
+public data class BackendConfig(
     val tokenSecret: String = DEVELOPMENT_TOKEN_SECRET,
     val accessTokenTtl: Duration = 15.minutes,
     val refreshTokenTtl: Duration = 30.days,
@@ -30,8 +30,8 @@ data class BackendConfig(
     val simulation: SimulationConfig = SimulationConfig(),
 ) {
 
-    companion object {
-        const val DEVELOPMENT_TOKEN_SECRET: String =
+    public companion object {
+        public const val DEVELOPMENT_TOKEN_SECRET: String =
             "label-manager-development-secret-do-not-use-in-production"
     }
 }
@@ -52,7 +52,7 @@ data class BackendConfig(
  * @property priceChangeChance chance per tick that a rival changes the price of a listing when a
  *   change is due, see [com.leliukh.labelmanager.backend.simulation.RivalPricing]
  */
-data class SimulationConfig(
+public data class SimulationConfig(
     val isEnabled: Boolean = true,
     val rivalLabelCount: Int = 24,
     val initialListings: Int = 30,
