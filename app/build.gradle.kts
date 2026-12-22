@@ -55,7 +55,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -94,8 +93,6 @@ roborazzi {
 tasks.named("testAll") { dependsOn("testMockDebugUnitTest") }
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
-
     implementation(project(":contract"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
