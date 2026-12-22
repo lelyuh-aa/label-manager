@@ -19,7 +19,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
   - [x] iOS toolchain spike
   - [x] iOS job in CI
 - [x] **1. Contract** is multiplatform
-- [ ] **2. Backend** is multiplatform
+- [x] **2. Backend** is multiplatform
 - [ ] **3. Android app** on shared code
   - [ ] 3a. Koin instead of Hilt
   - [ ] 3b. Shared domain and data
@@ -96,7 +96,7 @@ The images are Compose previews rendered by the screenshot tests.
 | Module | What it is |
 |---|---|
 | `:contract` | The API contract, Kotlin Multiplatform (JVM, iOS): DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
-| `:backend` | The game itself in pure Kotlin: rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
+| `:backend` | The game itself, Kotlin Multiplatform (JVM, iOS): rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
 | `:app` | The Android app. |
 | `:shared:core` | The first Kotlin Multiplatform module (Android, iOS). It only holds a placeholder for now. |
@@ -118,14 +118,16 @@ build that comes out:
 | iOS | Native Apple code | iPhone and the simulator |
 
 `:backend` shows why a module that both apps use can still have a JVM target. This is its shape
-after phase 2 of the [migration](docs/kmp-migration.md); today it is a plain JVM module, while
-`:contract` already has this shape, with all its code in `commonMain`.
+after phase 2 of the [migration](docs/kmp-migration.md). All its code is in `commonMain`: the
+platform differences are hidden behind libraries (`cryptography-kotlin` picks `java.security` on the
+JVM and CommonCrypto on iOS, `kotlinx-io` handles files), so it has no `jvmMain` or `iosMain` code of
+its own.
 
 ```
 :backend
-├── commonMain   game rules, market, auth, simulation, LabelBackend   (almost all code)
-├── jvmMain      only what needs Java, such as cryptography with java.security
-└── iosMain      the same things with Apple APIs
+├── commonMain   game rules, market, auth, simulation, LabelBackend   (all code)
+├── jvmMain      only the cryptography provider for java.security
+└── iosMain      only the cryptography provider for Apple APIs
 
 JVM build  =  commonMain + jvmMain   →  :server, and the Android app in mock mode
 iOS build  =  commonMain + iosMain   →  the iOS app in mock mode

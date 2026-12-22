@@ -29,8 +29,8 @@ The last state before the migration is the tag
 
 | Module | State | What stands in the way of KMP |
 |---|---|---|
-| `:contract` | Pure Kotlin | Only the Gradle setup and the JUnit tests |
-| `:backend` | Kotlin on the JVM | `java.security` and `javax.crypto`, `java.io.File` for the snapshot, `String.format`, JUnit tests |
+| `:contract` | Multiplatform (phase 1) | Nothing |
+| `:backend` | Multiplatform (phase 2) | Nothing |
 | `:server` | Kotlin on the JVM | Stays on the JVM |
 | `:app` | Android | Hilt, Room 2, Android resources, WorkManager, DataStore with Tink, `java.time` and `java.text` formatting |
 
@@ -119,7 +119,19 @@ In both, only a `mock` build contains the backend.
 Kotlin is 2.5.0, the first version that lists Xcode 27. Hilt reads Kotlin metadata only up to 2.4,
 so until phase 3a its compiler gets `kotlin-metadata-jvm` as an extra dependency.
 
-Decided when their step is planned: cryptography and file access in `:backend`, secure storage
+Decided in phase 2 for `:backend`:
+
+| Area | Decision | Why |
+|---|---|---|
+| Cryptography | `cryptography-kotlin` 0.6.0 behind our own `Crypto` interface: PBKDF2-HMAC-SHA256, HMAC-SHA256, SHA-256, random bytes | There is no official multiplatform crypto library. The JDK provider wraps `javax.crypto`, the Apple provider CommonCrypto. The source was reviewed: no network, file or process code. Replaceable by implementing one interface |
+| Signature check | Our own constant-time comparison; the library only computes the HMAC | The library's verify is not constant-time on the JVM |
+| File access | `kotlinx-io` behind `SnapshotStorage` | Official, no `expect`/`actual` needed |
+| Android | `minSdk` 26 (PR on its own) | `PBKDF2WithHmacSHA256` exists from API 26, so the SHA-1 fallback was removed |
+| Dispatcher | `Dispatchers.Default.limitedParallelism(1)` for snapshot writes, injectable | `Dispatchers.IO` is not accessible from `commonMain` |
+
+The stored password hashes and tokens keep their format, which known-answer tests check.
+
+Decided when their step is planned: secure storage
 (Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and
 navigation in SwiftUI.
 

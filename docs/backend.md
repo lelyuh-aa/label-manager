@@ -13,7 +13,7 @@ transport.
                                    │
                     ┌──────────────┴───────────────┐
                     │ :backend                     │  game rules, auth, market,
-                    │ (pure Kotlin)                │  rival labels, LabelBackend
+                    │ (multiplatform: JVM, iOS)    │  rival labels, LabelBackend
                     │ handle(ApiRequest): Response │
                     └───────┬──────────────┬───────┘
                             │              │
@@ -35,7 +35,7 @@ transport.
 | Module | What it holds |
 | --- | --- |
 | `:contract` | Request and response DTOs, `ApiRoutes`, `ApiQuery`, `ErrorCodeDto`, `ApiJson`, `ContractLimits`, `Countries`. Shared by every party; Kotlin Multiplatform, for the JVM and iOS. |
-| `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` answers every request; `newActivity` tells which labels got activity events. Runs on the JVM and on Android API 26+. |
+| `:backend` | The API itself, independent of any HTTP library. `LabelBackend.handle(ApiRequest): ApiResponse` answers every request; `newActivity` tells which labels got activity events. Kotlin Multiplatform: runs on the JVM (the server, and Android API 26+) and on iOS. |
 | `:server` | A thin Ktor application that forwards every `/api` request to `LabelBackend`, plus the WebSocket for live activity, SQLite storage, CORS, logging and the API docs. |
 
 Inside `:backend`:
@@ -45,9 +45,9 @@ Inside `:backend`:
 | `api` | `LabelBackend`, a small router with path templates, error mapping, DTO mappers |
 | `domain` | models, `GameRules`, `RatingRules`, services (`AuthService`, `LabelService`, `ArtistService`, `MarketService`, `ActivityService`, `FavoritesService`, `RatingsService`), `DealExecutor`, keyset paging, validation |
 | `generation` | labels and artists with realistic names for 22 countries |
-| `security` | PBKDF2 password hashing, HS256 access tokens, rotating refresh tokens |
+| `security` | PBKDF2 password hashing, HS256 access tokens, rotating refresh tokens. All primitives (PBKDF2, HMAC, SHA-256, random bytes) go through the `Crypto` interface, implemented with `cryptography-kotlin` (JDK provider on the JVM, CommonCrypto on iOS). Signatures are compared in constant time by our own code. |
 | `simulation` | rival labels: seeding and the market simulation |
-| `data` | `BackendStore` and its in-memory implementation |
+| `data` | `BackendStore` and its in-memory implementation; the snapshot is read and written through `SnapshotStorage`, with `FileSnapshotStorage` on `kotlinx-io` |
 
 ## Rules
 
@@ -190,7 +190,9 @@ A market with one user would be empty, so the backend runs rival labels.
 The app's `mock` flavor builds the backend once and answers Ktor client requests from it:
 
 ```kotlin
-val backend = LabelBackendFactory.inMemory(snapshotFile = File(context.filesDir, "backend.json"))
+val backend = LabelBackendFactory.inMemory(
+    snapshotStorage = FileSnapshotStorage(File(context.noBackupFilesDir, "backend.json").absolutePath),
+)
 
 val engine = MockEngine { request ->
     val response = backend.handle(
@@ -261,11 +263,11 @@ websocat -H "Authorization: Bearer $TOKEN" ws://localhost:8080/api/v1/activity/l
 ## Tests
 
 ```bash
-./gradlew :contract:testAll :backend:test :server:test
+./gradlew :contract:testAll :backend:testAll :server:test
 ```
 
 - `:contract` — route builders and the JSON format, on the JVM and in the iOS simulator.
-- `:backend` — unit tests for every rule above: generation, hashing and tokens, the store, each
+- `:backend` — on the JVM and in the iOS simulator, unit tests for every rule above, plus known-answer tests of the cryptography and of the stored password hash and token formats: generation, hashing and tokens, the store, each
   service, the purchase race, races of a price change with purchases, withdrawals and other price
   changes, paging, the simulation, and end-to-end tests of every endpoint
   through `LabelBackend.handle`.
