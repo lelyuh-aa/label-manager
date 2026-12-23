@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -268,7 +269,8 @@ private fun Actions(
 
 /**
  * The Change price button of an own listing. Until [changeableAt] it is disabled, with the time
- * the price may change again under it, and it turns itself on at that moment.
+ * the price may change again under it, and it turns itself on at that moment. A new [changeableAt]
+ * starts over: after a price change the button is disabled again.
  *
  * @param changeableAt earliest moment the price may change again
  * @param now the current moment
@@ -276,16 +278,18 @@ private fun Actions(
  * @param onClick opens the price screen
  */
 @Composable
-private fun ChangePrice(
+internal fun ChangePrice(
     changeableAt: Instant,
     now: Instant,
     isEnabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val isChangeable by produceState(initialValue = now >= changeableAt, changeableAt) {
-        if (!value) {
-            delay(changeableAt - now)
-            value = true
+    val isChangeable by key(changeableAt) {
+        produceState(initialValue = now >= changeableAt) {
+            if (!value) {
+                delay(changeableAt - now)
+                value = true
+            }
         }
     }
 
