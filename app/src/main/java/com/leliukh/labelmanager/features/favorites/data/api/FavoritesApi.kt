@@ -11,8 +11,6 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.put
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `favorites` endpoints of the API. Adding and removing are idempotent, so a retry after a
@@ -20,8 +18,7 @@ import javax.inject.Singleton
  *
  * @param client the shared API client
  */
-@Singleton
-class FavoritesApi @Inject constructor(
+class FavoritesApi(
     private val client: HttpClient,
 ) {
 

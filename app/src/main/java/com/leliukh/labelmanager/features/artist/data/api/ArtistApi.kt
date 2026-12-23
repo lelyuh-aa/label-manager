@@ -10,16 +10,13 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `artists` endpoints of the API.
  *
  * @param client the shared API client
  */
-@Singleton
-class ArtistApi @Inject constructor(
+class ArtistApi(
     private val client: HttpClient,
 ) {
 

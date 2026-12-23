@@ -17,10 +17,6 @@ import com.leliukh.labelmanager.features.market.domain.interactor.MarketInteract
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.mapper.initials
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,11 +26,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import org.koin.core.annotation.InjectedParam
 
 private const val KEY_PRICE = "price"
 private const val MAX_PRICE_DIGITS = 10
-private const val ARTIST_ID = "artistId"
-private const val LISTING_ID = "listingId"
 
 /** Markups offered as quick prices, in percent above the market value. */
 private val QUICK_MARKUPS = listOf(0, 10, 25, 50)
@@ -43,25 +38,24 @@ private val QUICK_MARKUPS = listOf(0, 10, 25, 50)
  * Sell an artist, step two: the asking price. Starts at the market value; quick prices add a
  * markup; the price is compared with the value as it is typed. Listing closes the sell flow.
  *
- * With a [listingId] it changes the price of the artist's open listing instead: it starts at
+ * With a listing id in [args] it changes the price of the artist's open listing instead: it starts at
  * the current asking price, which cannot be saved again. The screen closes when the artist is
  * not on the market with that listing any more.
  *
- * @param artistId id of the artist
- * @param listingId id of the listing whose price changes; null to list the artist
+ * @param args the artist and, when its price changes, the listing
  * @param marketInteractor creates the listing or changes its price
  * @param labelInteractor the cached roster the artist comes from
  * @param savedStateHandle keeps the typed price
  */
-@HiltViewModel(assistedFactory = CreateListingViewModel.Factory::class)
-class CreateListingViewModel @AssistedInject constructor(
-    @Assisted(ARTIST_ID) private val artistId: String,
-    @Assisted(LISTING_ID) private val listingId: String?,
+class CreateListingViewModel(
+    @InjectedParam args: CreateListingArgs,
     private val marketInteractor: MarketInteractor,
     private val labelInteractor: LabelInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
+    private val artistId = args.artistId
+    private val listingId = args.listingId
     private val mutableState = MutableStateFlow(CreateListingViewState())
     private val events = Channel<CreateListingViewEvent>(Channel.BUFFERED)
 
@@ -147,20 +141,6 @@ class CreateListingViewModel @AssistedInject constructor(
                     mutableState.update { it.copy(isSubmitting = false, errorRes = errorRes) }
                 }
         }
-    }
-
-    /** Creates the view model for one artist. */
-    @AssistedFactory
-    interface Factory {
-
-        /**
-         * @param artistId id of the artist
-         * @param listingId id of the listing whose price changes; null to list the artist
-         */
-        fun create(
-            @Assisted(ARTIST_ID) artistId: String,
-            @Assisted(LISTING_ID) listingId: String?,
-        ): CreateListingViewModel
     }
 }
 

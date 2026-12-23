@@ -15,10 +15,6 @@ import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.domain.validation.isValidArtistName
 import com.leliukh.labelmanager.features.label.presentation.mapper.initials
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
 
 private const val KEY_FIRST_NAME = "firstName"
 private const val KEY_LAST_NAME = "lastName"
@@ -44,9 +41,8 @@ private const val KEY_COUNTRY = "country"
  * @param labelInteractor the cached roster the form starts from
  * @param savedStateHandle keeps the edited values
  */
-@HiltViewModel(assistedFactory = EditArtistViewModel.Factory::class)
-class EditArtistViewModel @AssistedInject constructor(
-    @Assisted private val artistId: String,
+class EditArtistViewModel(
+    @InjectedParam private val artistId: String,
     private val artistInteractor: ArtistInteractor,
     private val labelInteractor: LabelInteractor,
     private val savedStateHandle: SavedStateHandle,
@@ -145,14 +141,6 @@ class EditArtistViewModel @AssistedInject constructor(
             isLastNameInvalid = !isLastValid,
             isSaveEnabled = !state.isSaving && isFirstValid && isLastValid && isChanged,
         )
-    }
-
-    /** Creates the view model for one artist. */
-    @AssistedFactory
-    interface Factory {
-
-        /** @param artistId id of the artist */
-        fun create(artistId: String): EditArtistViewModel
     }
 }
 

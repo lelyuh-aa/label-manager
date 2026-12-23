@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
@@ -63,6 +62,7 @@ import com.leliukh.labelmanager.features.profile.presentation.viewmodel.ProfileV
 import com.leliukh.labelmanager.features.profile.presentation.viewmodel.ProfileViewEvent
 import com.leliukh.labelmanager.features.profile.presentation.viewmodel.ProfileViewModel
 import com.leliukh.labelmanager.features.profile.presentation.viewmodel.ProfileViewState
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The Profile tab: the account and the label, preferences, the app version and Sign out.
@@ -75,7 +75,7 @@ import com.leliukh.labelmanager.features.profile.presentation.viewmodel.ProfileV
 fun ProfileScreen(
     bottomPadding: PaddingValues,
     onEditLabel: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel(),
+    viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current

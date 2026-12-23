@@ -32,7 +32,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
@@ -52,6 +51,7 @@ import com.leliukh.labelmanager.core.formatting.presentation.formatPercentChange
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingViewAction
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingViewEvent
+import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingArgs
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingViewModel
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingViewState
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.QuickPriceVO
@@ -60,6 +60,8 @@ import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Sell an artist, step two: the artist, the market value, the asking price with quick
@@ -76,9 +78,9 @@ fun CreateListingScreen(
     listingId: String?,
     onClose: (isSaved: Boolean) -> Unit,
 ) {
-    val viewModel = hiltViewModel<CreateListingViewModel, CreateListingViewModel.Factory>(
-        creationCallback = { factory -> factory.create(artistId, listingId) },
-    )
+    val viewModel = koinViewModel<CreateListingViewModel> {
+        parametersOf(CreateListingArgs(artistId, listingId))
+    }
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
     CollectEvents(viewModel.uiEventsFlow) { event ->

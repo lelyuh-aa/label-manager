@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -28,7 +27,7 @@ import com.leliukh.labelmanager.features.activity.presentation.notification.Open
 import com.leliukh.labelmanager.features.entry.presentation.screen.AppNavigation
 import com.leliukh.labelmanager.features.entry.presentation.screen.StartupPlaceholder
 import com.leliukh.labelmanager.features.entry.presentation.viewmodel.EntryViewModel
-import dagger.hilt.android.AndroidEntryPoint
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * The single activity of the app. Every screen is a Navigation 3 destination hosted here.
@@ -42,10 +41,9 @@ import dagger.hilt.android.AndroidEntryPoint
  * intent it was started with, which is not a new tap. The activity is `singleTop`, so there is only
  * ever one: without it, the launcher icon would open a second one after a start from a notification.
  */
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val entryViewModel: EntryViewModel by viewModels()
+    private val entryViewModel: EntryViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { entryViewModel.viewState.value.isLoading }

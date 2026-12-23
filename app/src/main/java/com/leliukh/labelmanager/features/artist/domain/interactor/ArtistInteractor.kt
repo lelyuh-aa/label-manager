@@ -7,8 +7,6 @@ import com.leliukh.labelmanager.features.artist.domain.models.ArtistDetails
 import com.leliukh.labelmanager.features.artist.domain.repository.ArtistRepository
 import com.leliukh.labelmanager.features.label.domain.models.Artist
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * An artist's profile and edits to the user's own artists.
@@ -20,8 +18,7 @@ import javax.inject.Singleton
  * @param artistRepository the artist endpoints
  * @param labelRepository the cached label
  */
-@Singleton
-class ArtistInteractor @Inject constructor(
+class ArtistInteractor(
     private val sessionRepository: SessionRepository,
     private val artistRepository: ArtistRepository,
     private val labelRepository: LabelRepository,

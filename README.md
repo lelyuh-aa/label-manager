@@ -21,7 +21,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
 - [x] **1. Contract** is multiplatform
 - [x] **2. Backend** is multiplatform
 - [ ] **3. Android app** on shared code
-  - [ ] 3a. Koin instead of Hilt
+  - [x] 3a. Koin instead of Hilt
   - [ ] 3b. Shared domain and data
   - [ ] 3c. Shared presentation
   - [ ] 3d. Shared Compose Multiplatform UI
@@ -152,11 +152,14 @@ Java APIs used there have to be chosen with that in mind.
 
 ### The app
 
-- **Stack**: Kotlin, Jetpack Compose, Navigation 3, Hilt, Ktor client (HTTP and WebSocket) with
+- **Stack**: Kotlin, Jetpack Compose, Navigation 3, Koin, Ktor client (HTTP and WebSocket) with
   kotlinx.serialization, Room, Paging 3, DataStore with Tink encryption, WorkManager; min SDK 26.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
-  with Hilt modules in `di/`.
+  with Koin modules in `di/`.
+- **Dependency injection**: Koin with its compiler plugin, which checks the whole graph at build
+  time, including the parameters screens pass to their view models. `LabelManagerGraph` lists the
+  modules; `mock` and `remote` each bring their own network and live-activity modules.
 - **Layers**: repositories talk to one source each (API, Room, preferences); interactors in the
   domain layer combine them, e.g. a purchase refreshes the cached roster, and signing in or out
   clears it. View models expose one `StateFlow` of view state, take user actions through a single

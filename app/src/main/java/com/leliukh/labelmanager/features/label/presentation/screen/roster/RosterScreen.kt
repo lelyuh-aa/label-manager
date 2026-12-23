@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
@@ -68,6 +67,7 @@ import com.leliukh.labelmanager.features.rating.presentation.models.RatingCardVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 import com.leliukh.labelmanager.features.rating.presentation.screen.components.RatingCard
 import kotlin.time.Instant
+import org.koin.compose.viewmodel.koinViewModel
 
 private val SkeletonSections = listOf(3, 4)
 
@@ -87,7 +87,7 @@ fun RosterScreen(
     onOpenArtist: (artistId: String) -> Unit,
     onEditLabel: () -> Unit,
     onOpenRating: () -> Unit,
-    viewModel: RosterViewModel = hiltViewModel(),
+    viewModel: RosterViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 

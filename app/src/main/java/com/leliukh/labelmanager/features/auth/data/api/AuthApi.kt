@@ -11,8 +11,6 @@ import com.leliukh.labelmanager.core.network.domain.ApiResult
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `auth` endpoints of the API. They bypass the bearer auth plugin: a 401 here means wrong
@@ -20,8 +18,7 @@ import javax.inject.Singleton
  *
  * @param client the shared API client
  */
-@Singleton
-class AuthApi @Inject constructor(
+class AuthApi(
     private val client: HttpClient,
 ) {
 

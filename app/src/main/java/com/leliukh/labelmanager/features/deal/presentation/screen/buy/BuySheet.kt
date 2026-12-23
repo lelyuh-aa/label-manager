@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -51,6 +50,8 @@ import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
 import com.leliukh.labelmanager.features.label.presentation.screen.components.PriceHistoryLabel
 import kotlin.math.abs
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Confirmation before buying another label's artist, with its own [BuyViewModel].
@@ -88,9 +89,7 @@ private fun BuySheetHost(
     onDismiss: () -> Unit,
 ) {
     CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-        val viewModel = hiltViewModel<BuyViewModel, BuyViewModel.Factory>(
-            creationCallback = { factory -> factory.create(offer) },
-        )
+        val viewModel = koinViewModel<BuyViewModel> { parametersOf(offer) }
         val state by viewModel.viewState.collectAsStateWithLifecycle()
 
         CollectEvents(viewModel.uiEventsFlow) { event ->

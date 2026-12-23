@@ -17,9 +17,6 @@ import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.entry.presentation.view.activity.MainActivity
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Request code of every intent here; the intents differ by their data. */
 private const val REQUEST_CODE = 0
@@ -37,9 +34,8 @@ private const val NOTIFICATION_ID = 0
  * @param context the application context
  * @param notificationManager posts the notifications and registers the channels
  */
-@Singleton
-class SystemAlertNotifier @Inject constructor(
-    @ApplicationContext private val context: Context,
+class SystemAlertNotifier(
+    private val context: Context,
     private val notificationManager: NotificationManagerCompat,
 ) : AlertNotifier {
 
