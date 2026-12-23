@@ -48,7 +48,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
@@ -70,6 +69,7 @@ import com.leliukh.labelmanager.features.label.presentation.viewmodel.labelready
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.labelready.GenreCountVO
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import org.koin.compose.viewmodel.koinViewModel
 
 private const val BUDGET_REVEAL_DELAY_MS = 350L
 private const val GLOW_ALPHA = 0.22f
@@ -86,7 +86,7 @@ private val GlowRadius = 300.dp
 @Composable
 fun LabelReadyScreen(
     onContinue: () -> Unit,
-    viewModel: LabelReadyViewModel = hiltViewModel(),
+    viewModel: LabelReadyViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 

@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
@@ -82,6 +81,8 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private val AvatarSize = 84.dp
 
@@ -108,9 +109,7 @@ fun ArtistScreen(
     onDealDone: (DealDoneRoute) -> Unit,
     onSellArtist: () -> Unit,
 ) {
-    val viewModel = hiltViewModel<ArtistViewModel, ArtistViewModel.Factory>(
-        creationCallback = { factory -> factory.create(artistId) },
-    )
+    val viewModel = koinViewModel<ArtistViewModel> { parametersOf(artistId) }
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(viewModel) {

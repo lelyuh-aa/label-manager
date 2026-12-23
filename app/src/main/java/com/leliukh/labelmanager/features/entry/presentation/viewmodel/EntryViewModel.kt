@@ -7,7 +7,6 @@ import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
 import com.leliukh.labelmanager.core.settings.domain.repository.SettingsRepository
 import com.leliukh.labelmanager.features.activity.domain.interactor.ActivityInteractor
 import com.leliukh.labelmanager.features.activity.presentation.notification.OpenedAlert
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Decides where the app starts and notices when the session ends.
@@ -35,8 +33,7 @@ import javax.inject.Inject
  * @param settingsRepository source of the chosen palette
  * @param activityInteractor marks the event of a tapped notification read
  */
-@HiltViewModel
-class EntryViewModel @Inject constructor(
+class EntryViewModel(
     sessionRepository: SessionRepository,
     settingsRepository: SettingsRepository,
     private val activityInteractor: ActivityInteractor,

@@ -11,7 +11,6 @@ import com.leliukh.labelmanager.core.network.domain.onSuccess
 import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.domain.validation.isValidLabelName
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val KEY_NAME = "name"
 private const val KEY_COUNTRY = "country"
@@ -35,8 +33,7 @@ private const val KEY_COUNTRY = "country"
  * @param labelInteractor the signed-in user's label
  * @param savedStateHandle keeps the edited values
  */
-@HiltViewModel
-class EditLabelViewModel @Inject constructor(
+class EditLabelViewModel(
     private val labelInteractor: LabelInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {

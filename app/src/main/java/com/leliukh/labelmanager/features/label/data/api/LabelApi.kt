@@ -9,16 +9,13 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `label` endpoints of the API.
  *
  * @param client the shared API client
  */
-@Singleton
-class LabelApi @Inject constructor(
+class LabelApi(
     private val client: HttpClient,
 ) {
 

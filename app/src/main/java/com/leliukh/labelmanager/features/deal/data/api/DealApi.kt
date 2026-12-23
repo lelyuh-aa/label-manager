@@ -10,16 +10,13 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The deal endpoints of the API: a listing as a buyer sees it, and buying it.
  *
  * @param client the shared API client
  */
-@Singleton
-class DealApi @Inject constructor(
+class DealApi(
     private val client: HttpClient,
 ) {
 

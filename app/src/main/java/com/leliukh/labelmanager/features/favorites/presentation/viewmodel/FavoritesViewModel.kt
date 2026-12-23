@@ -15,7 +15,6 @@ import com.leliukh.labelmanager.features.market.presentation.mapper.toBuyOffer
 import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
-import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * The Favorites screen: the user's shortlist from the device, the artists for sale first, each
@@ -35,8 +33,7 @@ import javax.inject.Inject
  *
  * @param favoritesInteractor the user's favorites
  */
-@HiltViewModel
-class FavoritesViewModel @Inject constructor(
+class FavoritesViewModel(
     private val favoritesInteractor: FavoritesInteractor,
 ) : ViewModel() {
 

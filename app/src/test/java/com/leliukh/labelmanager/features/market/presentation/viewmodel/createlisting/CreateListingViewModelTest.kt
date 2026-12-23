@@ -178,8 +178,7 @@ class CreateListingViewModelTest {
         ApiResult.Failure(ApiError.Server(code, code.name, 409))
 
     private fun viewModel(artistId: String, listingId: String? = null) = CreateListingViewModel(
-        artistId = artistId,
-        listingId = listingId,
+        args = CreateListingArgs(artistId, listingId),
         marketInteractor = MarketInteractor(sessions, market, labels, activityInteractor(labels)),
         labelInteractor = LabelInteractor(sessions, labels),
         savedStateHandle = SavedStateHandle(),

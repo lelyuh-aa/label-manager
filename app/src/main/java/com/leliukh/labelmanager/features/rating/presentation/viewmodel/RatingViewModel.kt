@@ -14,7 +14,6 @@ import com.leliukh.labelmanager.features.rating.domain.repository.RatingReposito
 import com.leliukh.labelmanager.features.rating.presentation.mapper.toRatingVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingVO
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 import kotlin.time.Instant
 
 private const val KEY_TAB = "tab"
@@ -47,8 +45,7 @@ private const val MIN_RETRY_SKELETON_MS = 600L
  * @param settingsRepository tells whether the budget is hidden
  * @param savedStateHandle keeps the selected rating
  */
-@HiltViewModel
-class RatingViewModel @Inject constructor(
+class RatingViewModel(
     private val ratingRepository: RatingRepository,
     private val settingsRepository: SettingsRepository,
     private val savedStateHandle: SavedStateHandle,

@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -84,6 +83,7 @@ import java.time.format.FormatStyle
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
+import org.koin.compose.viewmodel.koinViewModel
 
 private const val SKELETON_ROWS = 5
 
@@ -102,7 +102,7 @@ private const val PRICE_ARROW = '→'
 fun ActivityScreen(
     bottomPadding: PaddingValues,
     onOpenArtist: (artistId: String) -> Unit,
-    viewModel: ActivityViewModel = hiltViewModel(),
+    viewModel: ActivityViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     val items = viewModel.items.collectAsLazyPagingItems()

@@ -1,7 +1,6 @@
 package com.leliukh.labelmanager.features.activity.data.worker
 
 import android.content.Context
-import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -11,8 +10,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.features.activity.domain.interactor.AlertsInteractor
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 private const val WORK_NAME = "alerts-check"
@@ -30,10 +27,9 @@ private const val INTERVAL_MINUTES = 15L
  * @param params parameters of this run
  * @param alertsInteractor announces what was not announced yet
  */
-@HiltWorker
-class AlertsCheckWorker @AssistedInject constructor(
-    @Assisted context: Context,
-    @Assisted params: WorkerParameters,
+class AlertsCheckWorker(
+    context: Context,
+    params: WorkerParameters,
     private val alertsInteractor: AlertsInteractor,
 ) : CoroutineWorker(context, params) {
 

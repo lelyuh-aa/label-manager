@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.presentation.mapper.toRosterSections
 import com.leliukh.labelmanager.features.label.presentation.models.RosterSectionVO
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 private const val KEY_QUERY = "query"
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -26,8 +24,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * @param labelInteractor the user's cached roster
  * @param savedStateHandle keeps the search text
  */
-@HiltViewModel
-class SelectArtistViewModel @Inject constructor(
+class SelectArtistViewModel(
     labelInteractor: LabelInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {

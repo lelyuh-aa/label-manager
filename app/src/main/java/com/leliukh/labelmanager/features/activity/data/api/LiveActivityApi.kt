@@ -12,8 +12,6 @@ import io.ktor.http.encodedPath
 import io.ktor.http.isSecure
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** A connection over which the server tells about new activity. */
 fun interface LiveActivityConnection {
@@ -34,8 +32,7 @@ fun interface LiveActivityConnection {
  * @param client the shared API client
  * @param endpoint where the API lives; a WebSocket needs its own scheme
  */
-@Singleton
-class LiveActivityApi @Inject constructor(
+class LiveActivityApi(
     private val client: HttpClient,
     private val endpoint: ApiEndpoint,
 ) : LiveActivityConnection {

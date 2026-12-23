@@ -17,16 +17,13 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `market` endpoints of the API.
  *
  * @param client the shared API client
  */
-@Singleton
-class MarketApi @Inject constructor(
+class MarketApi(
     private val client: HttpClient,
 ) {
 

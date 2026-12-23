@@ -10,8 +10,6 @@ import com.leliukh.labelmanager.features.favorites.domain.models.FavoritesSyncRe
 import com.leliukh.labelmanager.features.favorites.domain.repository.FavoritesRepository
 import com.leliukh.labelmanager.features.favorites.domain.repository.FavoritesSyncScheduler
 import com.leliukh.labelmanager.features.label.domain.models.Artist
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -33,8 +31,7 @@ private val SIGN_OUT_SYNC_TIMEOUT = 5.seconds
  * @param repository favorites on the device and the server
  * @param scheduler the background sync
  */
-@Singleton
-class FavoritesInteractor @Inject constructor(
+class FavoritesInteractor(
     private val sessionRepository: SessionRepository,
     private val repository: FavoritesRepository,
     private val scheduler: FavoritesSyncScheduler,

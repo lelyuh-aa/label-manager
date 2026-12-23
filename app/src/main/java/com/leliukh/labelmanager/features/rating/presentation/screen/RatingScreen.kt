@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.CircleIconButton
@@ -68,6 +67,7 @@ import com.leliukh.labelmanager.features.rating.presentation.viewmodel.RatingVie
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import org.koin.compose.viewmodel.koinViewModel
 
 private const val SKELETON_ROWS = 5
 private val MinHeightForFixedPodium = 460.dp
@@ -81,7 +81,7 @@ private val SkeletonSteps = listOf(84.dp, 108.dp, 64.dp)
  * @param viewModel state holder of the screen
  */
 @Composable
-fun RatingScreen(onBack: () -> Unit, viewModel: RatingViewModel = hiltViewModel()) {
+fun RatingScreen(onBack: () -> Unit, viewModel: RatingViewModel = koinViewModel()) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
     CollectEvents(viewModel.uiEventsFlow) { event ->

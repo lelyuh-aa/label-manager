@@ -12,7 +12,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
@@ -26,6 +25,7 @@ import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.Sign
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.SignInViewEvent
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.SignInViewModel
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.SignInViewState
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Sign-in screen.
@@ -40,7 +40,7 @@ fun SignInScreen(
     onSignedIn: () -> Unit,
     onOpenSignUp: () -> Unit,
     onClose: () -> Unit,
-    viewModel: SignInViewModel = hiltViewModel(),
+    viewModel: SignInViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 

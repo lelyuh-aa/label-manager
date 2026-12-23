@@ -3,20 +3,17 @@ package com.leliukh.labelmanager.features.rating.di
 import com.leliukh.labelmanager.features.rating.data.api.RatingApi
 import com.leliukh.labelmanager.features.rating.data.repository.RatingRepositoryImpl
 import com.leliukh.labelmanager.features.rating.domain.repository.RatingRepository
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
+import com.leliukh.labelmanager.features.rating.presentation.viewmodel.RatingViewModel
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.create
+import org.koin.plugin.module.dsl.single
+import org.koin.plugin.module.dsl.viewModel
 
 /**
  * Bindings of the rating feature.
  */
-@Module
-@InstallIn(SingletonComponent::class)
-object RatingModule {
-
-    @Provides
-    @Singleton
-    fun provideRatingRepository(api: RatingApi): RatingRepository = RatingRepositoryImpl(api)
+val ratingModule = module {
+    single<RatingApi>()
+    single<RatingRepository> { create(::RatingRepositoryImpl) }
+    viewModel<RatingViewModel>()
 }

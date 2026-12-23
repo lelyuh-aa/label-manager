@@ -1,7 +1,6 @@
 package com.leliukh.labelmanager.features.favorites.data.worker
 
 import android.content.Context
-import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -13,8 +12,6 @@ import androidx.work.WorkerParameters
 import com.leliukh.labelmanager.core.session.domain.repository.SessionRepository
 import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import com.leliukh.labelmanager.features.favorites.domain.repository.FavoritesSyncScheduler
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 private const val WORK_NAME = "favorites-sync"
@@ -30,10 +27,9 @@ private const val BACKOFF_SECONDS = 30L
  * @param sessionRepository whether someone is signed in
  * @param favoritesInteractor sends the changes
  */
-@HiltWorker
-class FavoritesSyncWorker @AssistedInject constructor(
-    @Assisted context: Context,
-    @Assisted params: WorkerParameters,
+class FavoritesSyncWorker(
+    context: Context,
+    params: WorkerParameters,
     private val sessionRepository: SessionRepository,
     private val favoritesInteractor: FavoritesInteractor,
 ) : CoroutineWorker(context, params) {

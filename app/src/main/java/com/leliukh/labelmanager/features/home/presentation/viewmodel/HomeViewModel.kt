@@ -7,14 +7,12 @@ import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesIn
 import com.leliukh.labelmanager.features.favorites.presentation.mapper.toVO
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteRejectionVO
 import kotlinx.coroutines.launch
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
 private val POLL_INTERVAL = 30.seconds
@@ -30,8 +28,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * @param activityInteractor the activity feed
  * @param favoritesInteractor refused favorite changes
  */
-@HiltViewModel
-class HomeViewModel @Inject constructor(
+class HomeViewModel(
     private val activityInteractor: ActivityInteractor,
     private val favoritesInteractor: FavoritesInteractor,
 ) : ViewModel() {

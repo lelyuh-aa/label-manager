@@ -13,8 +13,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The market as the signed-in user sees it.
@@ -29,8 +27,7 @@ import javax.inject.Singleton
  * @param labelRepository the cached label
  * @param activityInteractor the activity feed and its unread count
  */
-@Singleton
-class MarketInteractor @Inject constructor(
+class MarketInteractor(
     private val sessionRepository: SessionRepository,
     private val marketRepository: MarketRepository,
     private val labelRepository: LabelRepository,

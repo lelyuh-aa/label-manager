@@ -17,7 +17,6 @@ import com.leliukh.labelmanager.features.label.presentation.models.StaleDataVO
 import com.leliukh.labelmanager.features.rating.domain.repository.RatingRepository
 import com.leliukh.labelmanager.features.rating.presentation.mapper.toRatingCardVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingCardVO
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -32,7 +31,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val KEY_QUERY = "query"
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -54,8 +52,7 @@ private const val MIN_RETRY_SPINNER_MS = 600L
  * @param ratingRepository the ratings
  * @param savedStateHandle keeps the query
  */
-@HiltViewModel
-class RosterViewModel @Inject constructor(
+class RosterViewModel(
     private val labelInteractor: LabelInteractor,
     private val settingsRepository: SettingsRepository,
     private val ratingRepository: RatingRepository,

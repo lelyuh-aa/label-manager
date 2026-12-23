@@ -9,16 +9,13 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `activity` endpoints of the API.
  *
  * @param client the shared API client
  */
-@Singleton
-class ActivityApi @Inject constructor(
+class ActivityApi(
     private val client: HttpClient,
 ) {
 

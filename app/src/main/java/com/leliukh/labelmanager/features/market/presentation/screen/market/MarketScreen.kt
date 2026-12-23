@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -88,6 +87,7 @@ import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryV
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.koin.compose.viewmodel.koinViewModel
 
 private const val MAX_BADGE = 99
 private const val SKELETON_ROWS = 6
@@ -112,7 +112,7 @@ fun MarketScreen(
     onDealDone: (DealDoneRoute) -> Unit,
     onSellArtist: () -> Unit,
     onOpenFavorites: (() -> Unit)? = null,
-    viewModel: MarketViewModel = hiltViewModel(),
+    viewModel: MarketViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     val listings = viewModel.listings.collectAsLazyPagingItems()

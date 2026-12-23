@@ -17,10 +17,6 @@ import com.leliukh.labelmanager.features.artist.presentation.mapper.toBuyOffer
 import com.leliukh.labelmanager.features.artist.presentation.mapper.toProfileVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ArtistProfileVO
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
 
 /**
  * Artist profile: the artist, their label, value and deal history, with the market action
@@ -47,9 +44,8 @@ import kotlinx.coroutines.launch
  * @param labelInteractor the user's label, for the budget
  * @param favoritesInteractor the user's favorites
  */
-@HiltViewModel(assistedFactory = ArtistViewModel.Factory::class)
-class ArtistViewModel @AssistedInject constructor(
-    @Assisted private val artistId: String,
+class ArtistViewModel(
+    @InjectedParam private val artistId: String,
     private val artistInteractor: ArtistInteractor,
     private val marketInteractor: MarketInteractor,
     private val labelInteractor: LabelInteractor,
@@ -156,14 +152,6 @@ class ArtistViewModel @AssistedInject constructor(
             mutableState.update { it.copy(isWorking = false, errorRes = errorRes) }
             load()
         }
-    }
-
-    /** Creates the view model for one artist. */
-    @AssistedFactory
-    interface Factory {
-
-        /** @param artistId id of the artist */
-        fun create(artistId: String): ArtistViewModel
     }
 }
 

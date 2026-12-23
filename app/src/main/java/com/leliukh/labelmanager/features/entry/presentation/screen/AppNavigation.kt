@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -51,6 +50,7 @@ import com.leliukh.labelmanager.features.label.presentation.screen.editlabel.Edi
 import com.leliukh.labelmanager.features.label.presentation.screen.roster.RosterScreen
 import com.leliukh.labelmanager.features.rating.presentation.navigation.RatingRoute
 import com.leliukh.labelmanager.features.rating.presentation.screen.RatingScreen
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The app's single navigation graph, built on Navigation 3.
@@ -122,7 +122,7 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
             }
 
             entry<HomeRoute> {
-                val homeViewModel: HomeViewModel = hiltViewModel()
+                val homeViewModel: HomeViewModel = koinViewModel()
                 val homeState by homeViewModel.viewState.collectAsStateWithLifecycle()
 
                 RequestNotificationPermission()

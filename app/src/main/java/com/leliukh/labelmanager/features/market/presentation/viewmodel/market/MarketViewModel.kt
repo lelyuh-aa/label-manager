@@ -25,7 +25,6 @@ import com.leliukh.labelmanager.features.market.presentation.models.FilterChipVO
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -44,7 +43,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val KEY_QUERY = "query"
 private const val KEY_SCOPE = "scope"
@@ -65,8 +63,7 @@ private const val SEARCH_DEBOUNCE_MS = 300L
  * @param savedStateHandle keeps the search text and the scope
  * @param favoritesInteractor the user's favorites
  */
-@HiltViewModel
-class MarketViewModel @Inject constructor(
+class MarketViewModel(
     private val marketInteractor: MarketInteractor,
     private val labelInteractor: LabelInteractor,
     private val settingsRepository: SettingsRepository,

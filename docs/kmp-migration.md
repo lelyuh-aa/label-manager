@@ -32,7 +32,7 @@ The last state before the migration is the tag
 | `:contract` | Multiplatform (phase 1) | Nothing |
 | `:backend` | Multiplatform (phase 2) | Nothing |
 | `:server` | Kotlin on the JVM | Stays on the JVM |
-| `:app` | Android | Hilt, Room 2, Android resources, WorkManager, DataStore with Tink, `java.time` and `java.text` formatting |
+| `:app` | Android, on Koin (phase 3a) | Room 2, Android resources, WorkManager, DataStore with Tink, `java.time` and `java.text` formatting |
 
 `domain` code already imports nothing from `data`, and neither does `presentation`, which makes the
 split into layer modules straightforward.
@@ -111,13 +111,12 @@ In both, only a `mock` build contains the backend.
 
 | Area | Today | Target | Why |
 |---|---|---|---|
-| Dependency injection | Hilt | Koin with its compiler plugin | Multiplatform, checked at compile time, backed by a company, familiar to the team |
+| Dependency injection | Hilt, replaced in phase 3a | Koin with its compiler plugin | Multiplatform, checked at compile time, backed by a company, familiar to the team |
 | Database | Room 2.8 | Room 3 | Multiplatform, and one migration instead of two |
 | UI | Jetpack Compose | Compose Multiplatform, then SwiftUI on iOS | Shared first, native design second |
 | View models | Android `ViewModel` | Multiplatform `ViewModel`, shared by both UIs | SwiftUI reuses everything up to the view models |
 
-Kotlin is 2.5.0, the first version that lists Xcode 27. Hilt reads Kotlin metadata only up to 2.4,
-so until phase 3a its compiler gets `kotlin-metadata-jvm` as an extra dependency.
+Kotlin is 2.5.0, the first version that lists Xcode 27.
 
 Decided in phase 2 for `:backend`:
 
@@ -130,6 +129,18 @@ Decided in phase 2 for `:backend`:
 | Dispatcher | `Dispatchers.Default.limitedParallelism(1)` for snapshot writes, injectable | `Dispatchers.IO` is not accessible from `commonMain` |
 
 The stored password hashes and tokens keep their format, which known-answer tests check.
+
+Decided in phase 3a for dependency injection:
+
+| Area | Decision | Why |
+|---|---|---|
+| Compiler plugin | Koin compiler plugin 1.3.0-Beta1, the first that supports Kotlin 2.5.0 | Replaces Hilt's compile-time checks |
+| Entry point | Koin starts with the typed `startKoin<LabelManagerGraph>()` on an `@KoinApplication` object | Only this entry point makes the plugin check the graph; a missing dependency, view model or `parametersOf` fails the build |
+| Style | The plugin's DSL in a module per feature in `di/`: `single<T>()`, `factory<T>()`, `viewModel<T>()`, `worker<T>()`; anything that needs building through `create(::buildX)` with a private function | Classes stay free of DI annotations apart from `@InjectedParam`, and in 3b each shared module brings its own modules. Lambdas with `get()` are not checked, so they are not used |
+| Scopes | Hilt's `@Singleton` became `single`; the unscoped `AlertNotifier` alias became a `bind` on the `SystemAlertNotifier` single; the application scope is qualified with `named<ApplicationScope>()` | The same lifetimes as before |
+| View model parameters | `@InjectedParam` in the view model, `koinViewModel<T> { parametersOf(...) }` on the screen, from the multiplatform `koin-compose-viewmodel` | Replaces assisted factories. Parameters are matched by type, so a view model takes at most one of each type: `CreateListingViewModel` takes one `CreateListingArgs` instead of two ids |
+| Workers | `worker<T>()` and `KoinWorkerFactory` in the on-demand WorkManager configuration | Workers keep their dependencies injected |
+| Tests | Robolectric tests run on a plain `Application` (`robolectric.properties`) | The app class starts the global Koin graph, which works once per process; no test needs it |
 
 Decided when their step is planned: secure storage
 (Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and

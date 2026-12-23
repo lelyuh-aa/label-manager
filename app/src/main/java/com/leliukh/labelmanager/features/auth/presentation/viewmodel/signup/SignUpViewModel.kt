@@ -12,7 +12,6 @@ import com.leliukh.labelmanager.features.auth.domain.validation.CredentialsRules
 import com.leliukh.labelmanager.features.auth.presentation.models.AuthMessageVO
 import com.leliukh.labelmanager.features.auth.presentation.models.isEmailTaken
 import com.leliukh.labelmanager.features.auth.presentation.models.toSignUpMessage
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val EMAIL_KEY = "email"
 
@@ -36,8 +34,7 @@ private const val EMAIL_KEY = "email"
  * @param authInteractor creates the account
  * @param savedStateHandle keeps the typed email
  */
-@HiltViewModel
-class SignUpViewModel @Inject constructor(
+class SignUpViewModel(
     private val authInteractor: AuthInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {

@@ -15,7 +15,6 @@ import com.leliukh.labelmanager.features.activity.presentation.mapper.matches
 import com.leliukh.labelmanager.features.activity.presentation.mapper.toVO
 import com.leliukh.labelmanager.features.activity.presentation.models.ActivityFilter
 import com.leliukh.labelmanager.features.activity.presentation.models.ActivityItemVO
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val KEY_FILTER = "filter"
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -42,8 +40,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * @param activityInteractor the feed and its unread count
  * @param savedStateHandle keeps the chosen filter
  */
-@HiltViewModel
-class ActivityViewModel @Inject constructor(
+class ActivityViewModel(
     private val activityInteractor: ActivityInteractor,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {

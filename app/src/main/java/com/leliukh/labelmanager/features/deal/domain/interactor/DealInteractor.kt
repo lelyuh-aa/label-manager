@@ -8,8 +8,6 @@ import com.leliukh.labelmanager.features.deal.domain.models.Purchase
 import com.leliukh.labelmanager.features.deal.domain.repository.DealRepository
 import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Buying another label's artist, from wherever the listing is shown.
@@ -24,8 +22,7 @@ import javax.inject.Singleton
  * @param activityInteractor the activity feed and its unread count
  * @param favoritesInteractor a bought artist leaves the favorites
  */
-@Singleton
-class DealInteractor @Inject constructor(
+class DealInteractor(
     private val dealRepository: DealRepository,
     private val labelRepository: LabelRepository,
     private val activityInteractor: ActivityInteractor,

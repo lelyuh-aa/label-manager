@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.EmptyState
@@ -39,6 +38,7 @@ import com.leliukh.labelmanager.features.label.presentation.models.RosterArtistV
 import com.leliukh.labelmanager.features.label.presentation.models.RosterSectionVO
 import com.leliukh.labelmanager.features.label.presentation.models.titleRes
 import com.leliukh.labelmanager.features.label.presentation.screen.components.RosterArtistRow
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Sell an artist, step one: pick who goes on the market.
@@ -51,7 +51,7 @@ import com.leliukh.labelmanager.features.label.presentation.screen.components.Ro
 fun SelectArtistScreen(
     onPick: (artistId: String) -> Unit,
     onBack: () -> Unit,
-    viewModel: SelectArtistViewModel = hiltViewModel(),
+    viewModel: SelectArtistViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 

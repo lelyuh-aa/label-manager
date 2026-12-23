@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -42,8 +40,7 @@ private val RETRY_DELAY = 30.seconds
  * @param signals tells when to look for new events
  * @param notifier shows the announcements
  */
-@Singleton
-class AlertsInteractor @Inject constructor(
+class AlertsInteractor(
     private val sessionRepository: SessionRepository,
     private val settingsRepository: SettingsRepository,
     private val activityInteractor: ActivityInteractor,

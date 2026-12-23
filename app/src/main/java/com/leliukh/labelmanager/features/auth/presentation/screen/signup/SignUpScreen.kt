@@ -14,7 +14,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.components.button.AppButton
@@ -29,6 +28,7 @@ import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.Sign
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.SignUpViewEvent
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.SignUpViewModel
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.SignUpViewState
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Account creation screen: email, a password checked against the rules as it is typed, and
@@ -47,7 +47,7 @@ fun SignUpScreen(
     onSignedUp: () -> Unit,
     onOpenSignIn: () -> Unit,
     onClose: () -> Unit,
-    viewModel: SignUpViewModel = hiltViewModel(),
+    viewModel: SignUpViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 

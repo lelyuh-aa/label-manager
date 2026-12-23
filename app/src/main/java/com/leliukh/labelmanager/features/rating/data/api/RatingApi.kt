@@ -6,16 +6,13 @@ import com.leliukh.labelmanager.core.network.data.apiRequest
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The `ratings` endpoint of the API.
  *
  * @param client the shared API client
  */
-@Singleton
-class RatingApi @Inject constructor(
+class RatingApi(
     private val client: HttpClient,
 ) {
 

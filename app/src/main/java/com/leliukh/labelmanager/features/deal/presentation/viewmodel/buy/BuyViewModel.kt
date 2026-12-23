@@ -14,10 +14,6 @@ import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
 import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.label.domain.interactor.LabelInteractor
 import com.leliukh.labelmanager.features.label.presentation.mapper.toVO
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +23,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
 
 /**
  * The buy sheet: one offer against the user's budget, bought on confirmation.
@@ -45,9 +42,8 @@ import kotlinx.coroutines.launch
  * @param dealInteractor buys the artist
  * @param labelInteractor the user's label, for the budget
  */
-@HiltViewModel(assistedFactory = BuyViewModel.Factory::class)
-class BuyViewModel @AssistedInject constructor(
-    @Assisted offer: BuyOfferVO,
+class BuyViewModel(
+    @InjectedParam offer: BuyOfferVO,
     private val dealInteractor: DealInteractor,
     labelInteractor: LabelInteractor,
 ) : ViewModel() {
@@ -128,14 +124,6 @@ class BuyViewModel @AssistedInject constructor(
 
     private fun fail(@StringRes errorRes: Int) {
         mutableState.update { it.copy(isBuying = false, errorRes = errorRes) }
-    }
-
-    /** Creates the view model for one offer. */
-    @AssistedFactory
-    interface Factory {
-
-        /** @param offer what is being bought */
-        fun create(offer: BuyOfferVO): BuyViewModel
     }
 }
 

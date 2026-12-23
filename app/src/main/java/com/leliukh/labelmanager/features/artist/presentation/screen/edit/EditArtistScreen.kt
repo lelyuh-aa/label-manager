@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.contract.rules.ContractLimits
@@ -53,6 +52,8 @@ import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
 import com.leliukh.labelmanager.features.label.presentation.models.shortLabelRes
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Edit artist: first and last name and nationality. Age, genre and value are set by the
@@ -66,9 +67,7 @@ fun EditArtistScreen(
     artistId: String,
     onClose: () -> Unit,
 ) {
-    val viewModel = hiltViewModel<EditArtistViewModel, EditArtistViewModel.Factory>(
-        creationCallback = { factory -> factory.create(artistId) },
-    )
+    val viewModel = koinViewModel<EditArtistViewModel> { parametersOf(artistId) }
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
     CollectEvents(viewModel.uiEventsFlow) { event ->

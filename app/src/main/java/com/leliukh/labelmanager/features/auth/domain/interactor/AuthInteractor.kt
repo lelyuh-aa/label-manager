@@ -8,8 +8,6 @@ import com.leliukh.labelmanager.core.session.domain.models.AuthSession
 import com.leliukh.labelmanager.core.session.domain.repository.SessionRepository
 import com.leliukh.labelmanager.features.auth.domain.repository.AuthRepository
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Signs the user in, up and out: talks to the server through [AuthRepository] and keeps the
@@ -24,8 +22,7 @@ import javax.inject.Singleton
  * @param labelRepository the cached label
  * @param favoritesInteractor favorite changes still waiting for the server
  */
-@Singleton
-class AuthInteractor @Inject constructor(
+class AuthInteractor(
     private val authRepository: AuthRepository,
     private val sessionRepository: SessionRepository,
     private val labelRepository: LabelRepository,

@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * The signed-in user's label: the session says which label it is, [LabelRepository] keeps it.
@@ -21,8 +19,7 @@ import javax.inject.Singleton
  * @param sessionRepository source of the signed-in user's label id
  * @param labelRepository the cached label
  */
-@Singleton
-class LabelInteractor @Inject constructor(
+class LabelInteractor(
     private val sessionRepository: SessionRepository,
     private val labelRepository: LabelRepository,
 ) {

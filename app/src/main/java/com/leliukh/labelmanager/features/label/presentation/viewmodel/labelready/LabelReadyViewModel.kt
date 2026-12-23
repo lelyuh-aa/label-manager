@@ -9,7 +9,6 @@ import com.leliukh.labelmanager.core.network.domain.onSuccess
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.domain.models.Label
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * The one-time "your label is ready" moment after sign-up: the generated label, its budget and
@@ -26,8 +24,7 @@ import javax.inject.Inject
  *
  * @param labelRepository source of the new label
  */
-@HiltViewModel
-class LabelReadyViewModel @Inject constructor(
+class LabelReadyViewModel(
     private val labelRepository: LabelRepository,
 ) : ViewModel() {
 
