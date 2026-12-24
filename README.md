@@ -22,7 +22,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
 - [x] **2. Backend** is multiplatform
 - [ ] **3. Android app** on shared code
   - [x] 3a. Koin instead of Hilt
-  - [ ] 3b. Shared domain and data
+  - [x] 3b. Shared domain and data
   - [ ] 3c. Shared presentation
   - [ ] 3d. Shared Compose Multiplatform UI
 - [ ] **4. iOS app** with the shared UI
@@ -98,8 +98,11 @@ The images are Compose previews rendered by the screenshot tests.
 | `:contract` | The API contract, Kotlin Multiplatform (JVM, iOS): DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
 | `:backend` | The game itself, Kotlin Multiplatform (JVM, iOS): rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
-| `:app` | The Android app. |
+| `:androidApp` | The Android app: screens, view models, build flavors and workers. |
 | `:shared:core` | The first Kotlin Multiplatform module (Android, iOS). It only holds a placeholder for now. |
+| `:shared:domain` | Models, repository interfaces and interactors, Kotlin Multiplatform (Android, iOS). |
+| `:shared:data` | Repositories, API clients, Room and storage, Kotlin Multiplatform (Android, iOS). |
+| `:shared:testing` | Fakes and fixtures for tests of every layer, Kotlin Multiplatform (Android, iOS). Never part of an app. |
 
 The build setup the modules share is in [build-logic](build-logic/README.md).
 
@@ -153,13 +156,16 @@ Java APIs used there have to be chosen with that in mind.
 ### The app
 
 - **Stack**: Kotlin, Jetpack Compose, Navigation 3, Koin, Ktor client (HTTP and WebSocket) with
-  kotlinx.serialization, Room, Paging 3, DataStore with Tink encryption, WorkManager; min SDK 26.
+  kotlinx.serialization, Room 3 on the bundled SQLite, Paging 3, DataStore with Tink encryption,
+  WorkManager; min SDK 26.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
-  with Koin modules in `di/`.
+  with Koin modules in `di/`. The layers live in their own modules: `domain` in `:shared:domain`,
+  `data` in `:shared:data`, `presentation` in `:androidApp`.
 - **Dependency injection**: Koin with its compiler plugin, which checks the whole graph at build
-  time, including the parameters screens pass to their view models. `LabelManagerGraph` lists the
-  modules; `mock` and `remote` each bring their own network and live-activity modules.
+  time, including the parameters screens pass to their view models, across modules too.
+  `LabelManagerGraph` lists the modules; `mock` and `remote` each bring their own network and
+  live-activity modules.
 - **Layers**: repositories talk to one source each (API, Room, preferences); interactors in the
   domain layer combine them, e.g. a purchase refreshes the cached roster, and signing in or out
   clears it. View models expose one `StateFlow` of view state, take user actions through a single
@@ -176,21 +182,21 @@ Java APIs used there have to be chosen with that in mind.
 
 ## Running
 
-Open the project in Android Studio and run the `app` configuration with the `mockDebug` variant,
+Open the project in Android Studio and run the `androidApp` configuration with the `mockDebug` variant,
 or from the command line:
 
 ```
-./gradlew :app:installMockDebug
+./gradlew :androidApp:installMockDebug
 ```
 
 To use the real server, start it and install the `remote` flavor:
 
 ```
 ./gradlew :server:run
-./gradlew :app:installRemoteDebug
+./gradlew :androidApp:installRemoteDebug
 ```
 
-Another server address: `./gradlew :app:installRemoteDebug -PlabelManager.remoteBaseUrl=https://example.com/`.
+Another server address: `./gradlew :androidApp:installRemoteDebug -PlabelManager.remoteBaseUrl=https://example.com/`.
 The server reads `PORT`, `LABEL_DB_PATH`, `LABEL_JWT_SECRET` and `LABEL_SIMULATION` from the
 environment.
 
@@ -199,7 +205,7 @@ environment.
 Release builds are minified, obfuscated and shrunk with R8:
 
 ```
-./gradlew :app:assembleMockRelease
+./gradlew :androidApp:assembleMockRelease
 ```
 
 They are signed with the debug key so they can be installed for review.
@@ -222,10 +228,12 @@ is skipped when nothing changed; add `--rerun` after it to run it again.
 Screenshot tests are separate, see below.
 
 - Unit tests for view models, interactors, repositories (with Ktor `MockEngine` and an in-memory
-  Room database), paging sources and mappers.
+  Room database), paging sources and mappers. Tests move with their code, so those of the shared
+  modules are in `commonTest` where they can be, and run on iOS too; fakes and fixtures are in
+  `:shared:testing`.
 - Screenshot tests with Roborazzi: every `@Preview` is rendered and compared with the reference
-  images in `app/screenshots`. Record new references with
-  `./gradlew :app:recordRoborazziMockDebug`, check with `./gradlew :app:verifyRoborazziMockDebug`.
+  images in `androidApp/screenshots`. Record new references with
+  `./gradlew :androidApp:recordRoborazziMockDebug`, check with `./gradlew :androidApp:verifyRoborazziMockDebug`.
 
 GitHub Actions runs three jobs on every pull request and push to `main`: unit tests on the JVM and
 Android, unit tests in the iOS simulator, and screenshot tests that keep the images of any

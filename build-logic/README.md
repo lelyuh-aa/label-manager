@@ -31,8 +31,8 @@ It is not a module of the app: none of its code ends up in the app or the server
 | `labelmanager.kotlin.jvm` | Kotlin on the JVM with Java 17, and the test output | `:backend`, `:server` |
 | `labelmanager.kotlin.multiplatform.ios` | The iOS targets (device and Apple Silicon simulator), `kotlin.test`, and the test output | All users of the two plugins below |
 | `labelmanager.kotlin.multiplatform.jvm.ios` | `multiplatform.ios` plus a JVM target with Java 17 | `:contract` |
-| `labelmanager.kotlin.multiplatform.android.ios` | `multiplatform.ios` plus an Android library target with host tests | `:shared:core` |
-| `labelmanager.test.logging` | Every test and a summary per test task | `:app`, and all users of the plugins above |
+| `labelmanager.kotlin.multiplatform.android.ios` | `multiplatform.ios` plus an Android library target with host tests | `:shared:core`, `:shared:domain`, `:shared:data`, `:shared:testing` |
+| `labelmanager.test.logging` | Every test and a summary per test task | `:androidApp`, and all users of the plugins above |
 
 Every module gets a `testAll` task for its unit tests, so `./gradlew testAll` runs them all and
 prints one table by test task. A new kind of test task has to be added to `testAll` in the plugin or

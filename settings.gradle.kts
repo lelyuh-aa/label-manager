@@ -34,8 +34,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "LabelManager"
 
-include(":app")
+include(":androidApp")
 include(":contract")
 include(":backend")
 include(":server")
 include(":shared:core")
+include(":shared:domain")
+include(":shared:data")
+include(":shared:testing")
