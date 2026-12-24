@@ -26,5 +26,7 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
   screenshot references are re-recorded with `./gradlew :androidApp:recordRoborazziMockDebug`.
 - Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of
   the method or class.
+- Test names in backticks: only letters, digits, spaces, hyphens and apostrophes. Kotlin/Native rejects
+  commas and most other punctuation, so such a name breaks the iOS tests while Android stays green.
 - Strings are localised in English, Russian, German, Spanish and French.
 - Checks before a PR: `./gradlew testAll :androidApp:verifyRoborazziMockDebug --continue`.
