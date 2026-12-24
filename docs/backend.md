@@ -181,7 +181,7 @@ A market with one user would be empty, so the backend runs rival labels.
 - Swagger UI: <http://localhost:8080/docs>; the raw OpenAPI file: <http://localhost:8080/openapi.yaml>.
 - The Android emulator reaches the host machine at `http://10.0.2.2:8080`, the default `BASE_URL` of
   the app's `remote` flavor. For a phone on the same network, pass the machine's address:
-  `./gradlew :app:installRemoteDebug -PlabelManager.remoteBaseUrl=http://192.168.1.20:8080/`.
+  `./gradlew :androidApp:installRemoteDebug -PlabelManager.remoteBaseUrl=http://192.168.1.20:8080/`.
 - A self-contained jar for deployment: `./gradlew :server:buildFatJar`, then
   `java -jar server/build/libs/label-manager-server.jar`.
 

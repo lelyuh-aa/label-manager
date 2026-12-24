@@ -32,10 +32,14 @@ The last state before the migration is the tag
 | `:contract` | Multiplatform (phase 1) | Nothing |
 | `:backend` | Multiplatform (phase 2) | Nothing |
 | `:server` | Kotlin on the JVM | Stays on the JVM |
-| `:app` | Android, on Koin (phase 3a) | Room 2, Android resources, WorkManager, DataStore with Tink, `java.time` and `java.text` formatting |
+| `:shared:core` | Multiplatform (phase 0), a placeholder | Nothing |
+| `:shared:domain` | Multiplatform (phase 3b) | Nothing |
+| `:shared:data` | Multiplatform (phase 3b) | iOS still needs its database, preference and session storage (phases 4a, 4b) |
+| `:shared:testing` | Multiplatform (phase 3b), for tests only | Nothing |
+| `:androidApp` | Android: presentation, screens, flavors, workers | Android resources, Android `ViewModel`, `java.time` and `java.text` formatting |
 
-`domain` code already imports nothing from `data`, and neither does `presentation`, which makes the
-split into layer modules straightforward.
+`presentation` imports nothing from `data`, and `:shared:data` keeps everything `internal` apart from
+what the app assembles, so the compiler holds that boundary.
 
 ## Target architecture
 
@@ -54,6 +58,7 @@ Gradle modules separate the layers. Inside each, packages separate the features.
 | `:shared:presentation` | View models, view state, UI actions and events | Android, iOS |
 | `:shared:ui` | Compose Multiplatform screens and the design system | Android, iOS |
 | `:shared:app` | Assembles dependency injection, builds the iOS framework | Android, iOS |
+| `:shared:testing` | Fakes and fixtures for the tests of every layer; never part of an app | Android, iOS |
 | `:androidApp` | Android entry point, build flavors, Android-only integrations | Android |
 | `iosApp/` | Xcode project, iOS-only integrations, SwiftUI screens | iOS |
 
@@ -76,7 +81,11 @@ graph TD
     server[":server"] --> backend
 ```
 
-`:shared:core` is left out of the diagram: any shared module may use it.
+`:shared:core` is left out of the diagram, because any shared module may use it, and so is
+`:shared:testing`, because only tests do.
+
+A module appears when it has something to hold, so `:shared:presentation`, `:shared:ui` and
+`:shared:app` do not exist yet.
 
 How targets work, and why `:contract` and `:backend` need no Android target, is explained in the
 [README](../README.md#multiplatform-modules-and-targets).
@@ -112,7 +121,7 @@ In both, only a `mock` build contains the backend.
 | Area | Today | Target | Why |
 |---|---|---|---|
 | Dependency injection | Hilt, replaced in phase 3a | Koin with its compiler plugin | Multiplatform, checked at compile time, backed by a company, familiar to the team |
-| Database | Room 2.8 | Room 3 | Multiplatform, and one migration instead of two |
+| Database | Room 2.8, replaced in phase 3b | Room 3 | Multiplatform, and one migration instead of two |
 | UI | Jetpack Compose | Compose Multiplatform, then SwiftUI on iOS | Shared first, native design second |
 | View models | Android `ViewModel` | Multiplatform `ViewModel`, shared by both UIs | SwiftUI reuses everything up to the view models |
 
@@ -142,6 +151,24 @@ Decided in phase 3a for dependency injection:
 | Workers | `worker<T>()` and `KoinWorkerFactory` in the on-demand WorkManager configuration | Workers keep their dependencies injected |
 | Tests | Robolectric tests run on a plain `Application` (`robolectric.properties`) | The app class starts the global Koin graph, which works once per process; no test needs it |
 
+Decided in phase 3b for domain and data:
+
+| Area | Decision | Why |
+|---|---|---|
+| Modules | Only `:shared:domain`, `:shared:data` and `:shared:testing` are new; `:app` became `:androidApp` | Empty modules hold nothing |
+| Packages | Unchanged when code moves | WorkManager stores worker class names, and Room's schema folders follow the package |
+| Database | Room 3 in `commonMain`; the files, their names and their schemas stay | Room's identity hash is the same, so existing files open without a migration |
+| SQLite driver | `BundledSQLiteDriver` behind `bundledDatabaseBuilder` | The recommendation for multiplatform: the same SQLite everywhere. It adds about 1.2 MB per ABI to Android. Host tests load it from `sqlite-bundled-jvm` |
+| Preferences | DataStore Preferences in `commonMain`; `SharedPreferencesMigration` takes over the old files on Android, one way | One implementation for every platform |
+| Preference failures | A file that cannot be read gives the defaults, and a change that cannot be written is skipped; `dataOrEmpty`, `editOrSkip` | Small preferences must never crash the app, as with `SharedPreferences` before |
+| Paging | AndroidX Paging in `commonMain`, `PagingData` in `domain` | Supports iOS officially, so the existing code stays |
+| Session | `SessionRepositoryImpl` in `commonMain`; its encrypted file, with Tink and the Android Keystore, in `androidMain` | The secure storage of iOS is decided in phase 4b |
+| Workers | In `:androidApp`, under the names they had | Android classes, not part of the data layer |
+| Koin modules | Per feature and module: `*DomainModule` and `*DataModule` in common code, `*StorageModule` in `androidMain` for what needs a `Context`, `*Module` in `:androidApp` | Each platform adds its own storage to the same graph |
+| API client logging | `ApiLogging` comes from the app, which has the logger and knows the build type | `android.util.Log` and `BuildConfig` cannot be in common code |
+| Explicit API mode | On. `:shared:data` is `internal` apart from its Koin modules, what the app's flavors use, Room's types (Room generates public code from them) and what the mock flavor's end-to-end tests call | `:androidApp` cannot reach repositories, API clients or mappers |
+| Shared test code | Fakes and fixtures in `:shared:testing`, in its `commonMain` | A module's `commonTest` cannot be used by another module, and the tests of all layers need them |
+
 Decided when their step is planned: secure storage
 (Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and
 navigation in SwiftUI.
@@ -165,10 +192,10 @@ phase are separate logical commits, so each can be reviewed on its own.
 | 1. Contract | `:contract` becomes multiplatform | Its tests pass on JVM and iOS |
 | 2. Backend | `:backend` becomes multiplatform | Its tests pass on JVM and iOS; `:server` behaves as before |
 | 3a. Dependency injection | Hilt is replaced with Koin, still Android only | The app behaves as before |
-| 3b. Domain and data | The other `:shared` modules and `:androidApp` appear; Ktor, Room 3, DataStore and paging move | The Android app runs on shared data |
-| 3c. Presentation | View models move; platform services get interfaces | No Android types in shared logic |
-| 3d. UI | Resources, design system, navigation and screens move to Compose Multiplatform | The Android app runs on the shared UI |
-| 4a. iOS app | Xcode project with the shared UI in `mock` mode | The game can be played on iOS |
+| 3b. Domain and data | `:shared:domain`, `:shared:data` and `:androidApp` appear; Ktor, Room 3, DataStore and paging move | The Android app runs on shared data |
+| 3c. Presentation | `:shared:presentation` appears: view models move; platform services get interfaces | No Android types in shared logic |
+| 3d. UI | `:shared:ui` appears: resources, design system, navigation and screens move to Compose Multiplatform | The Android app runs on the shared UI |
+| 4a. iOS app | `:shared:app` and the Xcode project with the shared UI in `mock` mode | The game can be played on iOS |
 | 4b. iOS services | Secure storage, alerts, background work, language | Platform services work |
 | 4c. iOS parity | `remote` mode, accessibility, parity check | Features match Android |
 | 5a. SwiftUI foundation | Interop, theme, components, navigation, UI switch | Both UIs can be built |
@@ -180,7 +207,8 @@ phase are separate logical commits, so each can be reviewed on its own.
 
 ## Testing
 
-- Unit tests move with their code into `commonTest`, so they run on Android or JVM and on iOS.
+- Unit tests move with their code into `commonTest`, so they run on Android or JVM and on iOS. Tests
+  that need Robolectric, a real server or Java streams go to `androidHostTest`.
 - The Android screenshot tests guard the UI move. Moving fonts and resources may shift pixels, so
   changed references are reviewed one by one before they are recorded again.
 - The server tests stay as they are and show that the backend move changed no behaviour.
