@@ -24,6 +24,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.artis
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
 import com.leliukh.labelmanager.features.label.domain.models.Genre
@@ -61,7 +62,7 @@ fun MarketListingRow(
 ) {
     GroupedItem(position = position, onClick = onClick, modifier = modifier) {
         ListRow(
-            title = "${listing.fullName} ${listing.flag}",
+            title = "${listing.fullName} ${countryFlagEmoji(listing.countryCode)}",
             leading = {
                 ArtistAvatar(
                     initials = listing.initials,
@@ -143,7 +144,7 @@ private fun MarketListingRowPreview() {
                     askingPrice = 1_350_000,
                     priceHistory = PriceHistoryVO(
                         initialPrice = 1_450_000,
-                        percent = "7%",
+                        percent = 7,
                         isIncrease = false,
                         changeCount = 2,
                     ),
@@ -163,7 +164,7 @@ private fun MarketListingRowPreview() {
                     askingPrice = 1_520_000,
                     priceHistory = PriceHistoryVO(
                         initialPrice = 1_450_000,
-                        percent = "5%",
+                        percent = 5,
                         isIncrease = true,
                         changeCount = 1,
                     ),
@@ -184,8 +185,7 @@ private val previewListing = MarketListingVO(
     fullName = "Chidi Okafor",
     initials = "CO",
     genre = Genre.HipHop,
-    flag = "🇳🇬",
-    countryName = "Nigeria",
+    countryCode = "NG",
     age = 23,
     sellerName = "Lagos Sound",
     askingPrice = 1_450_000,

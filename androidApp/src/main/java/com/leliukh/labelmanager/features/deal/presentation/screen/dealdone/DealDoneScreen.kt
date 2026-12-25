@@ -51,7 +51,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWr
 import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.formatting.presentation.formatPercentChange
-import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.models.DealDoneVO
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.models.colors
 import com.leliukh.labelmanager.features.label.presentation.models.nameRes
@@ -71,7 +71,7 @@ private const val AVATAR_START_SCALE = 0.6f
  */
 @Composable
 fun DealDoneScreen(
-    deal: DealDoneRoute,
+    deal: DealDoneVO,
     onOpenArtist: () -> Unit,
     onBack: () -> Unit,
     animate: Boolean = true,
@@ -172,7 +172,7 @@ fun DealDoneScreen(
 }
 
 @Composable
-private fun ValueCard(deal: DealDoneRoute, isRevealed: Boolean) {
+private fun ValueCard(deal: DealDoneVO, isRevealed: Boolean) {
     val colors = AppThemeWrapper.colors
 
     Column(
@@ -288,7 +288,7 @@ private fun DealDoneDarkPreview() {
     }
 }
 
-private val previewDeal = DealDoneRoute(
+private val previewDeal = DealDoneVO(
     artistId = "p1",
     fullName = "Chidi Okafor",
     initials = "CO",

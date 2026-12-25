@@ -59,6 +59,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.theme.ColorPair
 import com.leliukh.labelmanager.core.formatting.presentation.formatDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoneyCompact
+import com.leliukh.labelmanager.core.formatting.presentation.formatPercent
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
@@ -386,21 +387,25 @@ private fun eventTitle(event: ActivityItemVO.Event): String = when (event.type) 
 private fun eventSubtitle(event: ActivityItemVO.Event): AnnotatedString = when (event.type) {
     ActivityType.ArtistSold -> AnnotatedString(stringResource(R.string.activity_sold_subtitle))
 
-    ActivityType.ArtistBought -> AnnotatedString(
-        if (event.valueAfter != null && event.valueRise != null) {
-            stringResource(
-                R.string.activity_bought_subtitle,
-                event.counterpartyName.orEmpty(),
-                formatMoney(event.valueAfter),
-                event.valueRise,
-            )
-        } else {
-            stringResource(
-                R.string.activity_bought_subtitle_short,
-                event.counterpartyName.orEmpty(),
-            )
-        },
-    )
+    ActivityType.ArtistBought -> {
+        val valueAfter = event.valueAfter
+        val valueRisePercent = event.valueRisePercent
+        AnnotatedString(
+            if (valueAfter != null && valueRisePercent != null) {
+                stringResource(
+                    R.string.activity_bought_subtitle,
+                    event.counterpartyName.orEmpty(),
+                    formatMoney(valueAfter),
+                    formatPercent(valueRisePercent),
+                )
+            } else {
+                stringResource(
+                    R.string.activity_bought_subtitle_short,
+                    event.counterpartyName.orEmpty(),
+                )
+            },
+        )
+    }
 
     ActivityType.ArtistListed -> AnnotatedString(
         stringResource(R.string.activity_listed_subtitle, formatMoney(event.amount ?: 0)),
@@ -616,13 +621,13 @@ private val previewItems = listOf(
     previewEvent("1", ActivityType.ArtistSold, "Jonas Vermeulen", "Lagos Sound", 1_600_000, 2)
         .copy(isRead = false),
     previewEvent("2", ActivityType.ArtistBought, "Chidi Okafor", "Lagos Sound", 1_450_000, 14)
-        .copy(isRead = false, valueAfter = 1_350_000, valueRise = "35%"),
+        .copy(isRead = false, valueAfter = 1_350_000, valueRisePercent = 35),
     previewEvent("9", ActivityType.ArtistRepriced, "Niklas Weber", null, 1_450_000, 40)
         .copy(previousAmount = 1_600_000),
     previewEvent("3", ActivityType.ArtistListed, "Niklas Weber", null, 1_600_000, 120),
     ActivityItemVO.DayHeader(LocalDate(2026, 10, 24)),
     previewEvent("4", ActivityType.ArtistBought, "Théo Marchand", "Garonne Records", 1_000_000, 1_000)
-        .copy(valueAfter = 1_450_000, valueRise = "45%"),
+        .copy(valueAfter = 1_450_000, valueRisePercent = 45),
     previewEvent("5", ActivityType.ArtistUnlisted, "Matteo Ricci", null, null, 1_400),
 )
 
@@ -653,7 +658,7 @@ private fun previewEvent(
     amount = amount,
     previousAmount = null,
     valueAfter = null,
-    valueRise = null,
+    valueRisePercent = null,
     occurredAt = Instant.fromEpochMilliseconds(
         previewNow.toEpochMilliseconds() - minutesAgo * 60_000,
     ),

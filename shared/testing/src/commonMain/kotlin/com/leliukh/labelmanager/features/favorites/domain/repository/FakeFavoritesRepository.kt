@@ -47,6 +47,13 @@ public class FakeFavoritesRepository : FavoritesRepository {
         states.value += artist.id to isFavorite
     }
 
+    override suspend fun removeFavorite(artistId: String): Boolean {
+        calls += "remove $artistId"
+        val isKept = states.value[artistId] == true || favoriteList.any { it.artist.id == artistId }
+        if (isKept) states.value += artistId to false
+        return isKept
+    }
+
     override suspend fun syncPending(): FavoritesSyncResult {
         calls += "sync"
         return syncResult

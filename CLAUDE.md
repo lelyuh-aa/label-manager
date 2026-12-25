@@ -21,7 +21,7 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
 - A feature touches every layer it needs: DTOs and routes in `:contract`, services and endpoints
   in `:backend`, storage in `:server` (Exposed/SQLite) and the in-memory snapshot, the OpenAPI spec
   and `docs/`, and a slice with tests per layer: `domain` in `:shared:domain`, `data` in `:shared:data`,
-  `presentation` in `:androidApp`.
+  view models and their state in `:shared:presentation`, screens in `:androidApp`.
 - UI: follow the design system in `core/design_system`; every new state gets a `@Preview`, and
   screenshot references are re-recorded with `./gradlew :androidApp:recordRoborazziMockDebug`.
 - Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of

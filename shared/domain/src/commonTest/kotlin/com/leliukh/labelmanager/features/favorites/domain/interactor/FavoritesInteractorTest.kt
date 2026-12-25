@@ -46,6 +46,23 @@ class FavoritesInteractorTest {
     }
 
     @Test
+    fun `a favorite kept on the device is removed by its id and sent at once`() = runTest {
+        repository.states.value = mapOf("artist-9" to true)
+
+        interactor.removeFavorite("artist-9")
+
+        assertEquals(listOf("remove artist-9", "sync"), repository.calls)
+        assertEquals(false, repository.states.value["artist-9"])
+    }
+
+    @Test
+    fun `removing an artist the device does not keep sends nothing`() = runTest {
+        interactor.removeFavorite("artist-9")
+
+        assertEquals(listOf("remove artist-9"), repository.calls)
+    }
+
+    @Test
     fun `the user's own artists are ignored`() = runTest {
         val ownLabel = otherLabel.copy(id = testSession().labelId)
 

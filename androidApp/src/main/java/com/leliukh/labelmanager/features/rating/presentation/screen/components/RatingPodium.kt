@@ -32,6 +32,7 @@ import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingEntryVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 
@@ -92,7 +93,7 @@ private fun TakenStep(entry: RatingEntryVO, tab: RatingTab, modifier: Modifier =
             )
         }
 
-        Text(text = entry.flag, fontSize = 28.sp)
+        Text(text = countryFlagEmoji(entry.countryCode), fontSize = 28.sp)
 
         Text(
             text = entry.name,
@@ -188,7 +189,7 @@ private fun RatingPodiumPreview() {
         labelId = "label-2",
         position = 1,
         name = "Lagos Sound",
-        flag = "🇳🇬",
+        countryCode = "NG",
         value = 8,
         positionChange = 1,
         isMine = false,
@@ -198,7 +199,7 @@ private fun RatingPodiumPreview() {
     val own = first.copy(
         labelId = "label-1",
         name = "Rhein Valley Records",
-        flag = "🇩🇪",
+        countryCode = "DE",
         isMine = true,
     )
 

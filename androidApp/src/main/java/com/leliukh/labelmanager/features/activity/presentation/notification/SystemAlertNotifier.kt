@@ -16,6 +16,7 @@ import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
+import com.leliukh.labelmanager.features.activity.presentation.models.OpenedAlert
 import com.leliukh.labelmanager.features.entry.presentation.view.activity.MainActivity
 
 /** Request code of every intent here; the intents differ by their data. */

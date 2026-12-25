@@ -23,7 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
-import com.leliukh.labelmanager.features.activity.presentation.notification.OpenedAlert
+import com.leliukh.labelmanager.features.activity.presentation.notification.toOpenedAlert
 import com.leliukh.labelmanager.features.entry.presentation.screen.AppNavigation
 import com.leliukh.labelmanager.features.entry.presentation.screen.StartupPlaceholder
 import com.leliukh.labelmanager.features.entry.presentation.viewmodel.EntryViewModel
@@ -106,6 +106,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openAlert(intent: Intent) {
-        OpenedAlert.from(intent)?.let(entryViewModel::openAlert)
+        intent.toOpenedAlert()?.let(entryViewModel::openAlert)
     }
 }

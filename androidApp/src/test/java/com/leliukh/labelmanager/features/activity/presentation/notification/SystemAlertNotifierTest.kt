@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
+import com.leliukh.labelmanager.features.activity.presentation.models.OpenedAlert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -76,8 +77,8 @@ class SystemAlertNotifierTest {
         notifier.notify(testEvent("e2", ActivityType.FavoriteListed))
 
         assertEquals(2, manager.activeNotifications.size)
-        assertEquals(OpenedAlert("e1", "artist-e1"), OpenedAlert.from(posted("e1").tapIntent))
-        assertEquals(OpenedAlert("e2", "artist-e2"), OpenedAlert.from(posted("e2").tapIntent))
+        assertEquals(OpenedAlert("e1", "artist-e1"), posted("e1").tapIntent.toOpenedAlert())
+        assertEquals(OpenedAlert("e2", "artist-e2"), posted("e2").tapIntent.toOpenedAlert())
     }
 
     @Test
@@ -87,7 +88,7 @@ class SystemAlertNotifierTest {
 
         assertEquals("sales", posted("e1").channelId)
         assertEquals("Lagos Sound bought Jonas Vermeulen", posted("e1").title)
-        assertNull(OpenedAlert.from(posted("e1").tapIntent))
+        assertNull(posted("e1").tapIntent.toOpenedAlert())
     }
 
     @Test
@@ -112,11 +113,11 @@ class SystemAlertNotifierTest {
     @Test
     fun `reopening from the recent apps is not a new tap`() {
         val intent = OpenedAlert("e1", "artist-1").toIntent(context)
-        assertEquals(OpenedAlert("e1", "artist-1"), OpenedAlert.from(intent))
+        assertEquals(OpenedAlert("e1", "artist-1"), intent.toOpenedAlert())
 
         intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
 
-        assertNull(OpenedAlert.from(intent))
+        assertNull(intent.toOpenedAlert())
     }
 
     private fun posted(eventId: String): Notification =

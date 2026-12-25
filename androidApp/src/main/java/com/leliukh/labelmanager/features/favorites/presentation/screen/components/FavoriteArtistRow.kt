@@ -21,6 +21,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.money
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteArtistVO
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.models.colors
@@ -47,7 +48,7 @@ fun FavoriteArtistRow(
 ) {
     GroupedItem(position = position, onClick = onClick, modifier = modifier) {
         ListRow(
-            title = "${artist.fullName} ${artist.flag}",
+            title = "${artist.fullName} ${countryFlagEmoji(artist.countryCode)}",
             leading = {
                 ArtistAvatar(
                     initials = artist.initials,
@@ -59,7 +60,7 @@ fun FavoriteArtistRow(
                 Text(
                     text = stringResource(
                         R.string.favorites_artist_meta,
-                        "${artist.labelFlag} ${artist.labelName}",
+                        "${countryFlagEmoji(artist.labelCountryCode)} ${artist.labelName}",
                         pluralStringResource(R.plurals.artist_age, artist.age, artist.age),
                     ),
                     style = AppThemeWrapper.typography.subhead,
@@ -99,10 +100,10 @@ private fun FavoriteArtistRowPreview() {
                     fullName = "Aiko Tanaka",
                     initials = "AT",
                     genre = Genre.Pop,
-                    flag = "🇯🇵",
+                    countryCode = "JP",
                     age = 23,
                     labelName = "Shibuya Wave",
-                    labelFlag = "🇯🇵",
+                    labelCountryCode = "JP",
                     marketValue = 1_850_000,
                 ),
                 position = GroupPosition.Single,

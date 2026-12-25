@@ -42,6 +42,14 @@ public interface FavoritesRepository {
     public suspend fun setFavorite(artist: Artist, label: LabelSummary, isFavorite: Boolean)
 
     /**
+     * Records the removal of a favorite the device keeps; [syncPending] sends it.
+     *
+     * @param artistId the artist
+     * @return whether the device kept the favorite; nothing is recorded otherwise
+     */
+    public suspend fun removeFavorite(artistId: String): Boolean
+
+    /**
      * Sends every change waiting on the device, until none is left or the network fails.
      *
      * @return what was sent and what was refused

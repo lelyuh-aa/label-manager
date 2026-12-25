@@ -1,0 +1,152 @@
+package com.leliukh.labelmanager.features.favorites.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.insertSeparators
+import androidx.paging.map
+import com.leliukh.labelmanager.features.deal.presentation.models.DealDoneVO
+import com.leliukh.labelmanager.features.favorites.domain.interactor.FavoritesInteractor
+import com.leliukh.labelmanager.features.favorites.presentation.mapper.sectionBetween
+import com.leliukh.labelmanager.features.favorites.presentation.mapper.toItem
+import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteItemVO
+import com.leliukh.labelmanager.features.market.presentation.mapper.toBuyOffer
+import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
+import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * The Favorites screen: the user's shortlist from the device, the artists for sale first, each
+ * section most recently added first. It works offline; coming on screen and pulling down fetch
+ * the server's list. A star tap removes the artist at once, and Buy opens the buy sheet.
+ *
+ * @param favoritesInteractor the user's favorites
+ */
+public class FavoritesViewModel(
+    private val favoritesInteractor: FavoritesInteractor,
+) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(FavoritesViewState())
+    private val events = Channel<FavoritesViewEvent>(Channel.BUFFERED)
+
+    public val viewState: StateFlow<FavoritesViewState> = mutableState.asStateFlow()
+
+    public val uiEventsFlow: Flow<FavoritesViewEvent> = events.receiveAsFlow()
+
+    /** The favorites page by page, with a header above each section. */
+    public val items: Flow<PagingData<FavoriteItemVO>> = favoritesInteractor.favorites()
+        .map { page ->
+            page.map { favorite -> favorite.toItem() }
+                .insertSeparators { before: FavoriteItemVO?, after: FavoriteItemVO? ->
+                    sectionBetween(before, after)
+                }
+        }
+        .cachedIn(viewModelScope)
+
+    /**
+     * @param action what the user did
+     */
+    public fun handleUiAction(action: FavoritesViewAction) {
+        when (action) {
+            FavoritesViewAction.Shown -> viewModelScope.launch { favoritesInteractor.refresh() }
+
+            FavoritesViewAction.Refresh -> refresh()
+
+            is FavoritesViewAction.ArtistClicked ->
+                events.trySend(FavoritesViewEvent.OpenArtist(action.artistId))
+
+            is FavoritesViewAction.FavoriteRemoved ->
+                viewModelScope.launch { favoritesInteractor.removeFavorite(action.artistId) }
+
+            is FavoritesViewAction.BuyClicked ->
+                mutableState.update { it.copy(buyOffer = action.listing.toBuyOffer()) }
+
+            is FavoritesViewAction.DealDone -> {
+                mutableState.update { it.copy(buyOffer = null) }
+                events.trySend(FavoritesViewEvent.OpenDealDone(action.deal))
+            }
+
+            FavoritesViewAction.ListingChanged ->
+                viewModelScope.launch { favoritesInteractor.refresh() }
+
+            FavoritesViewAction.DismissBuy -> mutableState.update { it.copy(buyOffer = null) }
+
+            FavoritesViewAction.SellClicked -> {
+                mutableState.update { it.copy(buyOffer = null) }
+                events.trySend(FavoritesViewEvent.OpenSellArtist)
+            }
+        }
+    }
+
+    // Offline is not an error here: the list from the device stays as it is.
+    private fun refresh() {
+        if (mutableState.value.isRefreshing) return
+        mutableState.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            favoritesInteractor.refresh()
+            mutableState.update { it.copy(isRefreshing = false) }
+        }
+    }
+}
+
+/**
+ * @property isRefreshing whether a pull-to-refresh is running
+ * @property buyOffer the offer in the open buy sheet; null while it is closed
+ */
+public data class FavoritesViewState(
+    val isRefreshing: Boolean = false,
+    val buyOffer: BuyOfferVO? = null,
+)
+
+/** What the user does on the Favorites screen. */
+public sealed interface FavoritesViewAction {
+
+    /** The screen came on screen. */
+    public data object Shown : FavoritesViewAction
+
+    /** The user pulled the list down. */
+    public data object Refresh : FavoritesViewAction
+
+    /** @property artistId the tapped artist */
+    public data class ArtistClicked(val artistId: String) : FavoritesViewAction
+
+    /** @property artistId the artist whose star was turned off */
+    public data class FavoriteRemoved(val artistId: String) : FavoritesViewAction
+
+    /** @property listing the listing to buy */
+    public data class BuyClicked(val listing: MarketListingVO) : FavoritesViewAction
+
+    /** @property deal what the deal-done moment shows after the purchase */
+    public data class DealDone(val deal: DealDoneVO) : FavoritesViewAction
+
+    /**
+     * The listing in the open buy sheet changed: its price changed, or another label bought it.
+     * The stored listing is stale, so the server's list is fetched to show it as it is.
+     */
+    public data object ListingChanged : FavoritesViewAction
+
+    public data object DismissBuy : FavoritesViewAction
+
+    public data object SellClicked : FavoritesViewAction
+}
+
+/** One-off results of the Favorites screen. */
+public sealed interface FavoritesViewEvent {
+
+    /** @property artistId the artist to show */
+    public data class OpenArtist(val artistId: String) : FavoritesViewEvent
+
+    /** @property deal what the deal-done moment shows */
+    public data class OpenDealDone(val deal: DealDoneVO) : FavoritesViewEvent
+
+    public data object OpenSellArtist : FavoritesViewEvent
+}

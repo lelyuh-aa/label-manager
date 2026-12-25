@@ -93,6 +93,12 @@ internal class FavoritesRepositoryImpl(
         }
     }
 
+    override suspend fun removeFavorite(artistId: String): Boolean {
+        val existing = dao.find(artistId) ?: return false
+        dao.upsert(existing.copy(syncState = SyncState.PENDING_REMOVE))
+        return true
+    }
+
     override suspend fun syncPending(): FavoritesSyncResult = mutex.withLock {
         var sentCount = 0
         val rejections = mutableListOf<FavoriteRejection>()

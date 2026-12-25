@@ -21,8 +21,11 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.field
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.features.auth.presentation.models.EmailError
 import com.leliukh.labelmanager.features.auth.presentation.screen.components.AuthFormLayout
 import com.leliukh.labelmanager.features.auth.presentation.screen.components.PasswordRules
+import com.leliukh.labelmanager.features.auth.presentation.screen.components.messageRes
+import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.PasswordRule
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.PasswordRuleVO
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.SignUpViewAction
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.SignUpViewEvent
@@ -81,7 +84,7 @@ private fun SignUpContent(state: SignUpViewState, onAction: (SignUpViewAction) -
             label = stringResource(R.string.auth_email_label),
             placeholder = stringResource(R.string.auth_email_placeholder),
             leadingIcon = AppIcons.Mail,
-            error = state.emailErrorRes?.let { stringResource(it) },
+            error = state.emailError?.let { stringResource(it.messageRes) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next,
@@ -111,7 +114,7 @@ private fun SignUpContent(state: SignUpViewState, onAction: (SignUpViewAction) -
             label = stringResource(R.string.auth_repeat_password_label),
             leadingIcon = AppIcons.Lock,
             isPassword = true,
-            error = state.repeatPasswordErrorRes?.let { stringResource(it) },
+            error = if (state.isPasswordMismatch) stringResource(R.string.auth_password_mismatch) else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onAction(SignUpViewAction.Submit) }),
             contentType = ContentType.NewPassword,
@@ -142,7 +145,7 @@ private fun SignUpMismatchPreview() {
             email = "manager@rheinvalley.fm",
             password = "backstage7",
             repeatPassword = "backstage8",
-            repeatPasswordErrorRes = R.string.auth_password_mismatch,
+            isPasswordMismatch = true,
             passwordRules = rules(true, true, true),
         ),
     )
@@ -156,7 +159,7 @@ private fun SignUpEmailTakenPreview() {
             email = "manager@rheinvalley.fm",
             password = "backstage7",
             repeatPassword = "backstage7",
-            emailErrorRes = R.string.auth_email_taken,
+            emailError = EmailError.Taken,
             passwordRules = rules(true, true, true),
         ),
         darkTheme = true,
@@ -185,7 +188,7 @@ private fun SignUpPreview(state: SignUpViewState, darkTheme: Boolean = false) {
 }
 
 private fun rules(length: Boolean, letter: Boolean, digit: Boolean) = listOf(
-    PasswordRuleVO(R.string.auth_password_rule_length, length),
-    PasswordRuleVO(R.string.auth_password_rule_letter, letter),
-    PasswordRuleVO(R.string.auth_password_rule_digit, digit),
+    PasswordRuleVO(PasswordRule.MinLength, length),
+    PasswordRuleVO(PasswordRule.Letter, letter),
+    PasswordRuleVO(PasswordRule.Digit, digit),
 )

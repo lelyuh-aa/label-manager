@@ -69,13 +69,13 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.features.deal.presentation.models.DealDoneVO
 import com.leliukh.labelmanager.features.home.presentation.models.HomeTab
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
 import com.leliukh.labelmanager.features.market.domain.models.ListingFilter
 import com.leliukh.labelmanager.features.market.domain.models.ListingSort
 import com.leliukh.labelmanager.features.market.domain.models.SearchScope
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.market.presentation.screen.components.MarketListingRow
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.market.MarketViewAction
@@ -109,7 +109,7 @@ private val FabSpace = 72.dp
 fun MarketScreen(
     bottomPadding: PaddingValues,
     onOpenArtist: (artistId: String) -> Unit,
-    onDealDone: (DealDoneRoute) -> Unit,
+    onDealDone: (DealDoneVO) -> Unit,
     onSellArtist: () -> Unit,
     onOpenFavorites: (() -> Unit)? = null,
     viewModel: MarketViewModel = koinViewModel(),
@@ -121,7 +121,7 @@ fun MarketScreen(
         when (event) {
             is MarketViewEvent.OpenArtist -> onOpenArtist(event.artistId)
 
-            is MarketViewEvent.OpenDealDone -> onDealDone(event.route)
+            is MarketViewEvent.OpenDealDone -> onDealDone(event.deal)
 
             MarketViewEvent.OpenSellArtist -> onSellArtist()
 
@@ -376,9 +376,10 @@ private fun Header(state: MarketViewState, onAction: (MarketViewAction) -> Unit)
     ) {
         LargeTitle(text = stringResource(R.string.market_title), modifier = Modifier.weight(1f))
 
-        if (state.budget != null) {
+        val budget = state.budget
+        if (budget != null) {
             BudgetPill(
-                amount = state.budget,
+                amount = budget,
                 isMasked = state.isBudgetHidden,
                 onToggleMask = { onAction(MarketViewAction.ToggleBudget) },
             )
@@ -680,21 +681,21 @@ private val previewNow = Instant.parse("2026-10-25T12:00:00Z")
 private val previewState = MarketViewState(budget = 3_000_000, totalCount = 24)
 
 private val previewListings = listOf(
-    previewListing("Chidi Okafor", Genre.HipHop, "🇳🇬", "Lagos Sound", 1_450_000, 12),
-    previewListing("Luca Ferri", Genre.Electronic, "🇮🇹", "Tiber Dischi", 2_100_000, 45)
-        .copy(isFavorite = true, priceHistory = previewPriceHistory("5%", true, 1)),
-    previewListing("Jonas Vermeulen", Genre.Pop, "🇧🇪", "Rhein Valley Records", 1_600_000, 120)
+    previewListing("Chidi Okafor", Genre.HipHop, "NG", "Lagos Sound", 1_450_000, 12),
+    previewListing("Luca Ferri", Genre.Electronic, "IT", "Tiber Dischi", 2_100_000, 45)
+        .copy(isFavorite = true, priceHistory = previewPriceHistory(5, true, 1)),
+    previewListing("Jonas Vermeulen", Genre.Pop, "BE", "Rhein Valley Records", 1_600_000, 120)
         .copy(isMine = true),
-    previewListing("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180)
-        .copy(priceHistory = previewPriceHistory("12%", false, 2)),
-    previewListing("Erik Lund", Genre.HipHop, "🇸🇪", "Göta Musik", 1_250_000, 300),
-    previewListing("Pierre Dubois", Genre.Electronic, "🇫🇷", "Garonne Records", 3_400_000, 600),
+    previewListing("Mateo Silva", Genre.Rock, "BR", "Rio Azul", 980_000, 180)
+        .copy(priceHistory = previewPriceHistory(12, false, 2)),
+    previewListing("Erik Lund", Genre.HipHop, "SE", "Göta Musik", 1_250_000, 300),
+    previewListing("Pierre Dubois", Genre.Electronic, "FR", "Garonne Records", 3_400_000, 600),
 )
 
 private fun previewListing(
     name: String,
     genre: Genre,
-    flag: String,
+    countryCode: String,
     seller: String,
     price: Long,
     minutesAgo: Long,
@@ -704,8 +705,7 @@ private fun previewListing(
     fullName = name,
     initials = name.split(' ').joinToString("") { it.take(1) },
     genre = genre,
-    flag = flag,
-    countryName = "",
+    countryCode = countryCode,
     age = 24,
     sellerName = seller,
     askingPrice = price,
@@ -717,7 +717,7 @@ private fun previewListing(
     isFavorite = false,
 )
 
-private fun previewPriceHistory(percent: String, isIncrease: Boolean, count: Int) =
+private fun previewPriceHistory(percent: Int, isIncrease: Boolean, count: Int) =
     PriceHistoryVO(
         initialPrice = 1_000_000,
         percent = percent,

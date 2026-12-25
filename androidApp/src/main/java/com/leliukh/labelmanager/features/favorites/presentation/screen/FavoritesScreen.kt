@@ -1,7 +1,6 @@
 package com.leliukh.labelmanager.features.favorites.presentation.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,6 +41,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.features.deal.presentation.models.DealDoneVO
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteArtistVO
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteItemVO
 import com.leliukh.labelmanager.features.favorites.presentation.screen.components.FavoriteArtistRow
@@ -53,7 +53,6 @@ import com.leliukh.labelmanager.features.home.presentation.models.HomeTab
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.market.presentation.models.MarketListingVO
-import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
 import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 import com.leliukh.labelmanager.features.market.presentation.screen.components.MarketListingRow
@@ -80,7 +79,7 @@ private const val SKELETON_ROWS = 4
 fun FavoritesScreen(
     bottomPadding: PaddingValues,
     onOpenArtist: (artistId: String) -> Unit,
-    onDealDone: (DealDoneRoute) -> Unit,
+    onDealDone: (DealDoneVO) -> Unit,
     onSellArtist: () -> Unit,
     onBack: (() -> Unit)? = null,
     viewModel: FavoritesViewModel = koinViewModel(),
@@ -92,7 +91,7 @@ fun FavoritesScreen(
         when (event) {
             is FavoritesViewEvent.OpenArtist -> onOpenArtist(event.artistId)
 
-            is FavoritesViewEvent.OpenDealDone -> onDealDone(event.route)
+            is FavoritesViewEvent.OpenDealDone -> onDealDone(event.deal)
 
             FavoritesViewEvent.OpenSellArtist -> onSellArtist()
         }
@@ -328,25 +327,25 @@ private val previewNow = Instant.parse("2026-10-25T12:00:00Z")
 
 private val previewDrop = PriceHistoryVO(
     initialPrice = 1_100_000,
-    percent = "11%",
+    percent = 11,
     isIncrease = false,
     changeCount = 2,
 )
 
 private val previewItems = listOf(
     FavoriteItemVO.Section(isOnMarket = true),
-    previewOnMarket("Luca Ferri", Genre.Electronic, "🇮🇹", "Tiber Dischi", 2_100_000, 45),
-    previewOnMarket("Mateo Silva", Genre.Rock, "🇧🇷", "Rio Azul", 980_000, 180, previewDrop),
+    previewOnMarket("Luca Ferri", Genre.Electronic, "IT", "Tiber Dischi", 2_100_000, 45),
+    previewOnMarket("Mateo Silva", Genre.Rock, "BR", "Rio Azul", 980_000, 180, previewDrop),
     FavoriteItemVO.Section(isOnMarket = false),
-    previewOffMarket("Aiko Tanaka", Genre.Pop, "🇯🇵", "Shibuya Wave", "🇯🇵", 1_850_000),
-    previewOffMarket("Kwame Mensah", Genre.HipHop, "🇬🇭", "Lagos Sound", "🇳🇬", 1_200_000),
-    previewOffMarket("Sofia Lindqvist", Genre.Pop, "🇸🇪", "Göta Musik", "🇸🇪", 960_000),
+    previewOffMarket("Aiko Tanaka", Genre.Pop, "JP", "Shibuya Wave", "JP", 1_850_000),
+    previewOffMarket("Kwame Mensah", Genre.HipHop, "GH", "Lagos Sound", "NG", 1_200_000),
+    previewOffMarket("Sofia Lindqvist", Genre.Pop, "SE", "Göta Musik", "SE", 960_000),
 )
 
 private fun previewOnMarket(
     name: String,
     genre: Genre,
-    flag: String,
+    countryCode: String,
     seller: String,
     price: Long,
     minutesAgo: Long,
@@ -358,8 +357,7 @@ private fun previewOnMarket(
         fullName = name,
         initials = name.split(' ').joinToString("") { it.take(1) },
         genre = genre,
-        flag = flag,
-        countryName = "",
+        countryCode = countryCode,
         age = 24,
         sellerName = seller,
         askingPrice = price,
@@ -375,9 +373,9 @@ private fun previewOnMarket(
 private fun previewOffMarket(
     name: String,
     genre: Genre,
-    flag: String,
+    countryCode: String,
     label: String,
-    labelFlag: String,
+    labelCountryCode: String,
     value: Long,
 ) = FavoriteItemVO.OffMarket(
     FavoriteArtistVO(
@@ -385,10 +383,10 @@ private fun previewOffMarket(
         fullName = name,
         initials = name.split(' ').joinToString("") { it.take(1) },
         genre = genre,
-        flag = flag,
+        countryCode = countryCode,
         age = 23,
         labelName = label,
-        labelFlag = labelFlag,
+        labelCountryCode = labelCountryCode,
         marketValue = value,
     ),
 )

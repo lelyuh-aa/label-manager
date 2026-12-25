@@ -49,6 +49,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.design_system.presentation.theme.ColorPair
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatRecentMoment
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
 import com.leliukh.labelmanager.features.home.presentation.screen.HomeScreen
@@ -212,7 +213,7 @@ private fun Header(state: RosterViewState, onAction: (RosterViewAction) -> Unit)
 
             Spacer(modifier = Modifier.weight(1f))
         } else {
-            Text(text = state.flag, fontSize = 26.sp)
+            Text(text = countryFlagEmoji(state.countryCode), fontSize = 26.sp)
 
             Text(
                 text = state.labelName,
@@ -477,7 +478,7 @@ private val previewState = RosterViewState(
         best = BestRatingVO(tab = RatingTab.Activity, position = 4),
     ),
     labelName = "Rhein Valley Records",
-    flag = "🇩🇪",
+    countryCode = "DE",
     budget = 3_000_000,
     rosterValue = 11_240_000,
     artistCount = 16,
@@ -485,21 +486,21 @@ private val previewState = RosterViewState(
         RosterSectionVO(
             genre = Genre.Pop,
             artists = listOf(
-                previewArtist("1", "Lukas Brenner", "LB", Genre.Pop, "🇩🇪", "Germany"),
-                previewArtist("2", "Matteo Ricci", "MR", Genre.Pop, "🇮🇹", "Italy")
-                    .copy(age = 31, marketValue = 1_300_000, valueRise = "30%"),
-                previewArtist("3", "Jonas Vermeulen", "JV", Genre.Pop, "🇧🇪", "Belgium")
+                previewArtist("1", "Lukas Brenner", "LB", Genre.Pop, "DE"),
+                previewArtist("2", "Matteo Ricci", "MR", Genre.Pop, "IT")
+                    .copy(age = 31, marketValue = 1_300_000, valueRisePercent = 30),
+                previewArtist("3", "Jonas Vermeulen", "JV", Genre.Pop, "BE")
                     .copy(age = 19, askingPrice = 1_600_000),
             ),
         ),
         RosterSectionVO(
             genre = Genre.Rock,
             artists = listOf(
-                previewArtist("4", "Aidan Byrne", "AB", Genre.Rock, "🇮🇪", "Ireland"),
-                previewArtist("5", "Théo Marchand", "TM", Genre.Rock, "🇫🇷", "France")
-                    .copy(age = 22, marketValue = 1_450_000, valueRise = "45%"),
-                previewArtist("6", "Daan de Vries", "DV", Genre.Rock, "🇳🇱", "Netherlands"),
-                previewArtist("7", "Felix Gruber", "FG", Genre.Rock, "🇦🇹", "Austria"),
+                previewArtist("4", "Aidan Byrne", "AB", Genre.Rock, "IE"),
+                previewArtist("5", "Théo Marchand", "TM", Genre.Rock, "FR")
+                    .copy(age = 22, marketValue = 1_450_000, valueRisePercent = 45),
+                previewArtist("6", "Daan de Vries", "DV", Genre.Rock, "NL"),
+                previewArtist("7", "Felix Gruber", "FG", Genre.Rock, "AT"),
             ),
         ),
     ),
@@ -510,17 +511,15 @@ private fun previewArtist(
     name: String,
     initials: String,
     genre: Genre,
-    flag: String,
-    country: String,
+    countryCode: String,
 ) = RosterArtistVO(
     id = id,
     fullName = name,
     initials = initials,
     genre = genre,
-    flag = flag,
-    countryName = country,
+    countryCode = countryCode,
     age = 27,
     marketValue = 1_000_000,
-    valueRise = null,
+    valueRisePercent = null,
     askingPrice = null,
 )

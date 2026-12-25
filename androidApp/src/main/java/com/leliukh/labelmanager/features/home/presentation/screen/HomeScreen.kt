@@ -2,6 +2,7 @@ package com.leliukh.labelmanager.features.home.presentation.screen
 
 import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.Banner
 import com.leliukh.labelmanager.core.design_system.presentation.components.feedback.BannerTone
+import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteRejectionReason
 import com.leliukh.labelmanager.features.favorites.presentation.models.FavoriteRejectionVO
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -10,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +43,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.navig
 import com.leliukh.labelmanager.core.design_system.presentation.components.navigation.navigationLabelsFit
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.features.favorites.presentation.screen.components.messageRes
 import com.leliukh.labelmanager.features.home.presentation.models.HomeTab
 import com.leliukh.labelmanager.features.home.presentation.models.HomeTabScope
 
@@ -120,7 +121,7 @@ fun HomeScreen(
         favoriteRejection?.let { rejection ->
             Banner(
                 title = stringResource(R.string.favorites_rejected_title),
-                message = stringResource(rejection.messageRes, rejection.artistName),
+                message = stringResource(rejection.reason.messageRes, rejection.artistName),
                 tone = BannerTone.Warning,
                 actionLabel = stringResource(R.string.common_ok),
                 onAction = onDismissFavoriteRejection,
@@ -210,7 +211,7 @@ private fun HomeScreenFavoriteRefusedPreview() {
             tabContent = { tab, _ -> TabPlaceholder(tab) },
             initialTab = HomeTab.Market,
             favoriteRejection = FavoriteRejectionVO(
-                messageRes = R.string.favorites_rejected_own,
+                reason = FavoriteRejectionReason.OwnArtist,
                 artistName = "Chidi Okafor",
             ),
         )

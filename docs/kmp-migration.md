@@ -32,14 +32,16 @@ The last state before the migration is the tag
 | `:contract` | Multiplatform (phase 1) | Nothing |
 | `:backend` | Multiplatform (phase 2) | Nothing |
 | `:server` | Kotlin on the JVM | Stays on the JVM |
-| `:shared:core` | Multiplatform (phase 0), a placeholder | Nothing |
+| `:shared:core` | Multiplatform (phase 0); `AppInfo` since phase 3c | Nothing |
 | `:shared:domain` | Multiplatform (phase 3b) | Nothing |
 | `:shared:data` | Multiplatform (phase 3b) | iOS still needs its database, preference and session storage (phases 4a, 4b) |
+| `:shared:presentation` | Multiplatform (phase 3c) | Nothing |
 | `:shared:testing` | Multiplatform (phase 3b), for tests only | Nothing |
-| `:androidApp` | Android: presentation, screens, flavors, workers | Android resources, Android `ViewModel`, `java.time` and `java.text` formatting |
+| `:androidApp` | Android: Compose screens, navigation, flavors, notifications, workers | Android resources, Jetpack Compose, `java.time` and `java.text` formatting in the screens |
 
 `presentation` imports nothing from `data`, and `:shared:data` keeps everything `internal` apart from
-what the app assembles, so the compiler holds that boundary.
+what the app assembles, so the compiler holds that boundary. `:shared:presentation` exposes its view
+models and their state, and keeps its mappers `internal`.
 
 ## Target architecture
 
@@ -84,8 +86,7 @@ graph TD
 `:shared:core` is left out of the diagram, because any shared module may use it, and so is
 `:shared:testing`, because only tests do.
 
-A module appears when it has something to hold, so `:shared:presentation`, `:shared:ui` and
-`:shared:app` do not exist yet.
+A module appears when it has something to hold, so `:shared:ui` and `:shared:app` do not exist yet.
 
 How targets work, and why `:contract` and `:backend` need no Android target, is explained in the
 [README](../README.md#multiplatform-modules-and-targets).
@@ -126,6 +127,11 @@ In both, only a `mock` build contains the backend.
 | View models | Android `ViewModel` | Multiplatform `ViewModel`, shared by both UIs | SwiftUI reuses everything up to the view models |
 
 Kotlin is 2.5.0, the first version that lists Xcode 27.
+
+Multiplatform libraries come from Google's AndroidX artifacts (`androidx.*`) first. A JetBrains
+artifact (`org.jetbrains.*`, e.g. the Compose Multiplatform UI for iOS) is used only where Google
+publishes nothing for a target. Neither covers everything: Compose UI for iOS comes only from
+JetBrains, and `navigation3-runtime` only from Google, so the two are mixed by this rule.
 
 Decided in phase 2 for `:backend`:
 
@@ -168,6 +174,20 @@ Decided in phase 3b for domain and data:
 | API client logging | `ApiLogging` comes from the app, which has the logger and knows the build type | `android.util.Log` and `BuildConfig` cannot be in common code |
 | Explicit API mode | On. `:shared:data` is `internal` apart from its Koin modules, what the app's flavors use, Room's types (Room generates public code from them) and what the mock flavor's end-to-end tests call | `:androidApp` cannot reach repositories, API clients or mappers |
 | Shared test code | Fakes and fixtures in `:shared:testing`, in its `commonMain` | A module's `commonTest` cannot be used by another module, and the tests of all layers need them |
+
+Decided in phase 3c for presentation:
+
+| Area | Decision | Why |
+|---|---|---|
+| Module | `:shared:presentation` holds the view models, their state, actions and events, VOs and mappers, in the packages they had; the Compose screens stay in `:androidApp` until phase 3d | Both UIs, Compose and SwiftUI, build on the same view models |
+| View model library | Google's `androidx.lifecycle` `ViewModel` and `SavedStateHandle`, which are multiplatform | See the rule for libraries above |
+| Text in state | None. Failures are typed (`RequestError`, `BuyError`, `EmailError`, …), countries are codes, percentages numbers, and the deal-done moment is a `DealDoneVO`; each UI words and formats them and wraps them in its own routes | String resources, locale formatting and navigation belong to the UI, and a typed state survives configuration changes |
+| Platform logic | An interface with one implementation per platform, bound by Koin: `TextCollation` for sorting and searching names (`Collator` on Android, Foundation on iOS), `AppInfo` in `:shared:core` for the version | The pattern for every later platform service |
+| Saved state | Enums are stored in `SavedStateHandle` by name, under new keys, and an unknown name reads as the default | Only Android's saved state accepts enums |
+| Shared mutable state | No plain mutable maps filled inside `PagingData.map`. Favorites are removed by artist id through the interactor; the market still needs the loaded listings to star an artist, and keeps them in a `StateFlow` changed only with `update` | The map ran on Main only by Paging's internals, not by a documented contract. The market's listings are kept across searches, because old rows stay on screen until new ones arrive |
+| Koin modules | A `*PresentationModule` per feature in common code; `textPlatformModule` per platform; `*Module` in `:androidApp` only for Android classes (notifications, workers) | The same pattern as the other layers |
+| Explicit API mode | On. Public: view models, state, actions, events, VOs, error types, the Koin modules and the interfaces the app binds. Internal: mappers and helpers only the view models use | Neither UI reaches domain-to-VO mapping |
+| Tests | In `commonTest` on `kotlin.test`; the platform implementations of `TextCollation` are tested on their platform | They run on Android and iOS |
 
 Decided when their step is planned: secure storage
 (Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and

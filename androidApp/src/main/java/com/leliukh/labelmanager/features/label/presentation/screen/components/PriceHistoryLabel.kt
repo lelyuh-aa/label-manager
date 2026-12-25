@@ -16,6 +16,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewS
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
+import com.leliukh.labelmanager.core.formatting.presentation.formatPercent
 import com.leliukh.labelmanager.features.label.presentation.models.PriceHistoryVO
 
 /**
@@ -56,8 +57,9 @@ fun PriceHistoryLabel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (history.percent != null) {
-            DeltaLabel(text = history.percent, isIncrease = history.isIncrease)
+        val percent = history.percent
+        if (percent != null) {
+            DeltaLabel(text = formatPercent(percent), isIncrease = history.isIncrease)
         }
 
         Text(
@@ -74,7 +76,7 @@ fun PriceHistoryLabel(
 private fun PriceHistoryLabelPreview() {
     val down = PriceHistoryVO(
         initialPrice = 1_450_000,
-        percent = "7%",
+        percent = 7,
         isIncrease = false,
         changeCount = 2,
     )
@@ -84,7 +86,7 @@ private fun PriceHistoryLabelPreview() {
             PriceHistoryLabel(history = down)
 
             PriceHistoryLabel(
-                history = down.copy(percent = "5%", isIncrease = true, changeCount = 1),
+                history = down.copy(percent = 5, isIncrease = true, changeCount = 1),
             )
 
             PriceHistoryLabel(history = down.copy(percent = null, changeCount = 3))

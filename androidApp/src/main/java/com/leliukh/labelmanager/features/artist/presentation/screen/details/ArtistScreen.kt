@@ -56,13 +56,17 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.artis
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatNumericDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
+import com.leliukh.labelmanager.core.formatting.presentation.formatPercent
 import com.leliukh.labelmanager.core.formatting.presentation.formatRecentMoment
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
-import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
+import com.leliukh.labelmanager.features.deal.presentation.models.DealDoneVO
 import com.leliukh.labelmanager.features.deal.presentation.screen.buy.BuySheet
 import com.leliukh.labelmanager.features.artist.presentation.models.HistoryEntryVO
 import com.leliukh.labelmanager.features.artist.presentation.models.ListingVO
@@ -107,7 +111,7 @@ fun ArtistScreen(
     onEdit: (artistId: String) -> Unit,
     onCreateListing: (artistId: String) -> Unit,
     onChangePrice: (artistId: String, listingId: String) -> Unit,
-    onDealDone: (DealDoneRoute) -> Unit,
+    onDealDone: (DealDoneVO) -> Unit,
     onSellArtist: () -> Unit,
 ) {
     val viewModel = koinViewModel<ArtistViewModel> { parametersOf(artistId) }
@@ -126,7 +130,7 @@ fun ArtistScreen(
 
             is ArtistViewEvent.OpenChangePrice -> onChangePrice(event.artistId, event.listingId)
 
-            is ArtistViewEvent.OpenDealDone -> onDealDone(event.route)
+            is ArtistViewEvent.OpenDealDone -> onDealDone(event.deal)
 
             ArtistViewEvent.OpenSellArtist -> onSellArtist()
 
@@ -170,9 +174,10 @@ private fun ArtistContent(
         )
 
         Box(modifier = Modifier.weight(1f)) {
+            val profile = state.profile
             when {
-                state.profile != null -> Profile(
-                    profile = state.profile,
+                profile != null -> Profile(
+                    profile = profile,
                     now = now,
                     onFavoriteToggle = { onAction(ArtistViewAction.FavoriteToggled(it)) },
                 )
@@ -215,8 +220,9 @@ private fun Actions(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (state.errorRes != null) {
-            Banner(message = stringResource(state.errorRes), tone = BannerTone.Error)
+        val error = state.error
+        if (error != null) {
+            Banner(message = stringResource(error.messageRes), tone = BannerTone.Error)
         }
 
         when {
@@ -328,8 +334,9 @@ private fun Profile(
 
         ValueCard(profile = profile)
 
-        if (profile.listing != null) {
-            ListingCard(listing = profile.listing, isMine = profile.isMine, now = now)
+        val listing = profile.listing
+        if (listing != null) {
+            ListingCard(listing = listing, isMine = profile.isMine, now = now)
         }
 
         SectionHeader(
@@ -399,7 +406,7 @@ private fun Header(profile: ArtistProfileVO, onFavoriteToggle: (Boolean) -> Unit
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "${profile.flag} ${profile.countryName}",
+                    text = "${countryFlagEmoji(profile.countryCode)} ${countryDisplayName(profile.countryCode)}",
                     style = AppThemeWrapper.typography.callout,
                     color = colors.textSecondary,
                 )
@@ -434,8 +441,11 @@ private fun ValueCard(profile: ArtistProfileVO) {
                 modifier = Modifier.weight(1f),
             )
 
-            if (profile.valueRise != null) {
-                RiseBadge(text = stringResource(R.string.artist_value_rise, profile.valueRise))
+            val valueRisePercent = profile.valueRisePercent
+            if (valueRisePercent != null) {
+                RiseBadge(
+                    text = stringResource(R.string.artist_value_rise, formatPercent(valueRisePercent)),
+                )
             }
         }
 
@@ -471,7 +481,7 @@ private fun ValueCard(profile: ArtistProfileVO) {
 
             Fact(
                 label = stringResource(R.string.artist_label),
-                value = "${profile.labelFlag} ${profile.labelName}",
+                value = "${countryFlagEmoji(profile.labelCountryCode)} ${profile.labelName}",
                 weight = 1.5f,
                 maxLines = 2,
             )
@@ -648,7 +658,7 @@ private fun MoveDetails(entry: HistoryEntryVO.Move) {
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        LabelName(flag = entry.fromFlag, name = entry.fromName)
+        LabelName(flag = countryFlagEmoji(entry.fromCountryCode), name = entry.fromName)
 
         Icon(
             imageVector = AppIcons.ArrowDown,
@@ -659,7 +669,7 @@ private fun MoveDetails(entry: HistoryEntryVO.Move) {
                 .size(14.dp),
         )
 
-        LabelName(flag = entry.toFlag, name = entry.toName)
+        LabelName(flag = countryFlagEmoji(entry.toCountryCode), name = entry.toName)
     }
 
     Text(
@@ -683,13 +693,13 @@ private fun MoveDetails(entry: HistoryEntryVO.Move) {
             modifier = Modifier.weight(1f, false),
         )
 
-        DeltaLabel(text = entry.rise, isIncrease = true)
+        DeltaLabel(text = formatPercent(entry.risePercent), isIncrease = true)
     }
 }
 
 @Composable
 private fun FoundingDetails(entry: HistoryEntryVO.Founding) {
-    LabelName(flag = entry.labelFlag, name = entry.labelName)
+    LabelName(flag = countryFlagEmoji(entry.labelCountryCode), name = entry.labelName)
 
     Text(
         text = stringResource(R.string.artist_history_founding, formatMoney(entry.value)),
@@ -806,9 +816,9 @@ private fun ProfileSkeleton() {
 private fun priceComparison(comparison: PriceComparisonVO): String = when {
     comparison.isEqual -> stringResource(R.string.artist_price_at_value)
 
-    comparison.isAbove -> stringResource(R.string.artist_price_above_value, comparison.percent)
+    comparison.isAbove -> stringResource(R.string.artist_price_above_value, formatPercent(comparison.percent))
 
-    else -> stringResource(R.string.artist_price_below_value, comparison.percent)
+    else -> stringResource(R.string.artist_price_below_value, formatPercent(comparison.percent))
 }
 
 @Preview(name = "Artist", widthDp = 412, heightDp = 917)
@@ -837,11 +847,11 @@ private fun ArtistListedPreview() {
                         priceChangeableAt = Instant.parse("2026-10-25T10:00:00Z"),
                         priceHistory = PriceHistoryVO(
                             initialPrice = 2_500_000,
-                            percent = "10%",
+                            percent = 10,
                             isIncrease = true,
                             changeCount = 1,
                         ),
-                        priceVsValue = PriceComparisonVO("60%", isAbove = true, isEqual = false),
+                        priceVsValue = PriceComparisonVO(60, isAbove = true, isEqual = false),
                     ),
                 ),
             ),
@@ -865,7 +875,7 @@ private fun ArtistPriceFixedPreview() {
                         listedAt = Instant.parse("2026-10-25T11:57:00Z"),
                         priceHistory = null,
                         priceChangeableAt = Instant.parse("2026-10-25T12:07:00Z"),
-                        priceVsValue = PriceComparisonVO("10%", isAbove = true, isEqual = false),
+                        priceVsValue = PriceComparisonVO(10, isAbove = true, isEqual = false),
                     ),
                 ),
             ),
@@ -886,7 +896,7 @@ private fun ArtistOtherLabelPreview() {
                     isMine = false,
                     isFavorite = true,
                     labelName = "Lagos Sound",
-                    labelFlag = "🇳🇬",
+                    labelCountryCode = "NG",
                 ),
             ),
             onAction = {},
@@ -918,15 +928,14 @@ private val previewProfile = ArtistProfileVO(
     lastName = "Marchand",
     initials = "TM",
     genre = Genre.Rock,
-    flag = "🇫🇷",
-    countryName = "France",
+    countryCode = "FR",
     age = 22,
     birthDate = LocalDate(2004, 3, 14),
     hits = 7,
     marketValue = 1_450_000,
-    valueRise = "45%",
+    valueRisePercent = 45,
     labelName = "Rhein Valley Records",
-    labelFlag = "🇩🇪",
+    labelCountryCode = "DE",
     isMine = true,
     isFavorite = false,
     listing = null,
@@ -934,14 +943,14 @@ private val previewProfile = ArtistProfileVO(
         HistoryEntryVO.Move(
             signedAt = Instant.parse("2026-10-18T10:00:00Z"),
             fromName = "Garonne Records",
-            fromFlag = "🇫🇷",
+            fromCountryCode = "FR",
             toName = "Rhein Valley Records",
-            toFlag = "🇩🇪",
+            toCountryCode = "DE",
             price = 1_000_000,
             valueBefore = 1_000_000,
             valueAfter = 1_450_000,
-            rise = "45%",
+            risePercent = 45,
         ),
-        HistoryEntryVO.Founding(labelName = "Garonne Records", labelFlag = "🇫🇷", value = 1_000_000),
+        HistoryEntryVO.Founding(labelName = "Garonne Records", labelCountryCode = "FR", value = 1_000_000),
     ),
 )

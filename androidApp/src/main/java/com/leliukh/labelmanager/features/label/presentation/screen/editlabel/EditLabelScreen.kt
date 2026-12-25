@@ -41,7 +41,11 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.navig
 import com.leliukh.labelmanager.core.design_system.presentation.components.navigation.TopBarTextAction
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
+import com.leliukh.labelmanager.core.network.presentation.RequestError
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.editlabel.EditLabelViewAction
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.editlabel.EditLabelViewEvent
 import com.leliukh.labelmanager.features.label.presentation.viewmodel.editlabel.EditLabelViewModel
@@ -146,7 +150,7 @@ private fun EditLabelForm(
                     .background(colors.surface, AppThemeWrapper.shapes.card),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = state.flag, fontSize = 44.sp)
+                Text(text = countryFlagEmoji(state.countryCode), fontSize = 44.sp)
             }
 
             Text(
@@ -156,8 +160,9 @@ private fun EditLabelForm(
             )
         }
 
-        if (state.errorRes != null) {
-            Banner(message = stringResource(state.errorRes), tone = BannerTone.Error)
+        val error = state.error
+        if (error != null) {
+            Banner(message = stringResource(error.messageRes), tone = BannerTone.Error)
         }
 
         AppTextField(
@@ -182,8 +187,8 @@ private fun EditLabelForm(
 
         SelectField(
             label = stringResource(R.string.common_country),
-            value = state.countryName,
-            emoji = state.flag,
+            value = countryDisplayName(state.countryCode),
+            emoji = countryFlagEmoji(state.countryCode),
             onClick = onOpenPicker,
         )
 
@@ -226,7 +231,7 @@ private fun EditLabelSavingPreview() {
 private fun EditLabelErrorPreview() {
     AppTheme(darkTheme = false) {
         EditLabelContent(
-            state = previewState.copy(errorRes = R.string.common_error_network),
+            state = previewState.copy(error = RequestError.Network),
             onAction = {},
         )
     }
@@ -236,7 +241,5 @@ private val previewState = EditLabelViewState(
     isLoading = false,
     name = "Rhein Valley Records",
     countryCode = "DE",
-    countryName = "Germany",
-    flag = "🇩🇪",
     isSaveEnabled = true,
 )
