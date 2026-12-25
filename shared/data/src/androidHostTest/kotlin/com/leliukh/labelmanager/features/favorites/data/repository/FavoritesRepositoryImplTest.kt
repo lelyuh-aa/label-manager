@@ -194,6 +194,26 @@ class FavoritesRepositoryImplTest {
     }
 
     @Test
+    fun `removing a stored favorite by its id is sent with the next sync`() = runTest {
+        repository.setFavorite(testArtist(id = "a1"), lagos, isFavorite = true)
+        repository.syncPending()
+        sent.clear()
+
+        assertTrue(repository.removeFavorite("a1"))
+
+        assertEquals(mapOf("a1" to false), repository.favoriteStates().first())
+        repository.syncPending()
+        assertEquals(listOf("DELETE /api/v1/favorites/a1"), sent)
+    }
+
+    @Test
+    fun `removing by id an artist the device does not keep records nothing`() = runTest {
+        assertFalse(repository.removeFavorite("a1"))
+
+        assertTrue(database.favoritesDao().pending().isEmpty())
+    }
+
+    @Test
     fun `a refresh loads every page and keeps changes still waiting`() = runTest {
         server = { request ->
             val second = request.url.parameters["cursor"] == "page-2"

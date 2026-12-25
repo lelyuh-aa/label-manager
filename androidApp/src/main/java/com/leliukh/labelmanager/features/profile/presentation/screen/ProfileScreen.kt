@@ -53,6 +53,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.sheet
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoneyCompact
 import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
@@ -279,7 +280,7 @@ private fun AccountCard(state: ProfileViewState, onAction: (ProfileViewAction) -
                             .background(colors.fill, AppThemeWrapper.shapes.small),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = state.labelFlag, fontSize = 24.sp)
+                        Text(text = state.labelCountryCode?.let(::countryFlagEmoji).orEmpty(), fontSize = 24.sp)
                     }
                 },
                 showChevron = true,
@@ -462,7 +463,7 @@ private fun ProfilePreviewSurface(state: ProfileViewState, darkTheme: Boolean) {
 private val previewState = ProfileViewState(
     email = "manager@rheinvalley.fm",
     labelName = "Rhein Valley Records",
-    labelFlag = "🇩🇪",
+    labelCountryCode = "DE",
     artistCount = 16,
     rosterValue = 11_240_000,
     version = "1.0.0",

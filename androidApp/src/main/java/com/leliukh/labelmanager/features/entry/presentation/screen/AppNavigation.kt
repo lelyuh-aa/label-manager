@@ -143,7 +143,7 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                             HomeTab.Market -> MarketScreen(
                                 bottomPadding = bottomPadding,
                                 onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                                onDealDone = { route -> backStack.add(route) },
+                                onDealDone = { deal -> backStack.add(DealDoneRoute(deal)) },
                                 onSellArtist = { backStack.add(SelectArtistRoute) },
                                 onOpenFavorites = if (isFavoritesTabShown) {
                                     null
@@ -155,7 +155,7 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                             HomeTab.Favorites -> FavoritesScreen(
                                 bottomPadding = bottomPadding,
                                 onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                                onDealDone = { route -> backStack.add(route) },
+                                onDealDone = { deal -> backStack.add(DealDoneRoute(deal)) },
                                 onSellArtist = { backStack.add(SelectArtistRoute) },
                             )
 
@@ -177,7 +177,7 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                 FavoritesScreen(
                     bottomPadding = WindowInsets.navigationBars.asPaddingValues(),
                     onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                    onDealDone = { route -> backStack.replaceTop(route) },
+                    onDealDone = { deal -> backStack.replaceTop(DealDoneRoute(deal)) },
                     onSellArtist = { backStack.add(SelectArtistRoute) },
                     onBack = { backStack.removeLastOrNull() },
                 )
@@ -192,7 +192,7 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
                     onChangePrice = { artistId, listingId ->
                         backStack.add(CreateListingRoute(artistId, listingId))
                     },
-                    onDealDone = { deal -> backStack.replaceTop(deal) },
+                    onDealDone = { deal -> backStack.replaceTop(DealDoneRoute(deal)) },
                     onSellArtist = { backStack.add(SelectArtistRoute) },
                 )
             }
@@ -226,8 +226,8 @@ fun AppNavigation(isSignedIn: Boolean, artistToOpen: String?, onArtistOpened: ()
 
             entry<DealDoneRoute> { route ->
                 DealDoneScreen(
-                    deal = route,
-                    onOpenArtist = { backStack.replaceTop(ArtistRoute(route.artistId)) },
+                    deal = route.deal,
+                    onOpenArtist = { backStack.replaceTop(ArtistRoute(route.deal.artistId)) },
                     onBack = { backStack.removeLastOrNull() },
                 )
             }

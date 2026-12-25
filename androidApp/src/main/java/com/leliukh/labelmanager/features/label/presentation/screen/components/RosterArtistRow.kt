@@ -22,7 +22,10 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.artis
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoneyCompact
+import com.leliukh.labelmanager.core.formatting.presentation.formatPercent
 import com.leliukh.labelmanager.features.label.domain.models.Genre
 import com.leliukh.labelmanager.features.label.presentation.models.RosterArtistVO
 import com.leliukh.labelmanager.features.label.presentation.models.colors
@@ -69,8 +72,8 @@ fun RosterArtistRow(
                 Text(
                     text = stringResource(
                         R.string.roster_artist_meta,
-                        artist.flag,
-                        artist.countryName,
+                        countryFlagEmoji(artist.countryCode),
+                        countryDisplayName(artist.countryCode),
                         pluralStringResource(R.plurals.artist_age, artist.age, artist.age),
                     ),
                     style = AppThemeWrapper.typography.subhead,
@@ -86,15 +89,17 @@ fun RosterArtistRow(
                 ) {
                     MoneyText(amount = artist.marketValue)
 
-                    if (artist.valueRise != null) {
-                        DeltaLabel(text = artist.valueRise, isIncrease = true)
+                    val valueRisePercent = artist.valueRisePercent
+                    if (valueRisePercent != null) {
+                        DeltaLabel(text = formatPercent(valueRisePercent), isIncrease = true)
                     }
 
-                    if (artist.askingPrice != null) {
+                    val askingPrice = artist.askingPrice
+                    if (askingPrice != null) {
                         StatusBadge(
                             text = stringResource(
                                 R.string.roster_for_sale,
-                                formatMoneyCompact(artist.askingPrice),
+                                formatMoneyCompact(askingPrice),
                             ),
                         )
                     }
@@ -127,11 +132,10 @@ private val previewArtists = listOf(
         fullName = "Lukas Brenner",
         initials = "LB",
         genre = Genre.Pop,
-        flag = "🇩🇪",
-        countryName = "Germany",
+        countryCode = "DE",
         age = 27,
         marketValue = 1_000_000,
-        valueRise = null,
+        valueRisePercent = null,
         askingPrice = null,
     ),
     RosterArtistVO(
@@ -139,11 +143,10 @@ private val previewArtists = listOf(
         fullName = "Matteo Ricci",
         initials = "MR",
         genre = Genre.Pop,
-        flag = "🇮🇹",
-        countryName = "Italy",
+        countryCode = "IT",
         age = 31,
         marketValue = 1_300_000,
-        valueRise = "30%",
+        valueRisePercent = 30,
         askingPrice = null,
     ),
     RosterArtistVO(
@@ -151,11 +154,10 @@ private val previewArtists = listOf(
         fullName = "Jonas Vermeulen",
         initials = "JV",
         genre = Genre.Pop,
-        flag = "🇧🇪",
-        countryName = "Belgium",
+        countryCode = "BE",
         age = 19,
         marketValue = 1_000_000,
-        valueRise = null,
+        valueRisePercent = null,
         askingPrice = 1_600_000,
     ),
 )

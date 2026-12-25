@@ -23,6 +23,7 @@ import com.leliukh.labelmanager.R
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingEntryVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 
@@ -62,7 +63,7 @@ fun RatingRow(entry: RatingEntryVO, tab: RatingTab, modifier: Modifier = Modifie
             modifier = Modifier.widthIn(min = positionWidth),
         )
 
-        Text(text = entry.flag, style = typography.body)
+        Text(text = countryFlagEmoji(entry.countryCode), style = typography.body)
 
         Text(
             text = entry.name,
@@ -99,14 +100,14 @@ private fun RatingRowPreview() {
         labelId = "label-1",
         position = 4,
         name = "Rio Azul",
-        flag = "🇧🇷",
+        countryCode = "BR",
         value = 12_400_000,
         positionChange = 3,
         isMine = false,
         isMasked = false,
         isIdle = false,
     )
-    val own = entry.copy(position = 16, name = "Rhein Valley Records", flag = "🇩🇪", isMine = true)
+    val own = entry.copy(position = 16, name = "Rhein Valley Records", countryCode = "DE", isMine = true)
 
     val rows = listOf(
         entry to RatingTab.NetWorth,

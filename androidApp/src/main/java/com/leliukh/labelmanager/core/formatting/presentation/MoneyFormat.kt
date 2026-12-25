@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.core.formatting.presentation
 
+import com.leliukh.labelmanager.core.math.presentation.percentChange
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -50,21 +51,22 @@ fun formatMoneyCompact(amount: Long): String {
 fun maskedMoney(): String = "$$MASK"
 
 /**
- * Formats the relative change between two amounts as a whole percentage, e.g. `38%`.
+ * Formats a whole percentage, e.g. `38%`.
+ *
+ * @param percent the percentage
+ */
+fun formatPercent(percent: Int): String = "$percent%"
+
+/**
+ * Formats the relative change between two amounts as a whole percentage, e.g. `38%`; see
+ * [percentChange].
  *
  * @param before the earlier amount; zero yields `0%`
  * @param after the later amount
- * @param minPercent the smallest percentage shown for two different amounts, so that a change
- * too small to round to a whole percent does not read as no change
+ * @param minPercent the smallest percentage shown for two different amounts
  */
-fun formatPercentChange(before: Long, after: Long, minPercent: Int = 0): String {
-    if (before == 0L) return "0%"
-    val percent = BigDecimal(abs(after - before) * 100)
-        .divide(BigDecimal(before), 0, RoundingMode.HALF_UP)
-        .toInt()
-    val shown = if (after != before) maxOf(percent, minPercent) else percent
-    return "$shown%"
-}
+fun formatPercentChange(before: Long, after: Long, minPercent: Int = 0): String =
+    formatPercent(percentChange(before, after, minPercent))
 
 private fun scaled(value: Long, unit: Long): String =
     BigDecimal(value)

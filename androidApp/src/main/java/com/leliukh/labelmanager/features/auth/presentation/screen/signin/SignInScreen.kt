@@ -20,7 +20,9 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
 import com.leliukh.labelmanager.features.auth.presentation.models.AuthMessageVO
+import com.leliukh.labelmanager.features.auth.presentation.models.EmailError
 import com.leliukh.labelmanager.features.auth.presentation.screen.components.AuthFormLayout
+import com.leliukh.labelmanager.features.auth.presentation.screen.components.messageRes
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.SignInViewAction
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.SignInViewEvent
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signin.SignInViewModel
@@ -74,7 +76,7 @@ private fun SignInContent(state: SignInViewState, onAction: (SignInViewAction) -
             label = stringResource(R.string.auth_email_label),
             placeholder = stringResource(R.string.auth_email_placeholder),
             leadingIcon = AppIcons.Mail,
-            error = state.emailErrorRes?.let { stringResource(it) },
+            error = state.emailError?.let { stringResource(it.messageRes) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next,
@@ -124,7 +126,7 @@ private fun SignInInvalidEmailPreview() {
         SignInViewState(
             email = "manager@rheinvalley",
             password = "backstage2026",
-            emailErrorRes = R.string.auth_email_invalid,
+            emailError = EmailError.Invalid,
             isSubmitEnabled = true,
         ),
     )
@@ -137,10 +139,7 @@ private fun SignInServerErrorPreview() {
         state = SignInViewState(
             email = "manager@rheinvalley.fm",
             password = "backstage2026",
-            message = AuthMessageVO(
-                R.string.auth_error_credentials_title,
-                R.string.auth_error_credentials_message,
-            ),
+            message = AuthMessageVO.WrongCredentials,
             isSubmitEnabled = true,
         ),
         darkTheme = true,

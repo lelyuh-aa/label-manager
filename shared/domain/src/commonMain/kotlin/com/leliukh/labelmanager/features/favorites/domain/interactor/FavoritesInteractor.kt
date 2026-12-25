@@ -74,6 +74,17 @@ public class FavoritesInteractor(
     }
 
     /**
+     * Removes a favorite the device keeps, such as one on the favorites list, and sends the
+     * change like [setFavorite]. Unlike [setFavorite] it needs only the artist's id, as the
+     * device already has the rest.
+     *
+     * @param artistId the artist
+     */
+    public suspend fun removeFavorite(artistId: String) {
+        if (repository.removeFavorite(artistId)) syncPending()
+    }
+
+    /**
      * Sends waiting changes; whatever the network kept from the server is left to the
      * background job. After accepted changes the list is reloaded, so it shows the server's
      * order and data.

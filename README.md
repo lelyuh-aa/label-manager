@@ -23,7 +23,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
 - [ ] **3. Android app** on shared code
   - [x] 3a. Koin instead of Hilt
   - [x] 3b. Shared domain and data
-  - [ ] 3c. Shared presentation
+  - [x] 3c. Shared presentation
   - [ ] 3d. Shared Compose Multiplatform UI
 - [ ] **4. iOS app** with the shared UI
   - [ ] 4a. App in mock mode
@@ -98,10 +98,11 @@ The images are Compose previews rendered by the screenshot tests.
 | `:contract` | The API contract, Kotlin Multiplatform (JVM, iOS): DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
 | `:backend` | The game itself, Kotlin Multiplatform (JVM, iOS): rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
-| `:androidApp` | The Android app: screens, view models, build flavors and workers. |
-| `:shared:core` | The first Kotlin Multiplatform module (Android, iOS). It only holds a placeholder for now. |
+| `:androidApp` | The Android app: Compose screens, navigation, build flavors, notifications and workers. |
+| `:shared:core` | Small common code for every shared module, Kotlin Multiplatform (Android, iOS), e.g. `AppInfo`, which the app implements. |
 | `:shared:domain` | Models, repository interfaces and interactors, Kotlin Multiplatform (Android, iOS). |
 | `:shared:data` | Repositories, API clients, Room and storage, Kotlin Multiplatform (Android, iOS). |
+| `:shared:presentation` | View models with their state, actions and events, VOs and mappers, Kotlin Multiplatform (Android, iOS). The state is typed; each UI turns it into text. |
 | `:shared:testing` | Fakes and fixtures for tests of every layer, Kotlin Multiplatform (Android, iOS). Never part of an app. |
 
 The build setup the modules share is in [build-logic](build-logic/README.md).
@@ -161,7 +162,8 @@ Java APIs used there have to be chosen with that in mind.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
   with Koin modules in `di/`. The layers live in their own modules: `domain` in `:shared:domain`,
-  `data` in `:shared:data`, `presentation` in `:androidApp`.
+  `data` in `:shared:data`, `presentation` in `:shared:presentation`, and the Compose screens of
+  `presentation` in `:androidApp`.
 - **Dependency injection**: Koin with its compiler plugin, which checks the whole graph at build
   time, including the parameters screens pass to their view models, across modules too.
   `LabelManagerGraph` lists the modules; `mock` and `remote` each bring their own network and

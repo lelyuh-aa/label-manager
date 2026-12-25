@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.deal.presentation.screen.buy
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,13 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.deal.presentation.models.BuyOfferVO
-import com.leliukh.labelmanager.features.deal.presentation.navigation.DealDoneRoute
+import com.leliukh.labelmanager.features.deal.presentation.models.DealDoneVO
+import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyError
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewAction
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewEvent
 import com.leliukh.labelmanager.features.deal.presentation.viewmodel.buy.BuyViewModel
@@ -70,7 +74,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun BuySheet(
     offer: BuyOfferVO,
-    onDealDone: (DealDoneRoute) -> Unit,
+    onDealDone: (DealDoneVO) -> Unit,
     onListingChanged: () -> Unit,
     onSell: () -> Unit,
     onDismiss: () -> Unit,
@@ -83,7 +87,7 @@ fun BuySheet(
 @Composable
 private fun BuySheetHost(
     offer: BuyOfferVO,
-    onDealDone: (DealDoneRoute) -> Unit,
+    onDealDone: (DealDoneVO) -> Unit,
     onListingChanged: () -> Unit,
     onSell: () -> Unit,
     onDismiss: () -> Unit,
@@ -94,7 +98,7 @@ private fun BuySheetHost(
 
         CollectEvents(viewModel.uiEventsFlow) { event ->
             when (event) {
-                is BuyViewEvent.DealDone -> onDealDone(event.route)
+                is BuyViewEvent.DealDone -> onDealDone(event.deal)
 
                 BuyViewEvent.ListingChanged -> onListingChanged()
             }
@@ -182,7 +186,7 @@ private fun BuySheetBody(
             )
 
             Text(
-                text = "${offer.flag} ${stringResource(offer.genre.nameRes)} · " +
+                text = "${countryFlagEmoji(offer.countryCode)} ${stringResource(offer.genre.nameRes)} · " +
                     pluralStringResource(R.plurals.artist_age, offer.age, offer.age) +
                     " · ${offer.sellerName}",
                 style = AppThemeWrapper.typography.subhead,
@@ -224,11 +228,12 @@ private fun BuySheetBody(
             )
         }
 
-        if (state.previousPrice != null) {
+        val previousPrice = state.previousPrice
+        if (previousPrice != null) {
             Banner(
                 message = stringResource(
                     R.string.market_buy_price_changed,
-                    formatMoney(state.previousPrice),
+                    formatMoney(previousPrice),
                     formatMoney(offer.askingPrice),
                 ),
                 tone = BannerTone.Warning,
@@ -236,9 +241,10 @@ private fun BuySheetBody(
             )
         }
 
-        if (state.errorRes != null) {
+        val error = state.error
+        if (error != null) {
             Banner(
-                message = stringResource(state.errorRes),
+                message = stringResource(error.messageRes),
                 tone = BannerTone.Error,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -349,6 +355,15 @@ private fun AmountRow(
     }
 }
 
+/** The banner text for this failure. */
+@get:StringRes
+private val BuyError.messageRes: Int
+    get() = when (this) {
+        BuyError.ListingGone -> R.string.market_buy_gone
+
+        is BuyError.Request -> error.messageRes
+    }
+
 @ThemePreviews
 @Composable
 private fun BuySheetPreview() {
@@ -376,7 +391,7 @@ private fun BuySheetPriceChangedPreview() {
                 askingPrice = 1_600_000,
                 priceHistory = PriceHistoryVO(
                     initialPrice = 1_450_000,
-                    percent = "10%",
+                    percent = 10,
                     isIncrease = true,
                     changeCount = 1,
                 ),
@@ -391,7 +406,7 @@ private fun BuySheetPriceChangedPreview() {
 @Composable
 private fun BuySheetGonePreview() {
     BuySheetPreviewSurface(
-        BuyViewState(offer = previewOffer, budget = 3_000_000, errorRes = R.string.market_buy_gone),
+        BuyViewState(offer = previewOffer, budget = 3_000_000, error = BuyError.ListingGone),
     )
 }
 
@@ -413,7 +428,7 @@ private val previewOffer = BuyOfferVO(
     fullName = "Chidi Okafor",
     initials = "CO",
     genre = Genre.HipHop,
-    flag = "🇳🇬",
+    countryCode = "NG",
     age = 24,
     sellerName = "Lagos Sound",
     askingPrice = 1_450_000,

@@ -53,7 +53,9 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.formatting.presentation.relativeTime
+import com.leliukh.labelmanager.core.network.presentation.RequestError
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingEntryVO
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingTab
 import com.leliukh.labelmanager.features.rating.presentation.models.RatingVO
@@ -109,9 +111,10 @@ private fun RatingContent(
 
         Tabs(selected = state.tab, onAction = onAction)
 
-        if (state.refreshErrorRes != null) {
+        val refreshError = state.refreshError
+        if (refreshError != null) {
             Banner(
-                message = stringResource(state.refreshErrorRes),
+                message = stringResource(refreshError.messageRes),
                 tone = BannerTone.Warning,
                 actionLabel = stringResource(R.string.common_retry),
                 onAction = { onAction(RatingViewAction.PullToRefresh) },
@@ -121,9 +124,10 @@ private fun RatingContent(
             )
         }
 
+        val rating = state.rating
         when {
-            state.rating != null -> RefreshableRating(
-                rating = state.rating,
+            rating != null -> RefreshableRating(
+                rating = rating,
                 state = state,
                 onAction = onAction,
                 modifier = Modifier.weight(1f),
@@ -293,8 +297,9 @@ private fun Rating(rating: RatingVO, tab: RatingTab) {
                 ScrollingRating(rating = rating, tab = tab, modifier = Modifier.weight(1f))
             }
 
-            if (rating.ownBelow != null) {
-                OwnRow(entry = rating.ownBelow, tab = tab)
+            val ownBelow = rating.ownBelow
+            if (ownBelow != null) {
+                OwnRow(entry = ownBelow, tab = tab)
             }
         }
     }
@@ -465,7 +470,7 @@ private fun RatingEmptyPreview() {
 @Composable
 private fun RatingRefreshErrorPreview() {
     RatingPreviewSurface(
-        state = previewState(ownIndex = null).copy(refreshErrorRes = R.string.common_error_network),
+        state = previewState(ownIndex = null).copy(refreshError = RequestError.Network),
     )
 }
 
@@ -515,16 +520,16 @@ private fun RatingPreviewSurface(state: RatingViewState, darkTheme: Boolean = fa
 private val previewCalculatedAt = Instant.parse("2026-10-26T10:00:00Z")
 
 private val previewLabels = listOf(
-    "🇳🇬" to "Lagos Sound",
-    "🇮🇹" to "Tiber Dischi",
-    "🇫🇷" to "Garonne Records",
-    "🇧🇷" to "Rio Azul",
-    "🇸🇪" to "Göta Musik",
-    "🇬🇧" to "Northside Audio",
-    "🇪🇸" to "Costa Norte",
-    "🇵🇱" to "Vistula Beats",
-    "🇯🇵" to "Minato Records",
-    "🇫🇮" to "Baltic Tone",
+    "NG" to "Lagos Sound",
+    "IT" to "Tiber Dischi",
+    "FR" to "Garonne Records",
+    "BR" to "Rio Azul",
+    "SE" to "Göta Musik",
+    "GB" to "Northside Audio",
+    "ES" to "Costa Norte",
+    "PL" to "Vistula Beats",
+    "JP" to "Minato Records",
+    "FI" to "Baltic Tone",
 )
 
 private val previewChanges = listOf(1, -1, 0, 3, -1, null, -3, 0, 1, 2)
@@ -543,20 +548,20 @@ private fun previewState(
         labelId = "own",
         position = 16,
         name = "Rhein Valley Records",
-        flag = "🇩🇪",
+        countryCode = "DE",
         value = toValue(38),
         positionChange = 2,
         isMine = true,
         isMasked = tab == RatingTab.NetWorth,
         isIdle = false,
     )
-    val top = previewLabels.mapIndexed { index, (flag, name) ->
+    val top = previewLabels.mapIndexed { index, (countryCode, name) ->
         val isOwn = index == ownIndex
         RatingEntryVO(
             labelId = if (isOwn) own.labelId else name,
             position = index + 1,
             name = if (isOwn) own.name else name,
-            flag = if (isOwn) own.flag else flag,
+            countryCode = if (isOwn) own.countryCode else countryCode,
             value = toValue(94L - index * 3),
             positionChange = if (isOwn) own.positionChange else previewChanges[index],
             isMine = isOwn,

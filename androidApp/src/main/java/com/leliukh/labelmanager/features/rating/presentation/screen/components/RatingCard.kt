@@ -134,12 +134,13 @@ private fun Place(rating: RatingCardVO) {
         PositionChange(change = rating.positionChange, modifier = Modifier.alignByBaseline())
     }
 
+    val best = rating.best
     Hint(
-        text = if (rating.best != null) {
+        text = if (best != null) {
             stringResource(
                 R.string.rating_card_best,
-                stringResource(rating.best.tab.labelRes),
-                rating.best.position,
+                stringResource(best.tab.labelRes),
+                best.position,
             )
         } else {
             stringResource(R.string.rating_card_idle)

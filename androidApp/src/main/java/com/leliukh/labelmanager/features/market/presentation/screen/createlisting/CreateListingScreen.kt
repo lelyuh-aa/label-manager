@@ -1,5 +1,6 @@
 package com.leliukh.labelmanager.features.market.presentation.screen.createlisting
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,11 +45,15 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.artis
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatNumericDate
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoneyCompact
 import com.leliukh.labelmanager.core.formatting.presentation.formatPercentChange
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
+import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingError
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingViewAction
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingViewEvent
 import com.leliukh.labelmanager.features.market.presentation.viewmodel.createlisting.CreateListingArgs
@@ -150,8 +155,9 @@ private fun CreateListingContent(
 
                 PriceHint(state = state)
 
-                if (state.errorRes != null) {
-                    Banner(message = stringResource(state.errorRes), tone = BannerTone.Error)
+                val error = state.error
+                if (error != null) {
+                    Banner(message = stringResource(error.messageRes), tone = BannerTone.Error)
                 }
             }
 
@@ -221,7 +227,7 @@ private fun ArtistSummary(state: CreateListingViewState) {
             )
 
             Text(
-                text = "${state.flag} ${state.countryName} · " +
+                text = "${countryFlagEmoji(state.countryCode)} ${countryDisplayName(state.countryCode)} · " +
                     pluralStringResource(R.plurals.artist_age, state.age, state.age) + " · " +
                     formatNumericDate(state.birthDate),
                 style = AppThemeWrapper.typography.subhead,
@@ -360,6 +366,19 @@ private fun PriceHint(state: CreateListingViewState) {
     }
 }
 
+/** The banner text for this failure. */
+@get:StringRes
+private val CreateListingError.messageRes: Int
+    get() = when (this) {
+        CreateListingError.AlreadyListed -> R.string.create_listing_already_listed
+
+        CreateListingError.PriceChangeTooSoon -> R.string.change_price_too_soon
+
+        CreateListingError.ListingGone -> R.string.change_price_gone
+
+        is CreateListingError.Request -> error.messageRes
+    }
+
 @Preview(name = "Create listing", widthDp = 412, heightDp = 917)
 @Composable
 private fun CreateListingPreview() {
@@ -416,7 +435,7 @@ private fun ChangePriceTooSoonPreview() {
         CreateListingContent(
             state = previewState.copy(
                 currentPrice = 1_600_000,
-                errorRes = R.string.change_price_too_soon,
+                error = CreateListingError.PriceChangeTooSoon,
             ).withPrice(1_450_000),
             onAction = {},
         )
@@ -428,8 +447,7 @@ private val previewState = CreateListingViewState(
     fullName = "Matteo Ricci",
     initials = "MR",
     genre = Genre.Pop,
-    flag = "🇮🇹",
-    countryName = "Italy",
+    countryCode = "IT",
     age = 31,
     birthDate = LocalDate(1995, 2, 11),
     marketValue = 1_300_000,

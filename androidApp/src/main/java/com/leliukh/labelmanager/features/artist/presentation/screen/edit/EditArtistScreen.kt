@@ -42,8 +42,11 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.artis
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
+import com.leliukh.labelmanager.core.ui_utils.presentation.messageRes
 import com.leliukh.labelmanager.features.artist.presentation.viewmodel.edit.EditArtistViewAction
 import com.leliukh.labelmanager.features.artist.presentation.viewmodel.edit.EditArtistViewEvent
 import com.leliukh.labelmanager.features.artist.presentation.viewmodel.edit.EditArtistViewModel
@@ -183,8 +186,9 @@ private fun EditArtistForm(
             )
         }
 
-        if (state.errorRes != null) {
-            Banner(message = stringResource(state.errorRes), tone = BannerTone.Error)
+        val error = state.error
+        if (error != null) {
+            Banner(message = stringResource(error.messageRes), tone = BannerTone.Error)
         }
 
         AppTextField(
@@ -205,8 +209,8 @@ private fun EditArtistForm(
 
         SelectField(
             label = stringResource(R.string.common_country),
-            value = state.countryName,
-            emoji = state.flag,
+            value = countryDisplayName(state.countryCode),
+            emoji = countryFlagEmoji(state.countryCode),
             onClick = onOpenPicker,
         )
 
@@ -257,7 +261,5 @@ private val previewState = EditArtistViewState(
     firstName = "Théo",
     lastName = "Marchand-Roux",
     countryCode = "FR",
-    countryName = "France",
-    flag = "🇫🇷",
     isSaveEnabled = true,
 )

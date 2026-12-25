@@ -25,6 +25,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.preview.PreviewSurface
 import com.leliukh.labelmanager.core.design_system.presentation.preview.ThemePreviews
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.PasswordRule
 import com.leliukh.labelmanager.features.auth.presentation.viewmodel.signup.PasswordRuleVO
 
 /**
@@ -78,7 +79,7 @@ private fun Rule(rule: PasswordRuleVO) {
         }
 
         Text(
-            text = stringResource(rule.labelRes),
+            text = stringResource(rule.rule.labelRes),
             style = AppThemeWrapper.typography.subhead,
             color = if (rule.isMet) colors.textPrimary else colors.textSecondary,
         )
@@ -91,9 +92,9 @@ private fun PasswordRulesPreview() {
     PreviewSurface {
         PasswordRules(
             rules = listOf(
-                PasswordRuleVO(R.string.auth_password_rule_length, isMet = true),
-                PasswordRuleVO(R.string.auth_password_rule_letter, isMet = true),
-                PasswordRuleVO(R.string.auth_password_rule_digit, isMet = false),
+                PasswordRuleVO(PasswordRule.MinLength, isMet = true),
+                PasswordRuleVO(PasswordRule.Letter, isMet = true),
+                PasswordRuleVO(PasswordRule.Digit, isMet = false),
             ),
         )
     }

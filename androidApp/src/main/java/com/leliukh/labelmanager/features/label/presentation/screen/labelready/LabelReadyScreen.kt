@@ -57,6 +57,8 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.money
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.core.ui_utils.presentation.CollectEvents
 import com.leliukh.labelmanager.features.label.domain.models.Genre
@@ -253,7 +255,11 @@ private fun LabelCard(state: LabelReadyViewState, countBudgetUp: Boolean) {
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = state.flag, fontSize = 26.sp, modifier = Modifier.padding(end = 12.dp))
+            Text(
+                text = countryFlagEmoji(state.countryCode),
+                fontSize = 26.sp,
+                modifier = Modifier.padding(end = 12.dp),
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 LoadingText(
@@ -264,7 +270,7 @@ private fun LabelCard(state: LabelReadyViewState, countBudgetUp: Boolean) {
                 )
 
                 LoadingText(
-                    text = stringResource(R.string.label_ready_country, state.countryName),
+                    text = stringResource(R.string.label_ready_country, countryDisplayName(state.countryCode)),
                     isLoading = state.isLoading,
                     width = 220,
                     style = AppThemeWrapper.typography.subhead,
@@ -414,8 +420,7 @@ private fun LabelReadyPreviewSurface(state: LabelReadyViewState, darkTheme: Bool
 private val previewState = LabelReadyViewState(
     isLoading = false,
     labelName = "Rhein Valley Records",
-    countryName = "Germany",
-    flag = "🇩🇪",
+    countryCode = "DE",
     budget = 3_000_000,
     rosterValue = 9_600_000,
     artistCount = 16,

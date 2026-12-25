@@ -3,6 +3,8 @@ package com.leliukh.labelmanager.features.market.presentation.screen.market
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.leliukh.labelmanager.R
+import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
+import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatMoneyCompact
 import com.leliukh.labelmanager.features.market.domain.models.ListingSort
 import com.leliukh.labelmanager.features.market.presentation.models.FilterChipVO
@@ -39,10 +41,18 @@ internal fun FilterChipVO.label(): String = when (this) {
     is FilterChipVO.GenreChip -> stringResource(genre.titleRes)
 
     is FilterChipVO.ArtistCountry ->
-        stringResource(R.string.market_chip_artist_country, flag, countryName)
+        stringResource(
+            R.string.market_chip_artist_country,
+            countryFlagEmoji(countryCode),
+            countryDisplayName(countryCode),
+        )
 
     is FilterChipVO.LabelCountry ->
-        stringResource(R.string.market_chip_label_country, flag, countryName)
+        stringResource(
+            R.string.market_chip_label_country,
+            countryFlagEmoji(countryCode),
+            countryDisplayName(countryCode),
+        )
 
     FilterChipVO.FavoritesOnly -> stringResource(R.string.market_chip_favorites)
 }
