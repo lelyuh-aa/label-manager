@@ -45,6 +45,7 @@ import com.leliukh.labelmanager.core.design_system.presentation.components.artis
 import com.leliukh.labelmanager.core.design_system.presentation.icons.AppIcons
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
+import com.leliukh.labelmanager.core.formatting.presentation.MoneyVisualTransformation
 import com.leliukh.labelmanager.core.formatting.presentation.countryDisplayName
 import com.leliukh.labelmanager.core.formatting.presentation.countryFlagEmoji
 import com.leliukh.labelmanager.core.formatting.presentation.formatNumericDate
@@ -98,7 +99,7 @@ fun CreateListingScreen(
 }
 
 @Composable
-private fun CreateListingContent(
+internal fun CreateListingContent(
     state: CreateListingViewState,
     onAction: (CreateListingViewAction) -> Unit,
 ) {
@@ -136,7 +137,7 @@ private fun CreateListingContent(
                 ValueCard(marketValue = state.marketValue)
 
                 AppTextField(
-                    value = state.price?.let(::formatMoney).orEmpty(),
+                    value = state.price?.toString().orEmpty(),
                     onValueChange = { onAction(CreateListingViewAction.PriceTyped(it)) },
                     label = stringResource(R.string.create_listing_price_label),
                     placeholder = formatMoney(state.marketValue),
@@ -149,6 +150,7 @@ private fun CreateListingContent(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done,
                     ),
+                    visualTransformation = MoneyVisualTransformation,
                 )
 
                 QuickPrices(state = state, onAction = onAction)

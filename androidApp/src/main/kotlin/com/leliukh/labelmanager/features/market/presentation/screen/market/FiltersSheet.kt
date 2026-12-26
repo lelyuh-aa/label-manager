@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SliderDefaults
@@ -164,6 +165,12 @@ fun FiltersSheet(
     }
 }
 
+/**
+ * The price range with its slider.
+ *
+ * At both ends of the range the thumbs are within the system's back gesture area, so the gesture is
+ * turned off over the slider. Otherwise dragging a thumb from the edge closes the sheet.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PriceSection(draft: ListingFilter, onChange: (ListingFilter) -> Unit) {
@@ -188,6 +195,7 @@ private fun PriceSection(draft: ListingFilter, onChange: (ListingFilter) -> Unit
                     ),
                 )
             },
+            modifier = Modifier.systemGestureExclusion(),
             valueRange = 0f..PRICE_SLIDER_MAX.toFloat(),
             steps = (PRICE_SLIDER_MAX / PRICE_SLIDER_STEP).toInt() - 1,
             colors = SliderDefaults.colors(
