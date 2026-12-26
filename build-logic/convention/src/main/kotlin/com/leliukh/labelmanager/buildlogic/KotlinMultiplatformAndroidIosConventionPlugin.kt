@@ -33,7 +33,11 @@ class KotlinMultiplatformAndroidIosConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
                     namespace = "com.leliukh.labelmanager" + path.replace(':', '.')
-                    compileSdk = version("androidCompileSdk")
+                    compileSdk {
+                        version = release(version("androidCompileSdk")) {
+                            minorApiLevel = version("androidCompileSdkMinor")
+                        }
+                    }
                     minSdk = version("androidMinSdk")
                     compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
                     withHostTest {}
