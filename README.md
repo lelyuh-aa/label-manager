@@ -165,7 +165,8 @@ Java APIs used there have to be chosen with that in mind.
   `data` in `:shared:data`, `presentation` in `:shared:presentation`, and the Compose screens of
   `presentation` in `:androidApp`.
 - **Dependency injection**: Koin with its compiler plugin, which checks the whole graph at build
-  time, including the parameters screens pass to their view models, across modules too.
+  time, across modules too. It also checks the types of the parameters screens pass to their view
+  models, but not that a screen passes them at all.
   `LabelManagerGraph` lists the modules; `mock` and `remote` each bring their own network and
   live-activity modules.
 - **Layers**: repositories talk to one source each (API, Room, preferences); interactors in the
