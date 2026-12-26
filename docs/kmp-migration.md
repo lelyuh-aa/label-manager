@@ -150,7 +150,7 @@ Decided in phase 3a for dependency injection:
 | Area | Decision | Why |
 |---|---|---|
 | Compiler plugin | Koin compiler plugin 1.3.0-Beta1, the first that supports Kotlin 2.5.0 | Replaces Hilt's compile-time checks |
-| Entry point | Koin starts with the typed `startKoin<LabelManagerGraph>()` on an `@KoinApplication` object | Only this entry point makes the plugin check the graph; a missing dependency, view model or `parametersOf` fails the build |
+| Entry point | Koin starts with the typed `startKoin<LabelManagerGraph>()` on an `@KoinApplication` object | Only this entry point makes the plugin check the graph; a missing dependency or view model and a wrong type in `parametersOf` fail the build. A `parametersOf` left out entirely is not caught and crashes when the screen opens |
 | Style | The plugin's DSL in a module per feature in `di/`: `single<T>()`, `factory<T>()`, `viewModel<T>()`, `worker<T>()`; anything that needs building through `create(::buildX)` with a private function | Classes stay free of DI annotations apart from `@InjectedParam`, and in 3b each shared module brings its own modules. Lambdas with `get()` are not checked, so they are not used |
 | Scopes | Hilt's `@Singleton` became `single`; the unscoped `AlertNotifier` alias became a `bind` on the `SystemAlertNotifier` single; the application scope is qualified with `named<ApplicationScope>()` | The same lifetimes as before |
 | View model parameters | `@InjectedParam` in the view model, `koinViewModel<T> { parametersOf(...) }` on the screen, from the multiplatform `koin-compose-viewmodel` | Replaces assisted factories. Parameters are matched by type, so a view model takes at most one of each type: `CreateListingViewModel` takes one `CreateListingArgs` instead of two ids |

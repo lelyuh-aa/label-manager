@@ -50,8 +50,9 @@ import org.koin.plugin.module.dsl.startKoin
  * The root of the Koin dependency graph.
  *
  * Koin is started through [startLabelManagerGraph] with this type, which is what lets the Koin
- * compiler plugin check the whole graph at build time: every dependency, view model and
- * `parametersOf` call has to match a definition, or the build fails.
+ * compiler plugin check the whole graph at build time: a missing dependency or view model fails the
+ * build, and so does a `parametersOf` call with a wrong type. A `parametersOf` left out entirely is
+ * not caught: the build passes and the screen crashes when it opens.
  */
 @KoinApplication
 object LabelManagerGraph
