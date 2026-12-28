@@ -18,6 +18,15 @@ import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.activity.presentation.models.OpenedAlert
 import com.leliukh.labelmanager.features.entry.presentation.view.activity.MainActivity
+import com.leliukh.labelmanager.shared.ui.resources.Res
+import com.leliukh.labelmanager.shared.ui.resources.activity_favorite_repriced_subtitle
+import com.leliukh.labelmanager.shared.ui.resources.activity_favorite_sold_subtitle
+import com.leliukh.labelmanager.shared.ui.resources.activity_favorite_unlisted_subtitle
+import com.leliukh.labelmanager.shared.ui.resources.activity_listed_title
+import com.leliukh.labelmanager.shared.ui.resources.activity_repriced_title
+import com.leliukh.labelmanager.shared.ui.resources.activity_sold_title
+import com.leliukh.labelmanager.shared.ui.resources.activity_unlisted_title
+import org.jetbrains.compose.resources.getString
 
 /** Request code of every intent here; the intents differ by their data. */
 private const val REQUEST_CODE = 0
@@ -45,7 +54,7 @@ class SystemAlertNotifier(
         notificationManager.createNotificationChannelsCompat(AlertChannel.entries.map(::channel))
     }
 
-    override fun notify(event: ActivityEvent) {
+    override suspend fun notify(event: ActivityEvent) {
         if (!notificationManager.areNotificationsEnabled()) return
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -79,7 +88,7 @@ class SystemAlertNotifier(
             .build()
 
     /** @return the texts, worded like the event's row in the feed; null when it is not announced */
-    private fun content(event: ActivityEvent): AlertContent? {
+    private suspend fun content(event: ActivityEvent): AlertContent? {
         val labelName = event.counterparty?.name.orEmpty()
         val price = formatMoney(event.amount ?: 0)
         return when (event.type) {
@@ -93,7 +102,7 @@ class SystemAlertNotifier(
             )
 
             ActivityType.FavoriteListed -> AlertContent(
-                title = context.getString(R.string.activity_listed_title, event.artistName),
+                title = getString(Res.string.activity_listed_title, event.artistName),
                 text = context.getString(
                     R.string.notification_favorite_listed_text,
                     labelName,
@@ -102,23 +111,23 @@ class SystemAlertNotifier(
             )
 
             ActivityType.FavoriteSold -> AlertContent(
-                title = context.getString(
-                    R.string.activity_sold_title,
+                title = getString(
+                    Res.string.activity_sold_title,
                     labelName,
                     event.artistName,
                 ),
-                text = context.getString(R.string.activity_favorite_sold_subtitle),
+                text = getString(Res.string.activity_favorite_sold_subtitle),
             )
 
             ActivityType.FavoriteUnlisted -> AlertContent(
-                title = context.getString(R.string.activity_unlisted_title, event.artistName),
-                text = context.getString(R.string.activity_favorite_unlisted_subtitle, labelName),
+                title = getString(Res.string.activity_unlisted_title, event.artistName),
+                text = getString(Res.string.activity_favorite_unlisted_subtitle, labelName),
             )
 
             ActivityType.FavoriteRepriced -> AlertContent(
-                title = context.getString(R.string.activity_repriced_title, event.artistName),
-                text = context.getString(
-                    R.string.activity_favorite_repriced_subtitle,
+                title = getString(Res.string.activity_repriced_title, event.artistName),
+                text = getString(
+                    Res.string.activity_favorite_repriced_subtitle,
                     labelName,
                     formatMoney(event.previousAmount ?: 0),
                     price,

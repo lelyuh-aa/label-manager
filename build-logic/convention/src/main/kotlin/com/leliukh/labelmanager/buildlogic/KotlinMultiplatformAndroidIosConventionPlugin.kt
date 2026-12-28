@@ -13,7 +13,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
  * A shared library of the apps: [KotlinMultiplatformIosConventionPlugin] plus an Android target with
- * unit tests on the host.
+ * unit tests on the host. The host tests see the Android resources and merged manifest, as the app's
+ * unit tests do, so Robolectric can start activities such as the one Compose UI tests run in.
  *
  * The namespace follows the module path, so `:shared:core` gets
  * `com.leliukh.labelmanager.shared.core`.
@@ -40,7 +41,9 @@ class KotlinMultiplatformAndroidIosConventionPlugin : Plugin<Project> {
                     }
                     minSdk = version("androidMinSdk")
                     compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
-                    withHostTest {}
+                    withHostTest {
+                        isIncludeAndroidResources = true
+                    }
                 }
             }
         }

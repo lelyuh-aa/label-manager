@@ -81,6 +81,8 @@ roborazzi {
         enable = true
         packages = listOf("com.leliukh.labelmanager")
         includePrivatePreviews = true
+        testerQualifiedClassName = "com.leliukh.labelmanager.screenshots.LocalePreviewTester"
+        useScanOptionParametersInTester = true
         robolectricConfig = mapOf(
             "sdk" to "[35]",
             "qualifiers" to "RobolectricDeviceQualifiers.Pixel7",
@@ -97,6 +99,7 @@ dependencies {
     implementation(project(":shared:domain"))
     implementation(project(":shared:data"))
     implementation(project(":shared:presentation"))
+    implementation(project(":shared:ui"))
 
     // AndroidX and Compose
     implementation(libs.androidx.core.ktx)
@@ -104,23 +107,16 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material3)
 
-    // Lifecycle and navigation
+    // Lifecycle
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
-    implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.androidx.navigation3.ui)
 
     // Coroutines, networking and paging
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.logging)
     implementation(libs.androidx.paging.runtime)
-    implementation(libs.androidx.paging.compose)
 
     // Background work
     implementation(libs.androidx.work.runtime)
@@ -129,7 +125,6 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.workmanager)
     implementation(libs.koin.annotations)
-    implementation(libs.koin.compose.viewmodel)
     implementation(libs.koin.core.annotations)
 
     // Flavors: mock runs the backend inside the app, remote talks to a server
@@ -144,6 +139,7 @@ dependencies {
     // Tests
     testImplementation(project(":shared:testing"))
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)

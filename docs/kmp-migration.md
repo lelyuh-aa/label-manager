@@ -37,7 +37,8 @@ The last state before the migration is the tag
 | `:shared:data` | Multiplatform (phase 3b) | iOS still needs its database, preference and session storage (phases 4a, 4b) |
 | `:shared:presentation` | Multiplatform (phase 3c) | Nothing |
 | `:shared:testing` | Multiplatform (phase 3b), for tests only | Nothing |
-| `:androidApp` | Android: Compose screens, navigation, flavors, notifications, workers | Android resources, Jetpack Compose, `java.time` and `java.text` formatting in the screens |
+| `:shared:ui` | Multiplatform (phase 3d): screens, navigation, design system, resources | The iOS app that shows it (phase 4a) |
+| `:androidApp` | Android: entry point, flavors, notifications, workers, dependency injection | Nothing, it stays the Android app |
 
 `presentation` imports nothing from `data`, and `:shared:data` keeps everything `internal` apart from
 what the app assembles, so the compiler holds that boundary. `:shared:presentation` exposes its view
@@ -86,7 +87,7 @@ graph TD
 `:shared:core` is left out of the diagram, because any shared module may use it, and so is
 `:shared:testing`, because only tests do.
 
-A module appears when it has something to hold, so `:shared:ui` and `:shared:app` do not exist yet.
+A module appears when it has something to hold, so `:shared:app` does not exist yet.
 
 How targets work, and why `:contract` and `:backend` need no Android target, is explained in the
 [README](../README.md#multiplatform-modules-and-targets).
@@ -189,6 +190,20 @@ Decided in phase 3c for presentation:
 | Explicit API mode | On. Public: view models, state, actions, events, VOs, error types, the Koin modules and the interfaces the app binds. Internal: mappers and helpers only the view models use | Neither UI reaches domain-to-VO mapping |
 | Tests | In `commonTest` on `kotlin.test`; the platform implementations of `TextCollation` are tested on their platform | They run on Android and iOS |
 
+Decided in phase 3d for the UI:
+
+| Area | Decision | Why |
+|---|---|---|
+| Module | `:shared:ui` holds the screens, navigation, design system, formatting and resources, in the packages they had | Screenshot references keep their names, and the move is reviewable as moves |
+| UI library | Compose Multiplatform 1.13.0 with its Material 3 (built on Google's Material 3 1.5.0, stable); Navigation 3 with JetBrains `navigation3-ui` 1.2.0 on Google's `navigation3-runtime`; Google's `navigationevent`, `lifecycle` and `paging-compose` | See the rule for libraries above |
+| Resources | Compose resources for strings (five languages), fonts, the logo and the font licence. `:androidApp` keeps only Android-only texts: the app name, notification channels and notification texts | One copy of every text for both platforms |
+| Platform code | A simple function is an `expect`/`actual` pair (dates, times, relative time, country and language names, the system-gesture modifier); a class with dependencies and behaviour is an interface bound by Koin (`AppLanguageSettings` in `:shared:presentation`, `languagePlatformModule` per platform). Money, percentages and flags are plain common Kotlin | Refines the rule of phase 3c; functions called from composables and previews cannot wait for Koin |
+| Locale | Compose resources read the process default locale, not the Android configuration. Notifications read the texts they share with the Activity feed from the same resources, so `AlertNotifier.notify()` is `suspend` | One copy of those texts; the default locale follows the per-app language |
+| Navigation | The back stack is saved with `navigationSavedState`, a `SavedStateConfiguration` that registers every route. `NavigationSavedStateTest` finds all routes with ClassGraph and checks the list. Back in Home goes through `NavigationBackHandler`. Android passes its notification permission request into `AppNavigation` | Outside Android a back stack cannot be saved otherwise, and the same list serves Android, where a missing route would crash on the first save |
+| Previews and screenshots | `@Preview` from Compose Multiplatform in common code. The screenshot tests use `LocalePreviewTester`, which also sets a preview's locale as the default locale | Roborazzi applies a preview's locale to the Android configuration only |
+| Tests | Compose UI tests in `androidHostTest` of `:shared:ui` on Robolectric; host tests of all shared modules include Android resources. Formatting tests run in `commonTest` where they are pure, and on each platform for its own implementation | Robolectric needs the merged manifest to start the activity of a UI test |
+| Explicit API mode | On. Public: `AppTheme`, `AppThemeWrapper.colors` with its color types, `AppNavigation`, `formatMoney` for notifications, and `Res`. Everything else is internal | The apps reach the UI only through its entry points |
+
 Decided when their step is planned: secure storage
 (Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and
 navigation in SwiftUI.
@@ -239,7 +254,7 @@ phase are separate logical commits, so each can be reviewed on its own.
 |---|---|
 | Background checks | The system decides when they run; an interval of 15 minutes cannot be promised |
 | Notification channels | They do not exist |
-| App language | Normally chosen in the iOS Settings app |
+| App language | Chosen in the iOS Settings app; Profile opens the app's page there, which offers a language only when the app has more than one localization (phase 4a) |
 | Swift interop | Swift export is still in Alpha; decided in phase 5a |
 
 Passwords keep their stored format on every platform.

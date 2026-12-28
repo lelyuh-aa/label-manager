@@ -9,6 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
 import com.leliukh.labelmanager.features.activity.presentation.models.OpenedAlert
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,7 +48,7 @@ class SystemAlertNotifierTest {
     }
 
     @Test
-    fun `every kind of favorite event says what happened and when`() {
+    fun `every kind of favorite event says what happened and when`() = runTest {
         val listed = testEvent("e1", ActivityType.FavoriteListed)
         notifier.notify(listed)
         notifier.notify(testEvent("e2", ActivityType.FavoriteSold))
@@ -72,7 +73,7 @@ class SystemAlertNotifierTest {
     }
 
     @Test
-    fun `artists listed at the same moment get a notification each, and each opens its own`() {
+    fun `artists listed at the same moment get a notification each, and each opens its own`() = runTest {
         notifier.notify(testEvent("e1", ActivityType.FavoriteListed))
         notifier.notify(testEvent("e2", ActivityType.FavoriteListed))
 
@@ -82,7 +83,7 @@ class SystemAlertNotifierTest {
     }
 
     @Test
-    fun `a sale goes to its own channel and opens the app`() {
+    fun `a sale goes to its own channel and opens the app`() = runTest {
         notifier.notify(testEvent("f1", ActivityType.FavoriteListed))
         notifier.notify(testEvent("e1", ActivityType.ArtistSold))
 
@@ -92,7 +93,7 @@ class SystemAlertNotifierTest {
     }
 
     @Test
-    fun `deals and listings of the user are not announced`() {
+    fun `deals and listings of the user are not announced`() = runTest {
         notifier.notify(testEvent("e1", ActivityType.ArtistBought))
         notifier.notify(testEvent("e2", ActivityType.ArtistListed))
         notifier.notify(testEvent("e3", ActivityType.ArtistUnlisted))
@@ -102,7 +103,7 @@ class SystemAlertNotifierTest {
     }
 
     @Test
-    fun `nothing is posted without the permission`() {
+    fun `nothing is posted without the permission`() = runTest {
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
         notifier.notify(testEvent("e1", ActivityType.FavoriteListed))

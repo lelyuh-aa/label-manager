@@ -12,5 +12,5 @@ public interface AlertNotifier {
      *
      * @param event the event to announce
      */
-    public fun notify(event: ActivityEvent)
+    public suspend fun notify(event: ActivityEvent)
 }

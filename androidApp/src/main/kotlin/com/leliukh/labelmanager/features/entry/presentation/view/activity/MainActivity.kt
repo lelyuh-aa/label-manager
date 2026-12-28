@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppTheme
 import com.leliukh.labelmanager.core.design_system.presentation.theme.AppThemeWrapper
 import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
+import com.leliukh.labelmanager.features.activity.presentation.notification.RequestNotificationPermission
 import com.leliukh.labelmanager.features.activity.presentation.notification.toOpenedAlert
 import com.leliukh.labelmanager.features.entry.presentation.screen.AppNavigation
 import com.leliukh.labelmanager.features.entry.presentation.screen.StartupPlaceholder
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
                             isSignedIn = state.isSignedIn,
                             artistToOpen = state.artistToOpen,
                             onArtistOpened = entryViewModel::onArtistOpened,
+                            homePlatformContent = { RequestNotificationPermission() },
                         )
                     }
                 }
