@@ -22,7 +22,9 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
   in `:backend`, storage in `:server` (Exposed/SQLite) and the in-memory snapshot, the OpenAPI spec
   and `docs/`, and a slice with tests per layer: `domain` in `:shared:domain`, `data` in `:shared:data`,
   view models and their state in `:shared:presentation`, screens and navigation in `:shared:ui`,
-  Android integrations (activity, notifications, workers) in `:androidApp`.
+  the shared dependency graph in `:shared:app`, Android integrations (activity, notifications,
+  workers) in `:androidApp`, iOS integrations in `iosMain` of `:shared:app` and the Xcode project in
+  `iosApp/`.
 - UI: follow the design system in `core/design_system` of `:shared:ui`; every new state gets a
   `@Preview`, and screenshot references are re-recorded with
   `./gradlew :androidApp:recordRoborazziMockDebug`.
@@ -31,6 +33,13 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
 - Platform code: a simple function is an `expect`/`actual` pair; a class with dependencies and
   behaviour is an interface with one implementation per platform, bound by Koin. `commonMain` uses no
   Android or Java API: the Android build accepts them there, only the iOS build rejects them.
+- Koin: a new module goes into `sharedAppModule` or a platform module, and each platform's entry
+  point (`LabelManagerGraph`, `IosGraph`) is checked by the compiler plugin. The plugin does not
+  check qualifiers: a qualified binding gets a test that resolves it. A test that loads part of the
+  graph uses `Koin().loadModules(...)`: the plugin takes any source with Koin's application builders
+  for an entry point and checks the whole graph there.
+- Storage failures are recognised with `isStorageFailure()`, never by catching one `IOException`
+  class: on iOS DataStore, okio and `kotlinx-io` each have their own.
 - Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of
   the method or class.
 - Test names in backticks: only letters, digits, spaces, hyphens and apostrophes. Kotlin/Native rejects
@@ -39,4 +48,5 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
   `shared/ui/src/commonMain/composeResources`. Placeholders are positional (`%1$s`, `%1$d`) and an
   apostrophe is written plainly, without `\'`: Compose resources handle neither a plain `%d` nor
   `\'`.
-- Checks before a PR: `./gradlew testAll :androidApp:verifyRoborazziMockDebug --continue`.
+- Checks before a PR: `./gradlew testAll :androidApp:verifyRoborazziMockDebug --continue`, and on a
+  Mac the iOS app builds and starts in the simulator.

@@ -20,3 +20,8 @@ captures/
 
 # Data written by the local API server
 server/data/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/

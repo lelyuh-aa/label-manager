@@ -100,6 +100,7 @@ dependencies {
     implementation(project(":shared:data"))
     implementation(project(":shared:presentation"))
     implementation(project(":shared:ui"))
+    implementation(project(":shared:app"))
 
     // AndroidX and Compose
     implementation(libs.androidx.core.ktx)
@@ -107,16 +108,11 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.tooling.preview)
 
-    // Lifecycle
-    implementation(libs.androidx.lifecycle.runtime.compose)
-
-    // Coroutines, networking and paging
+    // Coroutines and networking
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.logging)
-    implementation(libs.androidx.paging.runtime)
 
     // Background work
     implementation(libs.androidx.work.runtime)
@@ -128,8 +124,7 @@ dependencies {
     implementation(libs.koin.core.annotations)
 
     // Flavors: mock runs the backend inside the app, remote talks to a server
-    "mockImplementation"(project(":backend"))
-    "mockImplementation"(libs.ktor.client.mock)
+    "mockImplementation"(project(":shared:mock"))
     "remoteImplementation"(libs.ktor.client.okhttp)
     "remoteImplementation"(libs.androidx.lifecycle.process)
 

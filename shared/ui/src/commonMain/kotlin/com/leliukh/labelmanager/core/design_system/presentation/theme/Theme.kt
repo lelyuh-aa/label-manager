@@ -27,7 +27,7 @@ private val LocalAppShapes = staticCompositionLocalOf { AppShapes() }
  * @param content the UI to theme
  */
 @Composable
-public fun AppTheme(
+internal fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
@@ -50,9 +50,9 @@ public fun AppTheme(
  * Entry point to the design-system values of the current [AppTheme], e.g.
  * `AppThemeWrapper.colors.textPrimary` or `AppThemeWrapper.typography.headline`.
  */
-public object AppThemeWrapper {
+internal object AppThemeWrapper {
 
-    public val colors: AppColors
+    internal val colors: AppColors
         @Composable
         @ReadOnlyComposable
         get() = LocalAppColors.current

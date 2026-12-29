@@ -34,11 +34,14 @@ The last state before the migration is the tag
 | `:server` | Kotlin on the JVM | Stays on the JVM |
 | `:shared:core` | Multiplatform (phase 0); `AppInfo` since phase 3c | Nothing |
 | `:shared:domain` | Multiplatform (phase 3b) | Nothing |
-| `:shared:data` | Multiplatform (phase 3b) | iOS still needs its database, preference and session storage (phases 4a, 4b) |
+| `:shared:data` | Multiplatform (phase 3b); iOS storage with the session in the Keychain since phase 4a | Nothing |
 | `:shared:presentation` | Multiplatform (phase 3c) | Nothing |
 | `:shared:testing` | Multiplatform (phase 3b), for tests only | Nothing |
-| `:shared:ui` | Multiplatform (phase 3d): screens, navigation, design system, resources | The iOS app that shows it (phase 4a) |
-| `:androidApp` | Android: entry point, flavors, notifications, workers, dependency injection | Nothing, it stays the Android app |
+| `:shared:ui` | Multiplatform (phase 3d): screens, navigation, design system, resources; the root screen since phase 4a | Nothing |
+| `:shared:mock` | Multiplatform (phase 4a): the in-process backend of `mock` mode | Nothing |
+| `:shared:app` | Multiplatform (phase 4a): the dependency graph, the background subscriptions, the iOS entry point and framework | Nothing |
+| `:androidApp` | Android: entry point, flavors, splash screen, notifications, workers | Nothing, it stays the Android app |
+| `iosApp/` | Xcode project (phase 4a): the shared UI in `mock` mode | Alerts and background work (phase 4b), `remote` mode (phase 4c) |
 
 `presentation` imports nothing from `data`, and `:shared:data` keeps everything `internal` apart from
 what the app assembles, so the compiler holds that boundary. `:shared:presentation` exposes its view
@@ -58,9 +61,10 @@ Gradle modules separate the layers. Inside each, packages separate the features.
 | `:shared:core` | Small common utilities | Android, iOS |
 | `:shared:domain` | Models, repository interfaces, interactors | Android, iOS |
 | `:shared:data` | Repositories, API clients, database, storage | Android, iOS |
+| `:shared:mock` | The in-process backend of `mock` mode: the Ktor engine, activity signals, the snapshot file | Android, iOS |
 | `:shared:presentation` | View models, view state, UI actions and events | Android, iOS |
 | `:shared:ui` | Compose Multiplatform screens and the design system | Android, iOS |
-| `:shared:app` | Assembles dependency injection, builds the iOS framework | Android, iOS |
+| `:shared:app` | Assembles dependency injection and the background subscriptions, builds the iOS framework | Android, iOS |
 | `:shared:testing` | Fakes and fixtures for the tests of every layer; never part of an app | Android, iOS |
 | `:androidApp` | Android entry point, build flavors, Android-only integrations | Android |
 | `iosApp/` | Xcode project, iOS-only integrations, SwiftUI screens | iOS |
@@ -75,19 +79,23 @@ graph TD
     iosApp["iosApp (Xcode)"] --> sharedApp
     sharedApp --> ui[":shared:ui"]
     sharedApp --> data[":shared:data"]
+    sharedApp -- iOS --> mock[":shared:mock"]
+    androidApp -- mock flavor --> mock
+    mock --> data
+    mock --> backend[":backend"]
     ui --> presentation[":shared:presentation"]
     presentation --> domain[":shared:domain"]
     data --> domain
     data --> contract[":contract"]
     domain --> contract
-    backend[":backend"] --> contract
+    backend --> contract
     server[":server"] --> backend
 ```
 
 `:shared:core` is left out of the diagram, because any shared module may use it, and so is
 `:shared:testing`, because only tests do.
 
-A module appears when it has something to hold, so `:shared:app` does not exist yet.
+A module appears when it has something to hold.
 
 How targets work, and why `:contract` and `:backend` need no Android target, is explained in the
 [README](../README.md#multiplatform-modules-and-targets).
@@ -116,7 +124,8 @@ Koin. It is preferred over `expect`/`actual` classes.
 ### Mock and remote
 
 Android keeps the `mock` and `remote` build flavors. iOS gets the same choice as a build setting.
-In both, only a `mock` build contains the backend.
+In both, only a `mock` build contains the backend: it comes from `:shared:mock`, which only the
+`mock` flavor and, until the setting arrives with `remote` mode in phase 4c, the iOS app depend on.
 
 ## Technology decisions
 
@@ -204,8 +213,26 @@ Decided in phase 3d for the UI:
 | Tests | Compose UI tests in `androidHostTest` of `:shared:ui` on Robolectric; host tests of all shared modules include Android resources. Formatting tests run in `commonTest` where they are pure, and on each platform for its own implementation | Robolectric needs the merged manifest to start the activity of a UI test |
 | Explicit API mode | On. Public: `AppTheme`, `AppThemeWrapper.colors` with its color types, `AppNavigation`, `formatMoney` for notifications, and `Res`. Everything else is internal | The apps reach the UI only through its entry points |
 
-Decided when their step is planned: secure storage
-(Android Keystore and iOS Keychain), Swift interop (Swift export or a third-party tool) and
+Decided in phase 4a for the iOS app:
+
+| Area | Decision | Why |
+|---|---|---|
+| Mock backend | `:shared:mock` holds the Ktor engine, the activity signals and their Koin modules, in the packages they had; each platform provides the snapshot file. Android's `mock` flavor and the iOS app depend on it, so the `remote` build contains no backend | iOS runs the same in-process backend, and flavors do not exist in multiplatform libraries |
+| Dependency graph | `:shared:app` assembles `sharedAppModule` (domain, data and presentation of every feature, the application scope, `AppSubscriptions`) and one platform module each (`androidPlatformModule`, `iosPlatformModule`) of storage and platform services. Each platform has its own entry point, `LabelManagerGraph` in `:androidApp` and `IosGraph` in `:shared:app`, which adds what only that app has: app info, API logging, alerts, background work and the backend | The Koin compiler plugin follows `includes` across Gradle modules and checks each platform's whole graph at build time; one common entry point could only take the platform modules as a parameter, which the plugin cannot check |
+| Koin compiler plugin | Qualifiers are not checked, so the qualified application scope is resolved by a test at runtime. Tests that load part of the graph use a plain `Koin().loadModules(…)`: the plugin takes every source that uses Koin's application builders for an entry point and checks it as a whole graph | Found while building the graph; both are limits of the plugin |
+| Background subscriptions | `AppSubscriptions` in `:shared:app` follows the session for favorites and alerts and listens for new events; each platform starts it once after the graph | The same work on every platform, started where the app starts |
+| Root screen | `AppRoot` in `:shared:ui`: the chosen theme, `StartupPlaceholder` while the session is read, the horizontal insets and the navigation. The platform styles what lies outside the window through `onThemeApplied(themeMode, isDark)`: Android its system bars, iOS the window's interface style, which the status bar follows. `AppNavigation`, `AppTheme` and the colors became internal, so the apps reach the UI only through `AppRoot`, and Android's notifications through `formatMoney` and `Res` | A callback is enough where the platform code is at the top; `expect`/`actual` would have needed the activity or view controller in shared code |
+| Compose in `:shared:app` | The Compose plugins are applied to `:shared:app`; the UI itself stays in `:shared:ui` | The module that builds the framework packs the Compose resources of its dependencies into the app, and shows `AppRoot` in a `ComposeUIViewController` |
+| Session on iOS | One generic password item of the Keychain, readable after the first unlock and never restored onto another device. It is a DataStore `Storage` over a `SecureItem`, so `SessionRepositoryImpl` is the same on both platforms; the storage brings its own single-process coordinator | The Keychain is the iOS place for secrets, and it keeps items small rather than encrypted files. DataStore's own coordinator factory is restricted to the AndroidX libraries |
+| Reinstall on iOS | Keychain items survive the app's deletion; the first access after an installation deletes the session, with a marker in `NSUserDefaults`. The check runs on that access, so a Keychain failure is a storage failure, not a failed start. The item is read before it is deleted: before the first unlock the marker may look missing, and the refused read keeps the session | A reinstalled app starts signed out, as on Android |
+| Files on iOS | Application Support: `databases/`, `datastore/`, and `mock-backend/` excluded from backup, as Android's no-backup folder | Files the app makes and the user never sees |
+| Storage failures | `Throwable.isStorageFailure()`, an `expect`/`actual` pair: any `java.io.IOException` on Android; DataStore's, okio's and `kotlinx-io`'s `IOException` on iOS | On iOS these are three unrelated classes, so catching one of them let unreadable preferences crash the app |
+| Alerts and background sync on iOS | No-op implementations until phase 4b; every event is still in the Activity feed, and pending favorite changes go with the next sync the app makes | They need notification permission and `BGTaskScheduler`, which are phase 4b |
+| Kotlin entry points | `startLabelManager()` and `MainViewController()`, without `@Throws`: nothing in them is an expected failure. An uncaught Kotlin exception is written with its stack trace to the system log, and the app still ends | A bug is not hidden, and the Kotlin stack trace is where Xcode and Console show it |
+| Xcode project | `iosApp/` after the official Kotlin Multiplatform template: a SwiftUI app, the static `SharedApp` framework built by `embedAndSignAppleFrameworkForXcode` in a build phase. Swift interop is through the Objective-C headers of the framework | The recommended direct integration; Swift export is still Alpha and is decided in phase 5a |
+| iOS app identity | `mock` mode with the bundle id `com.leliukh.labelmanager.mock`, iOS 17 and later, iPhone only until the layouts for wide screens, the five languages in `CFBundleLocalizations`, and the version with the `-mock` suffix in a key of its own | iOS versions are numbers only; Settings offers a language only for declared localizations |
+
+Decided when their step is planned: Swift interop (Swift export or a third-party tool) and
 navigation in SwiftUI.
 
 ## iOS UI
@@ -230,8 +257,8 @@ phase are separate logical commits, so each can be reviewed on its own.
 | 3b. Domain and data | `:shared:domain`, `:shared:data` and `:androidApp` appear; Ktor, Room 3, DataStore and paging move | The Android app runs on shared data |
 | 3c. Presentation | `:shared:presentation` appears: view models move; platform services get interfaces | No Android types in shared logic |
 | 3d. UI | `:shared:ui` appears: resources, design system, navigation and screens move to Compose Multiplatform | The Android app runs on the shared UI |
-| 4a. iOS app | `:shared:app` and the Xcode project with the shared UI in `mock` mode | The game can be played on iOS |
-| 4b. iOS services | Secure storage, alerts, background work, language | Platform services work |
+| 4a. iOS app | `:shared:app`, `:shared:mock`, iOS storage with the session in the Keychain, and the Xcode project with the shared UI in `mock` mode | The game can be played on iOS |
+| 4b. iOS services | Alerts, background work, language | Platform services work |
 | 4c. iOS parity | `remote` mode, accessibility, parity check | Features match Android |
 | 5a. SwiftUI foundation | Interop, theme, components, navigation, UI switch | Both UIs can be built |
 | 5b. Auth | Welcome, sign in, sign up | Screens are SwiftUI |
@@ -254,7 +281,10 @@ phase are separate logical commits, so each can be reviewed on its own.
 |---|---|
 | Background checks | The system decides when they run; an interval of 15 minutes cannot be promised |
 | Notification channels | They do not exist |
-| App language | Chosen in the iOS Settings app; Profile opens the app's page there, which offers a language only when the app has more than one localization (phase 4a) |
+| App language | Chosen in the iOS Settings app; Profile opens the app's page there, which offers a language only when the app has more than one localization (declared since phase 4a) |
+| Session after a reinstall | Forgotten on purpose: Keychain items outlive the app, so the first start after an installation deletes it |
+| Alerts and background sync | None until phase 4b |
+| Devices | iPhone only until the layouts for wide screens; Android runs on tablets with the phone layouts |
 | Swift interop | Swift export is still in Alpha; decided in phase 5a |
 
 Passwords keep their stored format on every platform.

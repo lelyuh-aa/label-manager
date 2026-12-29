@@ -72,7 +72,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * for the notification permission on Android
  */
 @Composable
-public fun AppNavigation(
+internal fun AppNavigation(
     isSignedIn: Boolean,
     artistToOpen: String?,
     onArtistOpened: () -> Unit,

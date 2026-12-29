@@ -12,9 +12,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * [SessionRepository] backed by an encrypted DataStore file.
+ * [SessionRepository] backed by the platform's secure DataStore.
  *
- * @param dataStore the session file, encrypted with Tink AES-256-GCM
+ * @param dataStore the session file: encrypted with Tink AES-256-GCM on Android, an item of the
+ *   Keychain on iOS
  */
 internal class SessionRepositoryImpl(
     private val dataStore: DataStore<SessionFileNO>,
