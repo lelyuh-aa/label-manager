@@ -2,7 +2,7 @@ package com.leliukh.labelmanager.core.formatting.presentation
 
 import platform.Foundation.NSLocale
 import platform.Foundation.NSRelativeDateTimeFormatter
-import platform.Foundation.NSRelativeDateTimeFormatterUnitsStyleAbbreviated
+import platform.Foundation.NSRelativeDateTimeFormatterUnitsStyleShort
 import platform.Foundation.currentLocale
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -22,7 +22,7 @@ internal fun timeAgo(instant: Instant, now: Instant, locale: NSLocale): String {
     val wholeMinutes = (now - instant).inWholeMinutes.minutes
     val formatter = NSRelativeDateTimeFormatter().apply {
         this.locale = locale
-        unitsStyle = NSRelativeDateTimeFormatterUnitsStyleAbbreviated
+        unitsStyle = NSRelativeDateTimeFormatterUnitsStyleShort
     }
     return formatter.localizedStringForDate(
         (now - wholeMinutes).toNSDate(),

@@ -61,5 +61,6 @@ class IosFormattingTest {
         val now = Instant.parse("2026-12-28T18:00:00Z")
 
         assertEquals("25 min. ago", timeAgo(now - 25.minutes - 30.seconds, now, english))
+        assertEquals("25 мин. назад", timeAgo(now - 25.minutes - 30.seconds, now, russian))
     }
 }
