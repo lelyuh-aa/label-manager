@@ -21,12 +21,22 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
 - A feature touches every layer it needs: DTOs and routes in `:contract`, services and endpoints
   in `:backend`, storage in `:server` (Exposed/SQLite) and the in-memory snapshot, the OpenAPI spec
   and `docs/`, and a slice with tests per layer: `domain` in `:shared:domain`, `data` in `:shared:data`,
-  view models and their state in `:shared:presentation`, screens in `:androidApp`.
-- UI: follow the design system in `core/design_system`; every new state gets a `@Preview`, and
-  screenshot references are re-recorded with `./gradlew :androidApp:recordRoborazziMockDebug`.
+  view models and their state in `:shared:presentation`, screens and navigation in `:shared:ui`,
+  Android integrations (activity, notifications, workers) in `:androidApp`.
+- UI: follow the design system in `core/design_system` of `:shared:ui`; every new state gets a
+  `@Preview`, and screenshot references are re-recorded with
+  `./gradlew :androidApp:recordRoborazziMockDebug`.
+- A new route is added to `navigationSavedState`; every platform saves the back stack through it, and
+  `NavigationSavedStateTest` fails for a route missing there.
+- Platform code: a simple function is an `expect`/`actual` pair; a class with dependencies and
+  behaviour is an interface with one implementation per platform, bound by Koin. `commonMain` uses no
+  Android or Java API: the Android build accepts them there, only the iOS build rejects them.
 - Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of
   the method or class.
 - Test names in backticks: only letters, digits, spaces, hyphens and apostrophes. Kotlin/Native rejects
   commas and most other punctuation, so such a name breaks the iOS tests while Android stays green.
-- Strings are localised in English, Russian, German, Spanish and French.
+- Strings are localised in English, Russian, German, Spanish and French, as Compose resources in
+  `shared/ui/src/commonMain/composeResources`. Placeholders are positional (`%1$s`, `%1$d`) and an
+  apostrophe is written plainly, without `\'`: Compose resources handle neither a plain `%d` nor
+  `\'`.
 - Checks before a PR: `./gradlew testAll :androidApp:verifyRoborazziMockDebug --continue`.

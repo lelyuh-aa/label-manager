@@ -10,6 +10,7 @@ import com.leliukh.labelmanager.core.session.di.sessionDataModule
 import com.leliukh.labelmanager.core.session.di.sessionStorageModule
 import com.leliukh.labelmanager.core.settings.di.settingsStorageModule
 import com.leliukh.labelmanager.core.text.di.textPlatformModule
+import com.leliukh.labelmanager.core.language.di.languagePlatformModule
 import com.leliukh.labelmanager.features.activity.di.activityDataModule
 import com.leliukh.labelmanager.features.activity.di.activityDomainModule
 import com.leliukh.labelmanager.features.activity.di.activityModule
@@ -73,6 +74,7 @@ fun startLabelManagerGraph(application: Application) {
             sessionStorageModule,
             settingsStorageModule,
             textPlatformModule,
+            languagePlatformModule,
             engineModule,
             apiLoggingModule,
             networkDataModule,

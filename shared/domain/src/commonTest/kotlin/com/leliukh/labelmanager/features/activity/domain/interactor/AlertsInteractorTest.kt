@@ -42,7 +42,7 @@ class AlertsInteractorTest {
         alertRepository = alerts,
         signals = { signals },
         notifier = object : AlertNotifier {
-            override fun notify(event: ActivityEvent) {
+            override suspend fun notify(event: ActivityEvent) {
                 announced += event.id
             }
         },

@@ -20,11 +20,11 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
   - [x] iOS job in CI
 - [x] **1. Contract** is multiplatform
 - [x] **2. Backend** is multiplatform
-- [ ] **3. Android app** on shared code
+- [x] **3. Android app** on shared code
   - [x] 3a. Koin instead of Hilt
   - [x] 3b. Shared domain and data
   - [x] 3c. Shared presentation
-  - [ ] 3d. Shared Compose Multiplatform UI
+  - [x] 3d. Shared Compose Multiplatform UI
 - [ ] **4. iOS app** with the shared UI
   - [ ] 4a. App in mock mode
   - [ ] 4b. iOS platform services
@@ -98,11 +98,12 @@ The images are Compose previews rendered by the screenshot tests.
 | `:contract` | The API contract, Kotlin Multiplatform (JVM, iOS): DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
 | `:backend` | The game itself, Kotlin Multiplatform (JVM, iOS): rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
-| `:androidApp` | The Android app: Compose screens, navigation, build flavors, notifications and workers. |
+| `:androidApp` | The Android app: entry point, build flavors, notifications, workers and dependency injection. |
 | `:shared:core` | Small common code for every shared module, Kotlin Multiplatform (Android, iOS), e.g. `AppInfo`, which the app implements. |
 | `:shared:domain` | Models, repository interfaces and interactors, Kotlin Multiplatform (Android, iOS). |
 | `:shared:data` | Repositories, API clients, Room and storage, Kotlin Multiplatform (Android, iOS). |
 | `:shared:presentation` | View models with their state, actions and events, VOs and mappers, Kotlin Multiplatform (Android, iOS). The state is typed; each UI turns it into text. |
+| `:shared:ui` | The screens, navigation and design system on Compose Multiplatform, with the strings, fonts and images as Compose resources, Kotlin Multiplatform (Android, iOS). |
 | `:shared:testing` | Fakes and fixtures for tests of every layer, Kotlin Multiplatform (Android, iOS). Never part of an app. |
 
 The build setup the modules share is in [build-logic](build-logic/README.md).
@@ -156,14 +157,14 @@ Java APIs used there have to be chosen with that in mind.
 
 ### The app
 
-- **Stack**: Kotlin, Jetpack Compose, Navigation 3, Koin, Ktor client (HTTP and WebSocket) with
+- **Stack**: Kotlin, Compose Multiplatform with Material 3, Navigation 3, Koin, Ktor client (HTTP and WebSocket) with
   kotlinx.serialization, Room 3 on the bundled SQLite, Paging 3, DataStore with Tink encryption,
   WorkManager; min SDK 26.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
   with Koin modules in `di/`. The layers live in their own modules: `domain` in `:shared:domain`,
-  `data` in `:shared:data`, `presentation` in `:shared:presentation`, and the Compose screens of
-  `presentation` in `:androidApp`.
+  `data` in `:shared:data`, `presentation` in `:shared:presentation`, and the Compose screens and
+  navigation of `presentation` in `:shared:ui`.
 - **Dependency injection**: Koin with its compiler plugin, which checks the whole graph at build
   time, across modules too. It also checks the types of the parameters screens pass to their view
   models, but not that a screen passes them at all.
@@ -174,7 +175,10 @@ Java APIs used there have to be chosen with that in mind.
   clears it. View models expose one `StateFlow` of view state, take user actions through a single
   `handleUiAction`, and send one-off events (navigation, results) through a channel.
 - **Design system**: tokens (colors, type, spacing, shapes) and components in
-  `core/design_system`, with previews for every state.
+  `core/design_system` of `:shared:ui`, with previews for every state.
+- **Resources**: strings in five languages, the Geist fonts and images are Compose resources in
+  `shared/ui/src/commonMain/composeResources`. Only what Android alone shows (the app name,
+  notification channels and texts) stays in Android resources.
 
 ## Build flavors
 

@@ -135,7 +135,7 @@ public class AlertsInteractor(
                     else -> false
                 }
             }
-            .forEach(notifier::notify)
+            .forEach { notifier.notify(it) }
     }
 
     private fun List<ActivityEvent>.checkpointAfter(previous: AlertCheckpoint?): AlertCheckpoint {
