@@ -3,9 +3,9 @@
 A record label management game: start a label with 16 signed artists and a budget, manage the
 roster, and buy and sell artist contracts on a live market where rival labels trade too.
 
-The repository holds a native Android app and the REST API it talks to. The API is written once
-in Kotlin and runs both as a real HTTP server and inside the app, so the app works out of the box
-without any server, and switching it to the real server changes only the transport.
+The repository holds an Android app, an iOS app and the REST API they talk to. The API is written
+once in Kotlin and runs both as a real HTTP server and inside the app, so the apps work out of the
+box without any server, and switching to the real server changes only the transport.
 
 ## Migration to Kotlin Multiplatform
 
@@ -26,7 +26,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
   - [x] 3c. Shared presentation
   - [x] 3d. Shared Compose Multiplatform UI
 - [ ] **4. iOS app** with the shared UI
-  - [ ] 4a. App in mock mode
+  - [x] 4a. App in mock mode
   - [ ] 4b. iOS platform services
   - [ ] 4c. Remote mode and parity
 - [ ] **5. SwiftUI design** on iOS
@@ -62,7 +62,8 @@ The images are Compose previews rendered by the screenshot tests.
 ## Features
 
 - **Accounts**: sign up and sign in with email and password; one label per account. Tokens are kept
-  in an encrypted DataStore; the access token is refreshed transparently.
+  in an encrypted DataStore on Android and in the Keychain on iOS; the access token is refreshed
+  transparently.
 - **Your label**: 16 artists, four in each genre (pop, rock, hip-hop, electronic), aged 18–45, and
   a $3M budget. An artist's value starts at $400K plus $40K per chart hit, with a bonus for artists
   up to 25. Rename the label, change its country, rename artists and change their nationality.
@@ -91,6 +92,9 @@ The images are Compose previews rendered by the screenshot tests.
 - **Profile**: light, dark or system theme, favorite and sale alerts, app language, sign out.
 - English, Russian, German, Spanish and French; light and dark themes; TalkBack labels.
 
+The iOS app shows the same screens and has every feature so far but the alerts, which come with its
+notifications and background work.
+
 ## Project structure
 
 | Module | What it is |
@@ -98,12 +102,15 @@ The images are Compose previews rendered by the screenshot tests.
 | `:contract` | The API contract, Kotlin Multiplatform (JVM, iOS): DTOs, routes, error codes, JSON configuration and limits, shared by the app and the backend. |
 | `:backend` | The game itself, Kotlin Multiplatform (JVM, iOS): rules, auth, market, the rival-label simulation and `LabelBackend.handle(request)`. |
 | `:server` | A Ktor (Netty) server around `:backend` with SQLite storage and Swagger UI at `/docs`. |
-| `:androidApp` | The Android app: entry point, build flavors, notifications, workers and dependency injection. |
+| `:androidApp` | The Android app: entry point, build flavors, splash screen, notifications and workers. |
+| `iosApp/` | The Xcode project of the iOS app: a SwiftUI entry point around the shared UI, its icon, launch screen and settings. |
 | `:shared:core` | Small common code for every shared module, Kotlin Multiplatform (Android, iOS), e.g. `AppInfo`, which the app implements. |
 | `:shared:domain` | Models, repository interfaces and interactors, Kotlin Multiplatform (Android, iOS). |
 | `:shared:data` | Repositories, API clients, Room and storage, Kotlin Multiplatform (Android, iOS). |
 | `:shared:presentation` | View models with their state, actions and events, VOs and mappers, Kotlin Multiplatform (Android, iOS). The state is typed; each UI turns it into text. |
 | `:shared:ui` | The screens, navigation and design system on Compose Multiplatform, with the strings, fonts and images as Compose resources, Kotlin Multiplatform (Android, iOS). |
+| `:shared:mock` | The backend inside the app in mock mode: a Ktor engine that hands requests to `:backend`, its activity signals and its data file, Kotlin Multiplatform (Android, iOS). |
+| `:shared:app` | Assembles the apps, Kotlin Multiplatform (Android, iOS): the dependency graph, the background work every platform runs, and the iOS entry point and `SharedApp` framework. |
 | `:shared:testing` | Fakes and fixtures for tests of every layer, Kotlin Multiplatform (Android, iOS). Never part of an app. |
 
 The build setup the modules share is in [build-logic](build-logic/README.md).
@@ -158,8 +165,8 @@ Java APIs used there have to be chosen with that in mind.
 ### The app
 
 - **Stack**: Kotlin, Compose Multiplatform with Material 3, Navigation 3, Koin, Ktor client (HTTP and WebSocket) with
-  kotlinx.serialization, Room 3 on the bundled SQLite, Paging 3, DataStore with Tink encryption,
-  WorkManager; min SDK 26.
+  kotlinx.serialization, Room 3 on the bundled SQLite, Paging 3, DataStore (with Tink encryption on
+  Android and the Keychain on iOS), WorkManager; min SDK 26, iOS 17.
 - **Packages**: `core/` for shared infrastructure (network, session, settings, design system),
   `features/<name>/` for features; each split into `data`, `domain` and `presentation` layers,
   with Koin modules in `di/`. The layers live in their own modules: `domain` in `:shared:domain`,
@@ -168,8 +175,9 @@ Java APIs used there have to be chosen with that in mind.
 - **Dependency injection**: Koin with its compiler plugin, which checks the whole graph at build
   time, across modules too. It also checks the types of the parameters screens pass to their view
   models, but not that a screen passes them at all.
-  `LabelManagerGraph` lists the modules; `mock` and `remote` each bring their own network and
-  live-activity modules.
+  `:shared:app` assembles what every platform shares, `sharedAppModule`, and the storage of each
+  platform. Each app starts the graph itself with what only it has: `LabelManagerGraph` on Android,
+  where `mock` and `remote` each bring their own `backendModule`, and `IosGraph` on iOS.
 - **Layers**: repositories talk to one source each (API, Room, preferences); interactors in the
   domain layer combine them, e.g. a purchase refreshes the cached roster, and signing in or out
   clears it. View models expose one `StateFlow` of view state, take user actions through a single
@@ -186,6 +194,8 @@ Java APIs used there have to be chosen with that in mind.
 |---|---|
 | `mock` (default) | The backend runs inside the app behind a Ktor `MockEngine`, with simulated latency and its data saved to a file. No server and no internet permission needed. |
 | `remote` | A real server over HTTP, `http://10.0.2.2:8080/` (the host machine from the emulator) by default. |
+
+The iOS app is built in mock mode only so far; the choice of a server comes with phase 4c.
 
 ## Running
 
@@ -206,6 +216,15 @@ To use the real server, start it and install the `remote` flavor:
 Another server address: `./gradlew :androidApp:installRemoteDebug -PlabelManager.remoteBaseUrl=https://example.com/`.
 The server reads `PORT`, `LABEL_DB_PATH`, `LABEL_JWT_SECRET` and `LABEL_SIMULATION` from the
 environment.
+
+### iOS
+
+On a Mac with Xcode 27 and a JDK: open `iosApp/iosApp.xcodeproj`, choose an iPhone simulator and run
+the `iosApp` scheme. Its first build phase runs Gradle, which builds the `SharedApp` framework from
+`:shared:app`, so the first build takes a while. To run on an iPhone, put your team id into
+`TEAM_ID` in `iosApp/Configuration/Config.xcconfig`; the bundle id, name and version are there too.
+
+The framework alone, without Xcode: `./gradlew :shared:app:linkDebugFrameworkIosSimulatorArm64`.
 
 ## Release build
 
@@ -243,8 +262,8 @@ Screenshot tests are separate, see below.
   `./gradlew :androidApp:recordRoborazziMockDebug`, check with `./gradlew :androidApp:verifyRoborazziMockDebug`.
 
 GitHub Actions runs three jobs on every pull request and push to `main`: unit tests on the JVM and
-Android, unit tests in the iOS simulator, and screenshot tests that keep the images of any
-differences as an artifact.
+Android, unit tests in the iOS simulator with a build of the iOS app, and screenshot tests that keep
+the images of any differences as an artifact.
 
 ## What could come next
 

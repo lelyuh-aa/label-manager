@@ -40,34 +40,34 @@ import androidx.compose.ui.graphics.Color
  * @property genres colors of the four playing genres
  */
 @Immutable
-public data class AppColors(
-    public val isDark: Boolean,
-    public val background: Color,
-    public val surface: Color,
-    public val fill: Color,
-    public val fillSelected: Color,
-    public val separator: Color,
-    public val textPrimary: Color,
-    public val textSecondary: Color,
-    public val textTertiary: Color,
-    public val accent: Color,
-    public val onAccent: Color,
-    public val accentSoft: Color,
-    public val accentText: Color,
-    public val positive: Color,
-    public val positiveSoft: Color,
-    public val negative: Color,
-    public val negativeSoft: Color,
-    public val warning: Color,
-    public val warningSoft: Color,
-    public val info: Color,
-    public val infoSoft: Color,
-    public val navigationBarSolid: Color,
-    public val navigationBarBorder: Color,
-    public val navigationInactive: Color,
-    public val shadow: Color,
-    public val scrim: Color,
-    public val genres: GenreColors,
+internal data class AppColors(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val fill: Color,
+    val fillSelected: Color,
+    val separator: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textTertiary: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val accentSoft: Color,
+    val accentText: Color,
+    val positive: Color,
+    val positiveSoft: Color,
+    val negative: Color,
+    val negativeSoft: Color,
+    val warning: Color,
+    val warningSoft: Color,
+    val info: Color,
+    val infoSoft: Color,
+    val navigationBarSolid: Color,
+    val navigationBarBorder: Color,
+    val navigationInactive: Color,
+    val shadow: Color,
+    val scrim: Color,
+    val genres: GenreColors,
 )
 
 /**
@@ -79,11 +79,11 @@ public data class AppColors(
  * @property electronic electronic colors
  */
 @Immutable
-public data class GenreColors(
-    public val pop: ColorPair,
-    public val rock: ColorPair,
-    public val hipHop: ColorPair,
-    public val electronic: ColorPair,
+internal data class GenreColors(
+    val pop: ColorPair,
+    val rock: ColorPair,
+    val hipHop: ColorPair,
+    val electronic: ColorPair,
 )
 
 /**
@@ -93,9 +93,9 @@ public data class GenreColors(
  * @property container background color
  */
 @Immutable
-public data class ColorPair(
-    public val content: Color,
-    public val container: Color,
+internal data class ColorPair(
+    val content: Color,
+    val container: Color,
 )
 
 internal val LightAppColors = AppColors(

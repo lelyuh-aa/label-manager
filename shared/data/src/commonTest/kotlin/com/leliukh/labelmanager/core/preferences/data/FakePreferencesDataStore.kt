@@ -1,15 +1,16 @@
 package com.leliukh.labelmanager.core.preferences.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.io.IOException
 
 /**
- * Preferences in memory.
+ * Preferences in memory. A failing read or write throws DataStore's own `IOException`, as a real
+ * store does, which on iOS is a class of its own.
  *
  * @param initial what the file holds at first
  */
@@ -26,12 +27,12 @@ class FakePreferencesDataStore(
     var isWriteFailing = false
 
     override val data: Flow<Preferences> = state.map { preferences ->
-        if (isReadFailing) throw IOException("read failed")
+        if (isReadFailing) throw IOException("read failed", null)
         preferences
     }
 
     override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-        if (isWriteFailing) throw IOException("write failed")
+        if (isWriteFailing) throw IOException("write failed", null)
         return transform(state.value).also { state.value = it }
     }
 }

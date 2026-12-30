@@ -1,0 +1,57 @@
+package com.leliukh.labelmanager.core.app
+
+import com.leliukh.labelmanager.features.activity.domain.models.AlertCheckpoint
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppSubscriptionsTest {
+
+    private val fixture = InteractorsFixture()
+
+    @Test
+    fun `nothing runs before start`() = runTest {
+        subscriptions()
+
+        runCurrent()
+
+        assertTrue(fixture.favorites.calls.isEmpty())
+        assertEquals(0, fixture.signalListeners)
+    }
+
+    @Test
+    fun `favorites follow the session`() = runTest {
+        subscriptions().start()
+
+        runCurrent()
+
+        assertEquals(listOf("clear"), fixture.favorites.calls)
+    }
+
+    @Test
+    fun `alerts follow the session`() = runTest {
+        fixture.alerts.checkpoints["label-1"] = AlertCheckpoint(AlertCheckpoint.NOTHING_SEEN, recentIds = emptySet())
+
+        subscriptions().start()
+        runCurrent()
+
+        assertTrue(fixture.alerts.checkpoints.isEmpty())
+    }
+
+    @Test
+    fun `new events are listened to`() = runTest {
+        subscriptions().start()
+
+        runCurrent()
+
+        assertEquals(1, fixture.signalListeners)
+    }
+
+    private fun TestScope.subscriptions(): AppSubscriptions =
+        AppSubscriptions(fixture.favoritesInteractor, fixture.alertsInteractor, backgroundScope)
+}

@@ -41,6 +41,9 @@ kotlin {
             implementation(libs.androidx.datastore.tink)
             implementation(libs.tink.android)
         }
+        iosMain.dependencies {
+            implementation(project(":shared:core"))
+        }
         commonTest.dependencies {
             implementation(project(":shared:testing"))
             implementation(libs.androidx.paging.testing)
