@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup up to Android 11; data_extraction_rules.xml says the same for Android 12 and later. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/session.json" />
+    <exclude domain="sharedpref" path="session_keyset_prefs.xml" />
+</full-backup-content>
