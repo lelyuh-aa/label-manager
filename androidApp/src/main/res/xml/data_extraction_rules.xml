@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The session stays on the device: its key is encrypted by a master key in the Android Keystore,
+     which is never backed up. The names come from SessionStorageModule in :shared:data. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/session.json" />
+        <exclude domain="sharedpref" path="session_keyset_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/session.json" />
+        <exclude domain="sharedpref" path="session_keyset_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>
