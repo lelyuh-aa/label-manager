@@ -1,6 +1,8 @@
 package com.leliukh.labelmanager.core.app
 
+import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.features.activity.domain.models.AlertCheckpoint
+import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -50,6 +52,22 @@ class AppSubscriptionsTest {
         runCurrent()
 
         assertEquals(1, fixture.signalListeners)
+    }
+
+    @Test
+    fun `announcements and the number on the icon follow what is read`() = runTest {
+        fixture.sessions.save(testSession())
+        fixture.activity.events = listOf(testEvent("e1"), testEvent("e2"))
+        fixture.notifier.shown += listOf("e1", "e2")
+        subscriptions().start()
+        runCurrent()
+        assertEquals(2, fixture.notifier.unreadCount)
+
+        fixture.activityInteractor.markRead("e1")
+        runCurrent()
+
+        assertEquals(setOf("e2"), fixture.notifier.shown)
+        assertEquals(1, fixture.notifier.unreadCount)
     }
 
     private fun TestScope.subscriptions(): AppSubscriptions =

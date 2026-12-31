@@ -285,6 +285,8 @@
     <string name="activity_favorite_listed_subtitle">Выставил лейбл %1$s\nЦена %2$s</string>
     <string name="activity_favorite_sold_subtitle">У артиста из избранного новый лейбл</string>
     <string name="activity_favorite_unlisted_subtitle">Снял с рынка лейбл %1$s</string>
+    <string name="notification_favorite_listed_text">Выставил лейбл %1$s · Цена %2$s</string>
+    <string name="notification_sale_text">%1$s поступило в ваш бюджет</string>
     <string name="activity_empty_title">Пока ничего не произошло</string>
     <string name="activity_empty_message">Здесь появятся сделки и объявления вашего лейбла и новости об артистах из избранного. Выставьте артиста на рынок или купите кого-нибудь, чтобы начать.</string>
     <string name="activity_error_title">Не удалось загрузить события</string>

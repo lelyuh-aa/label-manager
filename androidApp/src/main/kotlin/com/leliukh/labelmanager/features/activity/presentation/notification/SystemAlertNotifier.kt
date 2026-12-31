@@ -12,21 +12,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.leliukh.labelmanager.R
-import com.leliukh.labelmanager.core.formatting.presentation.formatMoney
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
-import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.activity.presentation.models.OpenedAlert
 import com.leliukh.labelmanager.features.entry.presentation.view.activity.MainActivity
-import com.leliukh.labelmanager.shared.ui.resources.Res
-import com.leliukh.labelmanager.shared.ui.resources.activity_favorite_repriced_subtitle
-import com.leliukh.labelmanager.shared.ui.resources.activity_favorite_sold_subtitle
-import com.leliukh.labelmanager.shared.ui.resources.activity_favorite_unlisted_subtitle
-import com.leliukh.labelmanager.shared.ui.resources.activity_listed_title
-import com.leliukh.labelmanager.shared.ui.resources.activity_repriced_title
-import com.leliukh.labelmanager.shared.ui.resources.activity_sold_title
-import com.leliukh.labelmanager.shared.ui.resources.activity_unlisted_title
-import org.jetbrains.compose.resources.getString
 
 /** Request code of every intent here; the intents differ by their data. */
 private const val REQUEST_CODE = 0
@@ -35,7 +24,8 @@ private const val REQUEST_CODE = 0
 private const val NOTIFICATION_ID = 0
 
 /**
- * Posts alerts as system notifications, one per event, in two channels the user can set apart.
+ * Posts alerts as system notifications, one per event, in two channels the user can set apart. Their
+ * texts are shared with iOS, see [alertText].
  *
  * Favorites come first: their channel is of high importance, so they pop up on screen, and tapping
  * one opens the artist. Sales of the user's artists arrive at the default importance and open the
@@ -63,7 +53,7 @@ class SystemAlertNotifier(
         ) {
             return
         }
-        val content = content(event) ?: return
+        val content = alertText(event) ?: return
         val channel = if (event.type.isAboutFavorite) AlertChannel.Favorites else AlertChannel.Sales
         val notification = NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
@@ -81,66 +71,25 @@ class SystemAlertNotifier(
         notificationManager.notify(event.id, NOTIFICATION_ID, notification)
     }
 
+    override fun dismiss(eventId: String) {
+        notificationManager.cancel(eventId, NOTIFICATION_ID)
+    }
+
+    override fun dismissAll() {
+        notificationManager.cancelAll()
+    }
+
+    /**
+     * Does nothing: on Android an app cannot set a number on its icon. The launcher shows a dot or a number
+     * for the notifications it sees, so it follows [dismiss] and [dismissAll].
+     */
+    override suspend fun showUnreadCount(count: Int) = Unit
+
     private fun channel(channel: AlertChannel): NotificationChannelCompat =
         NotificationChannelCompat.Builder(channel.id, channel.importance)
             .setName(context.getString(channel.nameRes))
             .setDescription(context.getString(channel.descriptionRes))
             .build()
-
-    /** @return the texts, worded like the event's row in the feed; null when it is not announced */
-    private suspend fun content(event: ActivityEvent): AlertContent? {
-        val labelName = event.counterparty?.name.orEmpty()
-        val price = formatMoney(event.amount ?: 0)
-        return when (event.type) {
-            ActivityType.ArtistSold -> AlertContent(
-                title = context.getString(
-                    R.string.notification_sale_title,
-                    labelName,
-                    event.artistName,
-                ),
-                text = context.getString(R.string.notification_sale_text, price),
-            )
-
-            ActivityType.FavoriteListed -> AlertContent(
-                title = getString(Res.string.activity_listed_title, event.artistName),
-                text = context.getString(
-                    R.string.notification_favorite_listed_text,
-                    labelName,
-                    price,
-                ),
-            )
-
-            ActivityType.FavoriteSold -> AlertContent(
-                title = getString(
-                    Res.string.activity_sold_title,
-                    labelName,
-                    event.artistName,
-                ),
-                text = getString(Res.string.activity_favorite_sold_subtitle),
-            )
-
-            ActivityType.FavoriteUnlisted -> AlertContent(
-                title = getString(Res.string.activity_unlisted_title, event.artistName),
-                text = getString(Res.string.activity_favorite_unlisted_subtitle, labelName),
-            )
-
-            ActivityType.FavoriteRepriced -> AlertContent(
-                title = getString(Res.string.activity_repriced_title, event.artistName),
-                text = getString(
-                    Res.string.activity_favorite_repriced_subtitle,
-                    labelName,
-                    formatMoney(event.previousAmount ?: 0),
-                    price,
-                ),
-            )
-
-            ActivityType.ArtistBought,
-            ActivityType.ArtistListed,
-            ActivityType.ArtistUnlisted,
-            ActivityType.ArtistRepriced,
-            -> null
-        }
-    }
 
     private fun contentIntent(event: ActivityEvent): PendingIntent {
         val intent = if (event.type.isAboutFavorite) {
@@ -155,12 +104,6 @@ class SystemAlertNotifier(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
-
-    /**
-     * @property title first line
-     * @property text second line
-     */
-    private data class AlertContent(val title: String, val text: String)
 
     /**
      * @property id id of the channel, never to be changed: the user's settings hang on it

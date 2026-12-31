@@ -3,6 +3,7 @@ package com.leliukh.labelmanager.features.entry.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.leliukh.labelmanager.core.session.domain.repository.SessionRepository
+import com.leliukh.labelmanager.core.settings.domain.models.AppSettings
 import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
 import com.leliukh.labelmanager.core.settings.domain.repository.SettingsRepository
 import com.leliukh.labelmanager.features.activity.domain.interactor.ActivityInteractor
@@ -13,7 +14,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -24,7 +27,9 @@ import kotlinx.coroutines.launch
  * The splash screen stays up while [EntryViewState.isLoading], so the user never sees the
  * Welcome screen flash before a stored session is read. If the session cannot be read at all,
  * the user starts signed out instead of the app crashing: signing in again is the recovery.
- * The chosen palette is read here too, so the first frame already has the right theme.
+ * The chosen palette is read here too, so the first frame already has the right theme. It is read
+ * only once the session is known: iOS can start the app before the first unlock of the device, when
+ * the session is waited for and the settings would read as the defaults.
  *
  * A tapped notification about a favorite also arrives here: the artist waits in
  * [EntryViewState.artistToOpen] until the navigation has opened it.
@@ -43,11 +48,16 @@ public class EntryViewModel(
         .map { session -> session != null }
         .catch { emit(false) }
 
+    private val settings: Flow<AppSettings> = flow {
+        isSignedIn.first()
+        emitAll(settingsRepository.settings)
+    }
+
     private val artistToOpen = MutableStateFlow<String?>(null)
 
     public val viewState: StateFlow<EntryViewState> = combine(
         isSignedIn,
-        settingsRepository.settings,
+        settings,
         artistToOpen,
     ) { isSignedIn, settings, artistToOpen ->
         EntryViewState(

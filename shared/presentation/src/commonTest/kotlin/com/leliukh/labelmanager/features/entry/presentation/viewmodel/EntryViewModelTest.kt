@@ -2,7 +2,10 @@ package com.leliukh.labelmanager.features.entry.presentation.viewmodel
 
 import com.leliukh.labelmanager.core.session.domain.models.AuthSession
 import com.leliukh.labelmanager.core.session.domain.repository.SessionRepository
+import com.leliukh.labelmanager.core.settings.domain.models.AppSettings
+import com.leliukh.labelmanager.core.settings.domain.models.ThemeMode
 import com.leliukh.labelmanager.core.settings.domain.repository.FakeSettingsRepository
+import com.leliukh.labelmanager.core.settings.domain.repository.SettingsRepository
 import com.leliukh.labelmanager.features.activity.domain.interactor.ActivityInteractor
 import com.leliukh.labelmanager.features.activity.domain.repository.FakeActivityRepository
 import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
@@ -72,6 +75,21 @@ class EntryViewModelTest {
     }
 
     @Test
+    fun `the chosen theme is read only once the session is known`() = runTest {
+        val sessions = MutableSharedFlow<AuthSession?>()
+        var storedTheme = ThemeMode.System
+        val settings = object : SettingsRepository by FakeSettingsRepository() {
+            override val settings = flow { emit(AppSettings(themeMode = storedTheme)) }
+        }
+        val viewModel = entryViewModel(sessions, settings)
+
+        storedTheme = ThemeMode.Dark
+        sessions.emit(session)
+
+        assertEquals(signedIn.copy(themeMode = ThemeMode.Dark), viewModel.viewState.value)
+    }
+
+    @Test
     fun `a tapped notification opens its artist once and is marked read`() = runTest {
         activity.events = listOf(testEvent("e1"), testEvent("e2"))
         val viewModel = entryViewModel(flowOf(session))
@@ -97,9 +115,12 @@ class EntryViewModelTest {
         assertFalse(activity.events.single().isRead)
     }
 
-    private fun entryViewModel(sessions: Flow<AuthSession?>) = EntryViewModel(
+    private fun entryViewModel(
+        sessions: Flow<AuthSession?>,
+        settings: SettingsRepository = FakeSettingsRepository(),
+    ) = EntryViewModel(
         sessionRepository = FakeSessionRepository(sessions),
-        settingsRepository = FakeSettingsRepository(),
+        settingsRepository = settings,
         activityInteractor = activityInteractor,
     )
 

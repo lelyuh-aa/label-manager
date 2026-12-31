@@ -4,9 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import com.leliukh.labelmanager.core.session.data.models.SessionFileNO
+import com.leliukh.labelmanager.core.session.data.storage.FileInstallationMarker
 import com.leliukh.labelmanager.core.session.data.storage.InstallScopedItem
 import com.leliukh.labelmanager.core.session.data.storage.KeychainItem
 import com.leliukh.labelmanager.core.session.data.storage.SecureSessionStorage
+import com.leliukh.labelmanager.shared.core.applicationSupportFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -14,11 +16,11 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
-import platform.Foundation.NSUserDefaults
 
 private const val KEYCHAIN_SERVICE = "com.leliukh.labelmanager.session"
 private const val KEYCHAIN_ACCOUNT = "session"
-private const val INSTALL_MARKER = "session.keychainOfThisInstallation"
+private const val MARKER_FOLDER = "session"
+private const val MARKER_FILE = "keychain-of-this-installation"
 
 /**
  * Where iOS keeps the session: one item of the Keychain, which encrypts it and keeps it on the
@@ -36,8 +38,7 @@ private fun buildSessionDataStore(): DataStore<SessionFileNO> = DataStoreFactory
     storage = SecureSessionStorage(
         InstallScopedItem(
             item = KeychainItem(service = KEYCHAIN_SERVICE, account = KEYCHAIN_ACCOUNT),
-            defaults = NSUserDefaults.standardUserDefaults,
-            markerKey = INSTALL_MARKER,
+            marker = FileInstallationMarker { "${applicationSupportFolder(MARKER_FOLDER)}/$MARKER_FILE" },
         ),
     ),
     corruptionHandler = ReplaceFileCorruptionHandler { SessionFileNO() },

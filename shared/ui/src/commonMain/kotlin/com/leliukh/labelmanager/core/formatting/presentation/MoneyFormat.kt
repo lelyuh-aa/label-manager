@@ -19,7 +19,7 @@ private const val TEN = 10L
  *
  * @param amount amount in whole dollars
  */
-public fun formatMoney(amount: Long): String {
+internal fun formatMoney(amount: Long): String {
     val digits = abs(amount).toString().reversed().chunked(GROUP_SIZE).joinToString(",").reversed()
     return if (amount < 0) "-$$digits" else "$$digits"
 }

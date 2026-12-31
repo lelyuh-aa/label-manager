@@ -6,7 +6,12 @@ package com.leliukh.labelmanager.backend.data.memory
  */
 public interface SnapshotStorage {
 
-    /** @return the stored snapshot, or null when none has been written yet */
+    /**
+     * Throws when there is a snapshot that cannot be read. Null would start the store empty, and its
+     * next write would replace the snapshot.
+     *
+     * @return the stored snapshot, or null when none has been written yet
+     */
     public fun read(): String?
 
     /**

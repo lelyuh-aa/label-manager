@@ -13,10 +13,18 @@ class FakeSecureItem(content: ByteArray? = null) : SecureItem {
     var content: ByteArray? = content
         private set
 
-    /** Whether the secure storage refuses every call, e.g. while the device is locked. */
+    /** Whether every call fails. */
     var isFailing = false
 
+    /** Whether the device was not unlocked yet since its restart, so every call is refused. */
+    var isLocked = false
+
+    /** How many times the item was read, refused reads included. */
+    var readCount = 0
+        private set
+
     override fun read(): ByteArray? {
+        readCount++
         failIfRefused()
         return content
     }
@@ -32,6 +40,7 @@ class FakeSecureItem(content: ByteArray? = null) : SecureItem {
     }
 
     private fun failIfRefused() {
+        if (isLocked) throw SecureItemLockedException("not unlocked yet")
         if (isFailing) throw IOException("secure storage refused", null)
     }
 }

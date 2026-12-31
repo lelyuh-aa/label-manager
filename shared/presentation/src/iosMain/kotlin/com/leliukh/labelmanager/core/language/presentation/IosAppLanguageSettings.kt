@@ -6,7 +6,8 @@ import platform.UIKit.UIApplicationOpenSettingsURLString
 
 /**
  * [AppLanguageSettings] as the app's page in the Settings app, where iOS offers the language of an
- * app that has more than one.
+ * app that has more than one. `UIPrefersShowingLanguageSettings` in `Info.plist` asks iOS to offer it also
+ * on a phone with a single language. Choosing one restarts the app.
  */
 internal class IosAppLanguageSettings : AppLanguageSettings {
 

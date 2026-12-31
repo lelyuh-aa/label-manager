@@ -2,9 +2,6 @@
     <string name="app_name">Label Manager</string>
     <string name="notification_channel_favorites">Favoriten</string>
     <string name="notification_channel_favorites_description">Wenn einer deiner Favoriten angeboten, verkauft oder zurückgezogen wird</string>
-    <string name="notification_favorite_listed_text">Angeboten von %1$s · Preis %2$s</string>
     <string name="notification_channel_sales">Künstlerverkäufe</string>
     <string name="notification_channel_sales_description">Wenn ein konkurrierendes Label einen deiner Künstler kauft</string>
-    <string name="notification_sale_title">%1$s hat %2$s gekauft</string>
-    <string name="notification_sale_text">%1$s deinem Budget gutgeschrieben</string>
 </resources>

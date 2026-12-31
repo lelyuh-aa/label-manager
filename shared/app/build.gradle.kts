@@ -36,6 +36,8 @@ kotlin {
             implementation(project(":shared:ui"))
             implementation(project(":shared:mock"))
             implementation(libs.jetbrains.compose.ui)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
             implementation(libs.ktor.client.logging)
         }
         commonTest.dependencies {

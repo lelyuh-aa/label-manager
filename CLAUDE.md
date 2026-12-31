@@ -38,6 +38,12 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
   check qualifiers: a qualified binding gets a test that resolves it. A test that loads part of the
   graph uses `Koin().loadModules(...)`: the plugin takes any source with Koin's application builders
   for an entry point and checks the whole graph there.
+- An Objective-C class, such as `UNUserNotificationCenter`, is not bound in Koin: definitions are found by
+  their Kotlin class. The function that builds the dependent class gets it from iOS.
+- iOS can start the app in the background before the first unlock of the device, when neither the
+  Keychain nor files can be read. Work at the start waits for the session, which waits for the unlock,
+  before it reads anything else. Unreadable is never taken for empty: that would sign the user out or
+  replace their data.
 - Storage failures are recognised with `isStorageFailure()`, never by catching one `IOException`
   class: on iOS DataStore, okio and `kotlinx-io` each have their own.
 - Comments: no explanatory `//` comments inside methods. What needs explaining goes into the KDoc of
@@ -48,5 +54,7 @@ The project is moving to Kotlin Multiplatform: see [docs/kmp-migration.md](docs/
   `shared/ui/src/commonMain/composeResources`. Placeholders are positional (`%1$s`, `%1$d`) and an
   apostrophe is written plainly, without `\'`: Compose resources handle neither a plain `%d` nor
   `\'`.
+- The texts of notifications come from `alertText` in `:shared:ui`, for both platforms. On iOS, reading a
+  Compose resource outside the UI (`getString`) happens on the main thread.
 - Checks before a PR: `./gradlew testAll :androidApp:verifyRoborazziMockDebug --continue`, and on a
   Mac the iOS app builds and starts in the simulator.

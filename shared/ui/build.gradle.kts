@@ -37,6 +37,8 @@ kotlin {
             implementation(libs.kotlinx.serialization.core)
         }
         getByName("androidHostTest").dependencies {
+            implementation(project(":shared:testing"))
+            implementation(libs.kotlinx.coroutines.test)
             implementation(libs.junit)
             implementation(libs.robolectric)
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
@@ -54,5 +56,4 @@ dependencies {
 
 compose.resources {
     packageOfResClass = "com.leliukh.labelmanager.shared.ui.resources"
-    publicResClass = true
 }

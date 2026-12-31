@@ -83,7 +83,8 @@ so a new database costs one class.
 - **In the app** — `InMemoryBackendStore`: state in memory, writes serialised by a mutex and applied
   to a copy that replaces the state only after the block succeeds. With a snapshot file the whole
   state is written as JSON after each write (temporary file, then rename) and read back lazily on
-  the first request.
+  the first request. Broken content is discarded; a file that cannot be read, e.g. on an iPhone
+  before the first unlock, fails the request with a 500 and is read again on the next one.
 - **On the server** — `ExposedBackendStore`: SQLite through Exposed, one serializable transaction per
   call, WAL journal, writes queued in process because SQLite has a single writer. The file is
   `server/data/label-manager.db` by default. Missing tables are created on start, and

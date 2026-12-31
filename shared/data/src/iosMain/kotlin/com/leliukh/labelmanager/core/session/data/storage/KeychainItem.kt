@@ -29,6 +29,7 @@ import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
 import platform.Security.SecItemUpdate
+import platform.Security.errSecInteractionNotAllowed
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -49,8 +50,8 @@ import platform.posix.memcpy
  * The item can be read from the first unlock after a restart until the next restart, so work in the
  * background can read it too, and it never leaves the device: backups do not restore it onto
  * another one, like the Android Keystore. Every status other than success, and "not found" where
- * nothing was expected, throws DataStore's `IOException` with the `OSStatus`, e.g. -25308 while the
- * device has not been unlocked yet.
+ * nothing was expected, throws DataStore's `IOException` with the `OSStatus`. For -25308, while the
+ * device has not been unlocked yet, it is a [SecureItemLockedException].
  *
  * It has no unit test: iOS gives the Keychain only to an app, and Kotlin/Native tests run outside
  * one. What is built on it is tested with a fake [SecureItem]; the item itself is checked in the app
@@ -114,8 +115,14 @@ internal class KeychainItem(
         block = block,
     )
 
-    private fun failure(operation: String, status: Int): IOException =
-        IOException("Keychain $operation of $service failed with OSStatus $status", null)
+    private fun failure(operation: String, status: Int): IOException {
+        val message = "Keychain $operation of $service failed with OSStatus $status"
+        return if (status == errSecInteractionNotAllowed) {
+            SecureItemLockedException(message)
+        } else {
+            IOException(message, null)
+        }
+    }
 }
 
 /**
@@ -151,7 +158,7 @@ private inline fun <T> withDictionary(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ByteArray.toNSData(): NSData =
+internal fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData() else usePinned { NSData.dataWithBytes(it.addressOf(0), size.convert()) }
 
 @OptIn(ExperimentalForeignApi::class)

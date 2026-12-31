@@ -27,7 +27,7 @@ architecture and phases are described in [docs/kmp-migration.md](docs/kmp-migrat
   - [x] 3d. Shared Compose Multiplatform UI
 - [ ] **4. iOS app** with the shared UI
   - [x] 4a. App in mock mode
-  - [ ] 4b. iOS platform services
+  - [x] 4b. iOS platform services
   - [ ] 4c. Remote mode and parity
 - [ ] **5. SwiftUI design** on iOS
   - [ ] 5a. Foundation and UI switch
@@ -86,14 +86,16 @@ The images are Compose previews rendered by the screenshot tests.
 - **Activity**: deals, listings and price changes of your label and news about your favorites,
   grouped by day and filtered by kind, with an unread badge.
 - **Alerts**: a system notification when a rival label buys one of your artists, and when a favorite
-  is listed, sold, withdrawn or gets a new price; tapping a favorite's opens the artist. They arrive at once while the
-  app is open and within about 15 minutes when it is closed. Each kind has its own switch and
-  notification channel.
+  is listed, sold, withdrawn or gets a new price; tapping a favorite's opens the artist. They arrive
+  at once while the app is open and, on Android, within about 15 minutes when it is closed. Each kind
+  has its own switch, and its own notification channel on Android. An event read in the app loses
+  its notification. The icon shows the number of unread events on iOS, and on Android whatever the
+  launcher shows for notifications.
 - **Profile**: light, dark or system theme, favorite and sale alerts, app language, sign out.
 - English, Russian, German, Spanish and French; light and dark themes; TalkBack labels.
 
-The iOS app shows the same screens and has every feature so far but the alerts, which come with its
-notifications and background work.
+The iOS app shows the same screens and has every feature so far. While it is closed, iOS decides when it
+may look for new alerts, so they can take longer than on Android.
 
 ## Project structure
 
@@ -185,8 +187,8 @@ Java APIs used there have to be chosen with that in mind.
 - **Design system**: tokens (colors, type, spacing, shapes) and components in
   `core/design_system` of `:shared:ui`, with previews for every state.
 - **Resources**: strings in five languages, the Geist fonts and images are Compose resources in
-  `shared/ui/src/commonMain/composeResources`. Only what Android alone shows (the app name,
-  notification channels and texts) stays in Android resources.
+  `shared/ui/src/commonMain/composeResources`, the texts of notifications too. Only what Android alone
+  shows (the app name and the notification channels) stays in Android resources.
 
 ## Build flavors
 

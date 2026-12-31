@@ -3,6 +3,8 @@ package com.leliukh.labelmanager.backend.api
 import com.leliukh.labelmanager.backend.BackendConfig
 import com.leliukh.labelmanager.backend.LabelBackendFactory
 import com.leliukh.labelmanager.backend.data.memory.InMemoryBackendStore
+import com.leliukh.labelmanager.backend.data.memory.SnapshotStorage
+import com.leliukh.labelmanager.backend.testing.LockableSnapshotStorage
 import com.leliukh.labelmanager.backend.testing.TestApiClient
 import com.leliukh.labelmanager.backend.testing.TestClock
 import com.leliukh.labelmanager.backend.testing.decode
@@ -103,6 +105,29 @@ class LabelBackendTest {
         val me = api.send("GET", ApiRoutes.ME, auth.accessToken).decode(UserDto.serializer())
         assertEquals("producer@example.com", me.email)
     }
+
+    @Test
+    fun `a locked snapshot is a server error and the account works again afterwards`() = runTest {
+        val storage = LockableSnapshotStorage()
+        val token = TestApiClient(backendOn(storage)).register("producer").accessToken
+        val restarted = TestApiClient(backendOn(storage))
+
+        storage.isLocked = true
+        val locked = restarted.send("GET", ApiRoutes.ME, token)
+        storage.isLocked = false
+        val unlocked = restarted.send("GET", ApiRoutes.ME, token)
+
+        assertEquals(500, locked.status)
+        assertEquals("producer@example.com", unlocked.decode(UserDto.serializer()).email)
+    }
+
+    private fun backendOn(storage: SnapshotStorage) =
+        LabelBackendFactory.inMemory(
+            snapshotStorage = storage,
+            clock = clock,
+            random = Random(5),
+            config = BackendConfig(passwordHashIterations = 1_000),
+        )
 
     @Test
     fun `auth errors map to their codes`() = runTest {

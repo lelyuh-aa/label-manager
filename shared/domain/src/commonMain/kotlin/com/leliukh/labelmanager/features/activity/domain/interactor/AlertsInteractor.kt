@@ -4,6 +4,7 @@ import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.SessionRepository
 import com.leliukh.labelmanager.core.settings.domain.repository.SettingsRepository
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
+import com.leliukh.labelmanager.features.activity.domain.models.ActivityRead
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
 import com.leliukh.labelmanager.features.activity.domain.models.AlertCheckpoint
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivitySignals
@@ -31,6 +32,9 @@ private val RETRY_DELAY = 30.seconds
  * sign-in, so older events stay quiet, and moves on only after the new events were announced: a
  * check that fails or is interrupted repeats an announcement rather than losing it. Every check
  * also looks a little behind the checkpoint, for events that reached the feed out of order.
+ *
+ * An event read in the app needs no announcement any more, so it is taken back, and the number on the
+ * app's icon follows the unread events. Signing out removes both.
  *
  * @param sessionRepository the signed-in user's label
  * @param settingsRepository which alerts are on
@@ -71,13 +75,15 @@ public class AlertsInteractor(
         }
         if (currentLabelId() != labelId) return@withLock ApiResult.Success(Unit)
         if (checkpoint != null) announce(events.filter { it.id !in checkpoint.recentIds })
+        notifier.showUnreadCount(activityInteractor.unreadCount.value)
         alertRepository.save(labelId, events.checkpointAfter(checkpoint))
         ApiResult.Success(Unit)
     }
 
     /**
      * Follows the session for the life of the app: a new session sets the checkpoint right away,
-     * trying again until the feed can be read, and signing out forgets it. Never returns.
+     * trying again until the feed can be read, and signing out forgets it, together with everything
+     * that is shown outside the app. Never returns.
      */
     public suspend fun followSession() {
         sessionRepository.session
@@ -85,7 +91,12 @@ public class AlertsInteractor(
             .distinctUntilChanged()
             .collectLatest { labelId ->
                 if (labelId == null) {
-                    mutex.withLock { alertRepository.clear() }
+                    mutex.withLock {
+                        alertRepository.clear()
+                        activityInteractor.forget()
+                        notifier.dismissAll()
+                        notifier.showUnreadCount(0)
+                    }
                 } else {
                     while (
                         alertRepository.checkpoint(labelId) == null &&
@@ -109,6 +120,33 @@ public class AlertsInteractor(
     }
 
     /**
+     * Takes back announcements of events that were read in the app, for the life of the app. Never
+     * returns.
+     */
+    public suspend fun followReads() {
+        activityInteractor.reads.collect { read ->
+            when (read) {
+                is ActivityRead.One -> notifier.dismiss(read.eventId)
+
+                ActivityRead.All -> notifier.dismissAll()
+            }
+        }
+    }
+
+    /**
+     * Shows the number of unread events on the app's icon while someone is signed in, for the life of
+     * the app. Until the number is known, the old one stays. Never returns.
+     */
+    public suspend fun followUnreadCount() {
+        sessionRepository.session
+            .map { it?.labelId }
+            .distinctUntilChanged()
+            .collectLatest { labelId ->
+                if (labelId != null) activityInteractor.knownUnreadCount.collect(notifier::showUnreadCount)
+            }
+    }
+
+    /**
      * Announces the unread events whose alerts are on. Before news about favorites the list is
      * reloaded, so the app already shows what the announcement says; when that fails, the
      * announcement is still made. Artists whose star was removed on the device are left out.
@@ -124,7 +162,7 @@ public class AlertsInteractor(
             emptyMap()
         }
         events.asReversed()
-            .filter { !it.isRead }
+            .filter { !it.isRead && it.id !in activityInteractor.readIds.value }
             .filter { event ->
                 when {
                     event.type.isAboutFavorite ->
