@@ -103,6 +103,19 @@ class SystemAlertNotifierTest {
     }
 
     @Test
+    fun `a dismissed event loses its notification and the others stay`() = runTest {
+        notifier.notify(testEvent("e1", ActivityType.FavoriteListed))
+        notifier.notify(testEvent("e2", ActivityType.FavoriteListed))
+        notifier.notify(testEvent("e3", ActivityType.ArtistSold))
+
+        notifier.dismiss("e1")
+        assertEquals(setOf("e2", "e3"), manager.activeNotifications.map { it.tag }.toSet())
+
+        notifier.dismissAll()
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
     fun `nothing is posted without the permission`() = runTest {
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 

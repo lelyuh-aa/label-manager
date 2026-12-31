@@ -1,9 +1,5 @@
 package com.leliukh.labelmanager.core.session.data.storage
 
-import androidx.datastore.core.IOException
-import platform.Foundation.NSUserDefaults
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFailsWith
@@ -13,17 +9,8 @@ import kotlin.test.assertTrue
 
 class InstallScopedItemTest {
 
-    private val suite = "com.leliukh.labelmanager.test.install-scoped-item"
-    private val defaults = NSUserDefaults(suiteName = suite)
+    private val marker = FakeInstallationMarker()
     private val session = "session".encodeToByteArray()
-
-    @BeforeTest
-    fun forgetMarker() = defaults.removeObjectForKey(MARKER)
-
-    @AfterTest
-    fun deleteDefaults() {
-        defaults.removePersistentDomainForName(suite)
-    }
 
     @Test
     fun `the first access after an installation forgets what was left`() {
@@ -31,7 +18,7 @@ class InstallScopedItemTest {
 
         assertNull(scoped(keychain).read())
         assertNull(keychain.content)
-        assertTrue(defaults.boolForKey(MARKER))
+        assertTrue(marker.isLeft)
     }
 
     @Test
@@ -54,24 +41,62 @@ class InstallScopedItemTest {
     }
 
     @Test
-    fun `a device that is still locked keeps the item`() {
-        val keychain = FakeSecureItem(content = session)
+    fun `a device that is still locked keeps the item until it is unlocked`() {
+        val keychain = FakeSecureItem()
+        scoped(keychain).write(session)
+        val nextStart = scoped(keychain)
 
-        assertFailsWith<IOException> { scoped(UnreadableItem(keychain)).read() }
+        marker.isLocked = true
+        keychain.isLocked = true
+        assertFailsWith<SecureItemLockedException> { nextStart.read() }
+        marker.isLocked = false
+        keychain.isLocked = false
 
-        assertContentEquals(session, keychain.content)
-        assertFalse(defaults.boolForKey(MARKER))
+        assertContentEquals(session, nextStart.read())
     }
 
-    private fun scoped(item: SecureItem) = InstallScopedItem(item, defaults, MARKER)
+    @Test
+    fun `a locked device is noticed even without an item`() {
+        val keychain = FakeSecureItem()
+        marker.leave()
+
+        marker.isLocked = true
+
+        assertFailsWith<SecureItemLockedException> { scoped(keychain).read() }
+    }
+
+    @Test
+    fun `a marker that looks missing on a locked device does not delete the item`() {
+        val keychain = FakeSecureItem(content = session)
+
+        assertFailsWith<SecureItemLockedException> { scoped(UnreadableItem(keychain)).read() }
+
+        assertContentEquals(session, keychain.content)
+        assertFalse(marker.isLeft)
+    }
+
+    private fun scoped(item: SecureItem) = InstallScopedItem(item, marker)
+
+    private class FakeInstallationMarker : InstallationMarker {
+
+        var isLeft = false
+            private set
+
+        var isLocked = false
+
+        override fun isPresent(): Boolean {
+            if (isLeft && isLocked) throw SecureItemLockedException("not unlocked yet")
+            return isLeft
+        }
+
+        override fun leave() {
+            isLeft = true
+        }
+    }
 
     /** Refuses reads but not deletion, as the Keychain can before the first unlock. */
     private class UnreadableItem(item: SecureItem) : SecureItem by item {
 
-        override fun read(): ByteArray? = throw IOException("not unlocked yet", null)
-    }
-
-    private companion object {
-        const val MARKER = "marker"
+        override fun read(): ByteArray? = throw SecureItemLockedException("not unlocked yet")
     }
 }

@@ -2,9 +2,6 @@
     <string name="app_name">Label Manager</string>
     <string name="notification_channel_favorites">Избранное</string>
     <string name="notification_channel_favorites_description">Когда артиста из избранного выставляют на рынок, покупают или снимают с рынка</string>
-    <string name="notification_favorite_listed_text">Выставил лейбл %1$s · Цена %2$s</string>
     <string name="notification_channel_sales">Продажи артистов</string>
     <string name="notification_channel_sales_description">Когда лейбл-конкурент покупает вашего артиста</string>
-    <string name="notification_sale_title">%1$s купил %2$s</string>
-    <string name="notification_sale_text">%1$s поступило в ваш бюджет</string>
 </resources>

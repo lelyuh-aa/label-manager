@@ -8,10 +8,12 @@ import com.leliukh.labelmanager.backend.domain.models.Label
 import com.leliukh.labelmanager.backend.domain.models.LabelRating
 import com.leliukh.labelmanager.backend.domain.models.Listing
 import com.leliukh.labelmanager.backend.domain.models.RatingType
+import com.leliukh.labelmanager.backend.testing.LockableSnapshotStorage
 import com.leliukh.labelmanager.backend.testing.TemporaryDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -23,6 +25,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
+import kotlinx.io.IOException
 
 class InMemoryBackendStoreTest {
 
@@ -70,6 +73,33 @@ class InMemoryBackendStoreTest {
 
         assertNull(store.read { findLabel("label-1") })
         assertTrue(store.read { allLabels() }.isEmpty())
+    }
+
+    @Test
+    fun `a snapshot that cannot be read fails the access and is kept`() = runTest {
+        val storage = LockableSnapshotStorage()
+        InMemoryBackendStore(storage, Dispatchers.Unconfined).write { saveLabel(label(budget = 42)) }
+        val stored = storage.content
+        val store = InMemoryBackendStore(storage, Dispatchers.Unconfined)
+
+        storage.isLocked = true
+        assertFailsWith<IOException> { store.read { findLabel("label-1") } }
+        assertFailsWith<IOException> { store.write { saveLabel(label(budget = 0)) } }
+
+        assertEquals(stored, storage.content)
+    }
+
+    @Test
+    fun `a snapshot is loaded once it can be read`() = runTest {
+        val storage = LockableSnapshotStorage()
+        InMemoryBackendStore(storage, Dispatchers.Unconfined).write { saveLabel(label(budget = 42)) }
+        val store = InMemoryBackendStore(storage, Dispatchers.Unconfined)
+        storage.isLocked = true
+        assertFailsWith<IOException> { store.read { findLabel("label-1") } }
+
+        storage.isLocked = false
+
+        assertEquals(42L, store.read { findLabel("label-1")?.budget })
     }
 
     @Test

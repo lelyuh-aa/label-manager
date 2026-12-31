@@ -1,13 +1,14 @@
 package com.leliukh.labelmanager.features.activity.domain.interactor
 
+import com.leliukh.labelmanager.core.network.domain.ApiError
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.session.domain.repository.FakeSessionRepository
 import com.leliukh.labelmanager.core.session.domain.repository.testSession
 import com.leliukh.labelmanager.core.settings.domain.repository.FakeSettingsRepository
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityType
-import com.leliukh.labelmanager.features.activity.domain.repository.AlertNotifier
 import com.leliukh.labelmanager.features.activity.domain.repository.FakeActivityRepository
+import com.leliukh.labelmanager.features.activity.domain.repository.FakeAlertNotifier
 import com.leliukh.labelmanager.features.activity.domain.repository.FakeAlertRepository
 import com.leliukh.labelmanager.features.activity.domain.repository.testEvent
 import com.leliukh.labelmanager.features.favorites.domain.repository.FakeFavoritesRepository
@@ -33,19 +34,17 @@ class AlertsInteractorTest {
     private val favorites = FakeFavoritesRepository()
     private val alerts = FakeAlertRepository()
     private val signals = MutableSharedFlow<Unit>()
-    private val announced = mutableListOf<String>()
+    private val notifier = FakeAlertNotifier()
+    private val announced = notifier.announced
+    private val activityInteractor = ActivityInteractor(activity, FakeLabelRepository())
     private val interactor = AlertsInteractor(
         sessionRepository = sessions,
         settingsRepository = settings,
-        activityInteractor = ActivityInteractor(activity, FakeLabelRepository()),
+        activityInteractor = activityInteractor,
         favoritesInteractor = favoritesInteractor(sessions, favorites),
         alertRepository = alerts,
         signals = { signals },
-        notifier = object : AlertNotifier {
-            override suspend fun notify(event: ActivityEvent) {
-                announced += event.id
-            }
-        },
+        notifier = notifier,
     )
 
     @Test
@@ -261,6 +260,103 @@ class AlertsInteractorTest {
             assertEquals(listOf("e1", "e2"), announced)
             job.cancel()
         }
+
+    @Test
+    fun `reading an event takes back its announcement and reading all takes back the rest`() = runTest {
+        announceThreeFavorites()
+        val job = launch { interactor.followReads() }
+        runCurrent()
+
+        activityInteractor.markRead("e2")
+        runCurrent()
+        assertEquals(setOf("e1", "e3"), notifier.shown)
+
+        activityInteractor.markAllRead()
+        runCurrent()
+        assertTrue(notifier.shown.isEmpty())
+        job.cancel()
+    }
+
+    @Test
+    fun `an announcement stays when the server was not told that the event was read`() = runTest {
+        announceThreeFavorites()
+        val job = launch { interactor.followReads() }
+        runCurrent()
+        activity.markReadFailure = ApiResult.Failure(ApiError.Network)
+
+        activityInteractor.markRead("e2")
+        runCurrent()
+
+        assertEquals(setOf("e1", "e2", "e3"), notifier.shown)
+        job.cancel()
+    }
+
+    @Test
+    fun `opening an event that was read before keeps the announcements of others`() = runTest {
+        interactor.announceNew()
+        happens(testEvent("old", isRead = true), testEvent("new", ActivityType.FavoriteListed))
+        interactor.announceNew()
+        val job = launch { interactor.followReads() }
+        runCurrent()
+
+        activityInteractor.markRead("old")
+        runCurrent()
+
+        assertEquals(setOf("new"), notifier.shown)
+        job.cancel()
+    }
+
+    @Test
+    fun `the number on the icon is left alone until it is known and follows the unread events`() = runTest {
+        notifier.unreadCount = 5
+        happens(testEvent("e1"), testEvent("e2"))
+        val job = launch { interactor.followUnreadCount() }
+        runCurrent()
+        assertEquals(5, notifier.unreadCount)
+
+        activityInteractor.check()
+        runCurrent()
+        assertEquals(2, notifier.unreadCount)
+
+        activityInteractor.markAllRead()
+        runCurrent()
+        assertEquals(0, notifier.unreadCount)
+        job.cancel()
+    }
+
+    @Test
+    fun `a check has set the number on the icon when it returns`() = runTest {
+        announceThreeFavorites()
+
+        assertEquals(3, notifier.unreadCount)
+    }
+
+    @Test
+    fun `signing out removes the announcements and the number`() = runTest {
+        announceThreeFavorites()
+        val jobs = listOf(launch { interactor.followSession() }, launch { interactor.followUnreadCount() })
+        runCurrent()
+
+        sessions.clear()
+        runCurrent()
+
+        assertTrue(notifier.shown.isEmpty())
+        assertEquals(0, notifier.unreadCount)
+        assertEquals(0, activityInteractor.unreadCount.value)
+
+        notifier.unreadCount = null
+        sessions.save(testSession())
+        activity.failingPage = 0
+        runCurrent()
+        assertEquals(null, notifier.unreadCount)
+        jobs.forEach { it.cancel() }
+    }
+
+    private suspend fun announceThreeFavorites() {
+        interactor.announceNew()
+        happens(*Array(3) { testEvent("e${it + 1}", ActivityType.FavoriteListed) })
+        interactor.announceNew()
+    }
 
     /** Adds events to the top of the feed, given oldest first. */
     private fun happens(vararg events: ActivityEvent) {

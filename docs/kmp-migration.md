@@ -39,9 +39,9 @@ The last state before the migration is the tag
 | `:shared:testing` | Multiplatform (phase 3b), for tests only | Nothing |
 | `:shared:ui` | Multiplatform (phase 3d): screens, navigation, design system, resources; the root screen since phase 4a | Nothing |
 | `:shared:mock` | Multiplatform (phase 4a): the in-process backend of `mock` mode | Nothing |
-| `:shared:app` | Multiplatform (phase 4a): the dependency graph, the background subscriptions, the iOS entry point and framework | Nothing |
+| `:shared:app` | Multiplatform (phase 4a): the dependency graph, the background subscriptions, the iOS entry point and framework; the notifications and the background task of iOS since phase 4b | Nothing |
 | `:androidApp` | Android: entry point, flavors, splash screen, notifications, workers | Nothing, it stays the Android app |
-| `iosApp/` | Xcode project (phase 4a): the shared UI in `mock` mode | Alerts and background work (phase 4b), `remote` mode (phase 4c) |
+| `iosApp/` | Xcode project (phase 4a): the shared UI in `mock` mode; alerts and background work since phase 4b | `remote` mode (phase 4c) |
 
 `presentation` imports nothing from `data`, and `:shared:data` keeps everything `internal` apart from
 what the app assembles, so the compiler holds that boundary. `:shared:presentation` exposes its view
@@ -178,7 +178,7 @@ Decided in phase 3b for domain and data:
 | Preferences | DataStore Preferences in `commonMain`; `SharedPreferencesMigration` takes over the old files on Android, one way | One implementation for every platform |
 | Preference failures | A file that cannot be read gives the defaults, and a change that cannot be written is skipped; `dataOrEmpty`, `editOrSkip` | Small preferences must never crash the app, as with `SharedPreferences` before |
 | Paging | AndroidX Paging in `commonMain`, `PagingData` in `domain` | Supports iOS officially, so the existing code stays |
-| Session | `SessionRepositoryImpl` in `commonMain`; its encrypted file, with Tink and the Android Keystore, in `androidMain` | The secure storage of iOS is decided in phase 4b |
+| Session | `SessionRepositoryImpl` in `commonMain`; its encrypted file, with Tink and the Android Keystore, in `androidMain` | The secure storage of iOS was decided in phase 4a: the Keychain |
 | Workers | In `:androidApp`, under the names they had | Android classes, not part of the data layer |
 | Koin modules | Per feature and module: `*DomainModule` and `*DataModule` in common code, `*StorageModule` in `androidMain` for what needs a `Context`, `*Module` in `:androidApp` | Each platform adds its own storage to the same graph |
 | API client logging | `ApiLogging` comes from the app, which has the logger and knows the build type | `android.util.Log` and `BuildConfig` cannot be in common code |
@@ -205,13 +205,13 @@ Decided in phase 3d for the UI:
 |---|---|---|
 | Module | `:shared:ui` holds the screens, navigation, design system, formatting and resources, in the packages they had | Screenshot references keep their names, and the move is reviewable as moves |
 | UI library | Compose Multiplatform 1.13.0 with its Material 3 (built on Google's Material 3 1.5.0, stable); Navigation 3 with JetBrains `navigation3-ui` 1.2.0 on Google's `navigation3-runtime`; Google's `navigationevent`, `lifecycle` and `paging-compose` | See the rule for libraries above |
-| Resources | Compose resources for strings (five languages), fonts, the logo and the font licence. `:androidApp` keeps only Android-only texts: the app name, notification channels and notification texts | One copy of every text for both platforms |
+| Resources | Compose resources for strings (five languages), fonts, the logo and the font licence. `:androidApp` keeps only Android-only texts: the app name and the notification channels; the notification texts moved to the shared resources in phase 4b | One copy of every text for both platforms |
 | Platform code | A simple function is an `expect`/`actual` pair (dates, times, relative time, country and language names, the system-gesture modifier); a class with dependencies and behaviour is an interface bound by Koin (`AppLanguageSettings` in `:shared:presentation`, `languagePlatformModule` per platform). Money, percentages and flags are plain common Kotlin | Refines the rule of phase 3c; functions called from composables and previews cannot wait for Koin |
 | Locale | Compose resources read the process default locale, not the Android configuration. Notifications read the texts they share with the Activity feed from the same resources, so `AlertNotifier.notify()` is `suspend` | One copy of those texts; the default locale follows the per-app language |
 | Navigation | The back stack is saved with `navigationSavedState`, a `SavedStateConfiguration` that registers every route. `NavigationSavedStateTest` finds all routes with ClassGraph and checks the list. Back in Home goes through `NavigationBackHandler`. Android passes its notification permission request into `AppNavigation` | Outside Android a back stack cannot be saved otherwise, and the same list serves Android, where a missing route would crash on the first save |
 | Previews and screenshots | `@Preview` from Compose Multiplatform in common code. The screenshot tests use `LocalePreviewTester`, which also sets a preview's locale as the default locale | Roborazzi applies a preview's locale to the Android configuration only |
 | Tests | Compose UI tests in `androidHostTest` of `:shared:ui` on Robolectric; host tests of all shared modules include Android resources. Formatting tests run in `commonTest` where they are pure, and on each platform for its own implementation | Robolectric needs the merged manifest to start the activity of a UI test |
-| Explicit API mode | On. Public: `AppTheme`, `AppThemeWrapper.colors` with its color types, `AppNavigation`, `formatMoney` for notifications, and `Res`. Everything else is internal | The apps reach the UI only through its entry points |
+| Explicit API mode | On. Public: `AppTheme`, `AppThemeWrapper.colors` with its color types, `AppNavigation`, `formatMoney` for notifications, and `Res`. Everything else is internal. Since phase 4b the apps use only `AppRoot` and `alertText`; the rest, `Res` included, is internal | The apps reach the UI only through its entry points |
 
 Decided in phase 4a for the iOS app:
 
@@ -224,13 +224,30 @@ Decided in phase 4a for the iOS app:
 | Root screen | `AppRoot` in `:shared:ui`: the chosen theme, `StartupPlaceholder` while the session is read, the horizontal insets and the navigation. The platform styles what lies outside the window through `onThemeApplied(themeMode, isDark)`: Android its system bars, iOS the window's interface style, which the status bar follows. `AppNavigation`, `AppTheme` and the colors became internal, so the apps reach the UI only through `AppRoot`, and Android's notifications through `formatMoney` and `Res` | A callback is enough where the platform code is at the top; `expect`/`actual` would have needed the activity or view controller in shared code |
 | Compose in `:shared:app` | The Compose plugins are applied to `:shared:app`; the UI itself stays in `:shared:ui` | The module that builds the framework packs the Compose resources of its dependencies into the app, and shows `AppRoot` in a `ComposeUIViewController` |
 | Session on iOS | One generic password item of the Keychain, readable after the first unlock and never restored onto another device. It is a DataStore `Storage` over a `SecureItem`, so `SessionRepositoryImpl` is the same on both platforms; the storage brings its own single-process coordinator | The Keychain is the iOS place for secrets, and it keeps items small rather than encrypted files. DataStore's own coordinator factory is restricted to the AndroidX libraries |
-| Reinstall on iOS | Keychain items survive the app's deletion; the first access after an installation deletes the session, with a marker in `NSUserDefaults`. The check runs on that access, so a Keychain failure is a storage failure, not a failed start. The item is read before it is deleted: before the first unlock the marker may look missing, and the refused read keeps the session | A reinstalled app starts signed out, as on Android |
+| Reinstall on iOS | Keychain items survive the app's deletion; the first access after an installation deletes the session, with a marker (in `NSUserDefaults` at first, a file since phase 4b). The check runs on that access, so a Keychain failure is a storage failure, not a failed start. The item is read before it is deleted: before the first unlock the marker may look missing, and the refused read keeps the session | A reinstalled app starts signed out, as on Android |
 | Files on iOS | Application Support: `databases/`, `datastore/`, and `mock-backend/` excluded from backup, as Android's no-backup folder | Files the app makes and the user never sees |
 | Storage failures | `Throwable.isStorageFailure()`, an `expect`/`actual` pair: any `java.io.IOException` on Android; DataStore's, okio's and `kotlinx-io`'s `IOException` on iOS | On iOS these are three unrelated classes, so catching one of them let unreadable preferences crash the app |
-| Alerts and background sync on iOS | No-op implementations until phase 4b; every event is still in the Activity feed, and pending favorite changes go with the next sync the app makes | They need notification permission and `BGTaskScheduler`, which are phase 4b |
+| Alerts and background sync on iOS | No-op implementations until phase 4b, which replaced them (see below); every event is still in the Activity feed, and pending favorite changes go with the next sync the app makes | They need notification permission and `BGTaskScheduler`, which are phase 4b |
 | Kotlin entry points | `startLabelManager()` and `MainViewController()`, without `@Throws`: nothing in them is an expected failure. An uncaught Kotlin exception is written with its stack trace to the system log, and the app still ends | A bug is not hidden, and the Kotlin stack trace is where Xcode and Console show it |
 | Xcode project | `iosApp/` after the official Kotlin Multiplatform template: a SwiftUI app, the static `SharedApp` framework built by `embedAndSignAppleFrameworkForXcode` in a build phase. Swift interop is through the Objective-C headers of the framework | The recommended direct integration; Swift export is still Alpha and is decided in phase 5a |
 | iOS app identity | `mock` mode with the bundle id `com.leliukh.labelmanager.mock`, iOS 17 and later, iPhone only until the layouts for wide screens, the five languages in `CFBundleLocalizations`, and the version with the `-mock` suffix in a key of its own | iOS versions are numbers only; Settings offers a language only for declared localizations |
+
+Decided in phase 4b for the iOS services:
+
+| Area | Decision | Why |
+|---|---|---|
+| Start before the first unlock | After a restart iOS can start the app before the device was unlocked once, when neither the Keychain nor the app's files can be read. `SessionRepositoryImpl` then waits and tries again once per second, one attempt for all readers, and everything that needs the session waits with it: the subscriptions, the start screen and the chosen theme. Only the Keychain's "not unlocked yet" (`SecureItemLockedException`) is waited for; other failures are reported as before | Not known is not the same as signed out. Before, the refused read ended the app, and the start screen would have stayed on Welcome. `isProtectedDataAvailable` does not help: it is also false whenever an unlocked-once phone is locked again, when background work should run |
+| Marker of the installation | A small file in Application Support instead of a flag in `NSUserDefaults` | A missing marker means "new installation" and deletes the session. `NSUserDefaults` answers "not set" also when it cannot be read yet, and may keep that answer after the unlock; the file system is asked anew each time. The file also shows a locked device when there is no session the Keychain could refuse: it is visible, but its content cannot be read |
+| Snapshot of the mock backend | Only broken content is discarded. A file that cannot be read fails the request and is read again on the next one; on iOS its folder is prepared on the first access, not while the graph is built | An unreadable file was taken for a broken one, and the next write replaced the game |
+| Notification texts | `alertText(event)` in `:shared:ui` words every alert for both platforms; the notifiers only post it. On iOS it is called on the main thread, because Compose resources ask `UIScreen` for the environment outside the UI | One copy of the texts, and the same wording as the Activity feed |
+| Notifications on iOS | Local notifications from Kotlin: `SystemAlertNotifier` posts one per event and skips an event still in Notification Center, so a repeated check makes no second sound. `AlertCenter` is the delegate of the notification center. While the app is open, favorites show a banner with sound and sales only sound and go to Notification Center, as Android's two channels do. Permission for alerts, sounds and the number on the icon is asked for on Home | The same behavior as on Android |
+| Read events | An event read in the app loses its notification, on both platforms; reading all removes all, and so does signing out. `ActivityInteractor.reads` says what was read and `AlertsInteractor` passes it on. A number that drops to 0 is not taken for "all read": opening an event that was read before can do that for a moment | Old alerts do not stay behind, and Android's dot or number, which counts the visible notifications, follows what was read |
+| Number on the icon | On iOS the unread events, as on the Activity tab. It is set with every check, before the background task ends, and stays until the first check of a start. On Android the launcher decides, so `showUnreadCount` does nothing there | It is as up to date as the alerts, because the same check makes both. Android has no general function for it, and some launchers add up the numbers of all notifications |
+| Tap on a notification | `AlertCenter` passes a tap on a favorite to `OpenedAlerts`, where it waits until the UI collects it; `MainViewController` hands it to `EntryViewModel.openAlert`, which Android calls as well. A tap on a sale only opens the app | iOS reports the tap that started the app before there is a UI |
+| Background work on iOS | One `BGAppRefreshTask`, `<bundle id>.refresh`, runs `BackgroundCheck` in `:shared:app`: it sends waiting favorite changes, then announces new events, which are Android's two workers. One part runs although the other failed, and the task is finished exactly once, also when iOS ends it early; what was not done waits for the next run. It is requested whenever the app leaves the screen and whenever it runs, so `FavoritesSyncScheduler` has nothing to do on iOS | iOS gives an app one refresh task. The logic is common code, so it is tested on every platform, and `BackgroundTask` only connects it to iOS |
+| Language of the texts on iOS | At the start `alignTextsWithAppLanguage()` puts the language iOS chose for the app (`NSBundle.preferredLocalizations`) first in the list of languages this process sees, in the in-memory domain of `NSUserDefaults` that launch arguments use. It does nothing when that language already is the first | iOS takes the first of the user's languages the app has, and English only when it has none. Compose resources look only at the first language of the list, so with Italian before German the texts were English and the dates German. They have no setting for it. Storing the list, as the Compose documentation does for a language switch inside an app, would replace the user's choice in Settings |
+| Language row in Settings | `UIPrefersShowingLanguageSettings` in `Info.plist` | It asks iOS to offer the language of the app also on a phone with a single language |
+| Start of the Kotlin part | In `application(_:didFinishLaunchingWithOptions:)` of an `AppDelegate`, no longer in the initializer of the SwiftUI app | iOS may run the initializer ahead of time to prepare an app that was not opened. Notifications and background tasks have to be registered at this point, too |
 
 Decided when their step is planned: Swift interop (Swift export or a third-party tool) and
 navigation in SwiftUI.
@@ -259,7 +276,7 @@ phase are separate logical commits, so each can be reviewed on its own.
 | 3d. UI | `:shared:ui` appears: resources, design system, navigation and screens move to Compose Multiplatform | The Android app runs on the shared UI |
 | 4a. iOS app | `:shared:app`, `:shared:mock`, iOS storage with the session in the Keychain, and the Xcode project with the shared UI in `mock` mode | The game can be played on iOS |
 | 4b. iOS services | Alerts, background work, language | Platform services work |
-| 4c. iOS parity | `remote` mode, accessibility, parity check | Features match Android |
+| 4c. iOS parity | `remote` mode, sending waiting favorite changes again while the app is open, accessibility, parity check | Features match Android |
 | 5a. SwiftUI foundation | Interop, theme, components, navigation, UI switch | Both UIs can be built |
 | 5b. Auth | Welcome, sign in, sign up | Screens are SwiftUI |
 | 5c. Label | Roster, artist, label | Screens are SwiftUI |
@@ -275,15 +292,28 @@ phase are separate logical commits, so each can be reviewed on its own.
   changed references are reviewed one by one before they are recorded again.
 - The server tests stay as they are and show that the backend move changed no behaviour.
 
+### Not yet checked on a real iPhone
+
+There is no iPhone for testing yet, and the simulator cannot show the following. It stays open until it
+was checked on a device with a passcode.
+
+| Topic | Why the simulator is not enough |
+|---|---|
+| The background task | `BGTaskScheduler` does not run tasks in the simulator |
+| A start before the first unlock after a restart | The simulator does not lock the Keychain and the app's files |
+| The Language button in Profile | It must open the app's page in Settings. The simulator gets the right address and still shows the first screen of Settings |
+
 ## Known platform differences
 
 | Topic | On iOS |
 |---|---|
-| Background checks | The system decides when they run; an interval of 15 minutes cannot be promised |
-| Notification channels | They do not exist |
-| App language | Chosen in the iOS Settings app; Profile opens the app's page there, which offers a language only when the app has more than one localization (declared since phase 4a) |
+| Background checks | One task for favorites and alerts. The system decides when it runs; an interval of 15 minutes cannot be promised. It gets about 30 seconds, and it does not run after the user has closed the app in the app switcher, until the app is opened again |
+| Notification channels | They do not exist: iOS has one setting for the whole app. The two switches in Profile work as on Android |
+| Number on the icon | iOS shows the number of unread events. On Android the launcher shows a dot or a number for the visible notifications |
+| Time on a notification | iOS shows when the notification was posted, not when the event happened; the Activity feed has the time of the event |
+| App language | Chosen in the iOS Settings app; Profile opens the app's page there, which offers a language only when the app has more than one localization (declared since phase 4a). `UIPrefersShowingLanguageSettings` asks for it also on a phone with a single language (phase 4b). iOS restarts the app after a change |
 | Session after a reinstall | Forgotten on purpose: Keychain items outlive the app, so the first start after an installation deletes it |
-| Alerts and background sync | None until phase 4b |
+| Favorite changes that could not be sent | Android sends them again as soon as there is a network, also while the app is open. iOS gets this while the app is open with `remote` mode in phase 4c: in `mock` mode there is no network that can fail |
 | Devices | iPhone only until the layouts for wide screens; Android runs on tablets with the phone layouts |
 | Swift interop | Swift export is still in Alpha; decided in phase 5a |
 

@@ -277,6 +277,8 @@
     <string name="activity_favorite_listed_subtitle">Angeboten von %1$s\nPreis %2$s</string>
     <string name="activity_favorite_sold_subtitle">Dein Favorit hat ein neues Label</string>
     <string name="activity_favorite_unlisted_subtitle">Zurückgezogen von %1$s</string>
+    <string name="notification_favorite_listed_text">Angeboten von %1$s · Preis %2$s</string>
+    <string name="notification_sale_text">%1$s deinem Budget gutgeschrieben</string>
     <string name="activity_empty_title">Noch ist nichts passiert</string>
     <string name="activity_empty_message">Hier erscheinen die Deals und Angebote deines Labels und Neuigkeiten zu deinen Favoriten. Biete einen Künstler an oder kaufe einen, um loszulegen.</string>
     <string name="activity_error_title">Aktivität konnte nicht geladen werden</string>

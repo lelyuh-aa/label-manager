@@ -280,6 +280,8 @@
     <string name="activity_favorite_listed_subtitle">Oferta de %1$s\nPrecio %2$s</string>
     <string name="activity_favorite_sold_subtitle">Tu favorito tiene un nuevo sello</string>
     <string name="activity_favorite_unlisted_subtitle">Oferta retirada por %1$s</string>
+    <string name="notification_favorite_listed_text">Oferta de %1$s · Precio %2$s</string>
+    <string name="notification_sale_text">%1$s añadidos a tu presupuesto</string>
     <string name="activity_empty_title">Aún no ha pasado nada</string>
     <string name="activity_empty_message">Aquí aparecen los contratos y ofertas de tu sello y las novedades de tus favoritos. Pon un artista en el mercado o compra uno para empezar.</string>
     <string name="activity_error_title">No se pudo cargar la actividad</string>

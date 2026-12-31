@@ -2,9 +2,6 @@
     <string name="app_name">Label Manager</string>
     <string name="notification_channel_favorites">Favoris</string>
     <string name="notification_channel_favorites_description">Quand un artiste de vos favoris est mis en vente, vendu ou retiré du marché</string>
-    <string name="notification_favorite_listed_text">Annonce de %1$s · Prix %2$s</string>
     <string name="notification_channel_sales">Ventes d’artistes</string>
     <string name="notification_channel_sales_description">Quand un label rival achète l’un de vos artistes</string>
-    <string name="notification_sale_title">%1$s a acheté %2$s</string>
-    <string name="notification_sale_text">%1$s ajoutés à votre budget</string>
 </resources>

@@ -1,14 +1,10 @@
-import SharedApp
 import SwiftUI
 
-/// The iOS app. It starts the shared Kotlin part once, before the first screen, and shows the
-/// shared Compose UI.
+/// The iOS app. It shows the shared Compose UI; `AppDelegate` starts the shared Kotlin part.
 @main
 struct LabelManagerApp: App {
 
-    init() {
-        LabelManagerEntryKt.startLabelManager()
-    }
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
         WindowGroup {

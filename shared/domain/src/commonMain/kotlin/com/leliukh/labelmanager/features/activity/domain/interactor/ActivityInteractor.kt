@@ -5,13 +5,20 @@ import com.leliukh.labelmanager.contract.routes.ApiQuery
 import com.leliukh.labelmanager.core.network.domain.ApiResult
 import com.leliukh.labelmanager.core.network.domain.onSuccess
 import com.leliukh.labelmanager.features.activity.domain.models.ActivityEvent
+import com.leliukh.labelmanager.features.activity.domain.models.ActivityRead
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivityPage
 import com.leliukh.labelmanager.features.activity.domain.repository.ActivityRepository
 import com.leliukh.labelmanager.features.label.domain.repository.LabelRepository
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
@@ -32,9 +39,24 @@ public class ActivityInteractor(
 
     private val mutableUnreadCount = MutableStateFlow(0)
     private val mutableReadIds = MutableStateFlow(emptySet<String>())
+    private val isCountKnown = MutableStateFlow(false)
+    private val mutableReads = MutableSharedFlow<ActivityRead>(extraBufferCapacity = Channel.UNLIMITED)
 
     /** Unread events as of the last check. */
     public val unreadCount: StateFlow<Int> = mutableUnreadCount.asStateFlow()
+
+    /**
+     * [unreadCount] once it was loaded for this account, for what outlives the app, such as the number
+     * on its icon: until then it is not known, not 0.
+     */
+    public val knownUnreadCount: Flow<Int> = combine(isCountKnown, unreadCount) { isKnown, count ->
+        count.takeIf { isKnown }
+    }
+        .filterNotNull()
+        .distinctUntilChanged()
+
+    /** What the server knows as read, as it happens; nothing is repeated to later collectors. */
+    public val reads: Flow<ActivityRead> = mutableReads.asSharedFlow()
 
     /** Events marked read one by one, also those a loaded page still has as unread. */
     public val readIds: StateFlow<Set<String>> = mutableReadIds.asStateFlow()
@@ -79,6 +101,8 @@ public class ActivityInteractor(
         result.onSuccess { page ->
             if (page.unreadCount > mutableUnreadCount.value) labelRepository.refreshLabel()
             mutableUnreadCount.value = page.unreadCount
+            isCountKnown.value = true
+            if (page.unreadCount == 0) mutableReads.tryEmit(ActivityRead.All)
         }
         return result
     }
@@ -94,7 +118,10 @@ public class ActivityInteractor(
         mutableReadIds.update { it + eventId }
         val result = activityRepository.markRead(eventId)
         when (result) {
-            is ApiResult.Success -> mutableUnreadCount.update { (it - 1).coerceAtLeast(0) }
+            is ApiResult.Success -> {
+                mutableUnreadCount.update { (it - 1).coerceAtLeast(0) }
+                mutableReads.tryEmit(ActivityRead.One(eventId))
+            }
 
             is ApiResult.Failure -> mutableReadIds.update { it - eventId }
         }
@@ -104,7 +131,17 @@ public class ActivityInteractor(
     /** Marks every event read and clears [unreadCount]. */
     public suspend fun markAllRead(): ApiResult<Unit> {
         val result = activityRepository.markAllRead()
-        result.onSuccess { mutableUnreadCount.value = 0 }
+        result.onSuccess {
+            mutableUnreadCount.value = 0
+            mutableReads.tryEmit(ActivityRead.All)
+        }
         return result
+    }
+
+    /** Forgets what is known about the feed, after signing out: the next account has its own. */
+    public fun forget() {
+        isCountKnown.value = false
+        mutableUnreadCount.value = 0
+        mutableReadIds.value = emptySet()
     }
 }

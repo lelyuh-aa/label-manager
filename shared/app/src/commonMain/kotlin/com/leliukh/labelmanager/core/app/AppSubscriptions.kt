@@ -7,7 +7,8 @@ import kotlinx.coroutines.launch
 
 /**
  * What runs in the background for the life of the app, whatever is on screen: favorites and alerts
- * follow the session, and new events are announced as soon as they are signalled.
+ * follow the session, new events are announced as soon as they are signalled, and announcements and the
+ * number on the app's icon follow what was read.
  *
  * Each platform calls [start] once, right after the dependency graph has started.
  *
@@ -26,5 +27,7 @@ public class AppSubscriptions(
         applicationScope.launch { favoritesInteractor.followSession() }
         applicationScope.launch { alertsInteractor.followSession() }
         applicationScope.launch { alertsInteractor.followSignals() }
+        applicationScope.launch { alertsInteractor.followReads() }
+        applicationScope.launch { alertsInteractor.followUnreadCount() }
     }
 }

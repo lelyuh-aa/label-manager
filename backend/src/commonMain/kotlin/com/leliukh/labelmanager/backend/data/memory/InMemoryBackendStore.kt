@@ -27,8 +27,11 @@ import kotlinx.serialization.json.Json
  *
  * Transactions are serialised by a mutex. A write works on a copy of the state, which replaces the
  * current one only after the block returns and the snapshot is written, so a throwing block or a
- * failed write leaves the state untouched. The state is loaded lazily on the first access; an
- * unreadable snapshot is discarded.
+ * failed write leaves the state untouched.
+ *
+ * The state is loaded lazily on the first access. A snapshot whose content makes no sense is
+ * discarded. One the storage cannot read, such as a file on a phone that was not unlocked yet, may
+ * be fine: the access fails, nothing is replaced, and the next access tries again.
  *
  * @param snapshotStorage where to persist the state; null keeps it in memory only
  * @param ioDispatcher dispatcher for the storage access; by default one worker of the default
@@ -64,12 +67,12 @@ internal class InMemoryBackendStore(
                 }
                 .also { state = it }
 
-    private fun readSnapshot(storage: SnapshotStorage): StoreSnapshot? = runCatching {
+    private fun readSnapshot(storage: SnapshotStorage): StoreSnapshot? {
         val content = storage.read() ?: return null
-        snapshotJson.decodeFromString(StoreSnapshot.serializer(), content)
+        return runCatching { snapshotJson.decodeFromString(StoreSnapshot.serializer(), content) }
+            .getOrNull()
+            ?.takeIf { it.version == StoreSnapshot.CURRENT_VERSION }
     }
-        .getOrNull()
-        ?.takeIf { it.version == StoreSnapshot.CURRENT_VERSION }
 
     private fun encode(state: MemoryState): String =
         snapshotJson.encodeToString(StoreSnapshot.serializer(), state.toSnapshot())
